@@ -6,6 +6,13 @@ depends on [`md` v0.1.0](https://github.com/nomisma-labs/md/tree/v0.1.0), which 
 the `nom.md` module and the `nom::md` CMake target.
 <!-- repo-description:end -->
 
+The `nom.market` module provides `nom::exchange`, `nom::symbol`, and `nom::inst_id`.
+Link `nom::market` and use `import nom.market;`. Installed consumers use
+`find_package(feed_handler CONFIG REQUIRED)`.
+
+`NOM_JCONFIG` fields of type `nom::exchange` and `nom::symbol` use JSON strings,
+such as `"okx_perp"` and `"okx_perp.BTC-USDT-SWAP"`, respectively.
+
 ## Licensing
 
 Project code uses the [Sustainable Use License 1.0](LICENSE). The shared build kit and the

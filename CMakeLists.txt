@@ -14,6 +14,12 @@ project(feed_handler
 include(cmake/kit/nom_kit.cmake)
 nom_project_options()
 
+if(nom_install)
+    include(GNUInstallDirs)
+    install(FILES ${PROJECT_SOURCE_DIR}/LICENSE
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME})
+endif()
+
 nom_require_submodule(external/md)
 FetchContent_Declare(md SOURCE_DIR ${PROJECT_SOURCE_DIR}/external/md)
 FetchContent_MakeAvailable(md)
