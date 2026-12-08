@@ -18,7 +18,7 @@ export namespace nom
         ::nom::exchange exchange{::nom::exchange::invalid};
         std::string name;
 
-        symbol() : name("INVALID")
+        constexpr symbol() : name("INVALID")
         {
         }
 

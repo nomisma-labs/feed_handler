@@ -25,6 +25,7 @@ static_assert(to_exchange("binance_spot") == exchange::binance_spot);
 static_assert(to_exchange("bithumb_spot") == exchange::invalid); // Same hash slot as binance_spot.
 static_assert(to_exchange("") == exchange::invalid);
 static_assert(inst_id{} == 65535_iid);
+static_assert(!is_config_member<inst_id>);
 
 TEST_CASE("A default symbol carries the invalid exchange and name")
 {
@@ -61,6 +62,117 @@ TEST_CASE("Instrument IDs print their numeric value or the invalid sentinel")
     std::ostringstream output;
     output << 0_iid << ' ' << 65534_iid << ' ' << inst_id{};
     CHECK(output.str() == "0 65534 INVALID");
+}
+
+TEST_CASE("Instruments compare by ID alone")
+{
+    static_assert(std::three_way_comparable<instrument, std::strong_ordering>);
+    const instrument first{42_iid, symbol{"okx_perp.BTC.USD"}, {0.25}, {1}, {2}};
+    const instrument revised{42_iid, symbol{"binance_spot.ETHUSDT"}, {0.5}, {3}, {4}};
+    auto next = first;
+    next.id = 43_iid;
+
+    CHECK(first == revised);
+    CHECK((first <=> revised) == std::strong_ordering::equal);
+    CHECK(first != next);
+    CHECK(first < next);
+    CHECK(next > first);
+}
+
+TEST_CASE("Instrument validity follows the ID")
+{
+    instrument contract;
+    CHECK_FALSE(contract.is_valid());
+    CHECK(contract.symbol == symbol{});
+    CHECK(contract.tick_size.get() == 0.0);
+    CHECK(contract.lot_size.get() == 0.0);
+    CHECK(contract.min_ord_size.get() == 0.0);
+    contract.id = 0_iid;
+    CHECK(contract.is_valid());
+    contract.id = 65534_iid;
+    CHECK(contract.is_valid());
+}
+
+TEST_CASE("Default instrument pointers share the invalid instrument and can be rebound")
+{
+    static_assert(std::is_const_v<std::remove_reference_t<decltype(instrument::invalid)>>);
+    instrument_ptr handle;
+    const instrument_ptr other;
+    CHECK(&*handle == &instrument::invalid);
+    CHECK(&*other == &*handle);
+    CHECK_FALSE(handle->is_valid());
+
+    const instrument live{42_iid, symbol{"okx_perp.BTC.USD"}, {0.25}, {1}, {2}};
+    handle = instrument_ptr{live};
+    CHECK(&*handle == &live);
+    CHECK(&*other == &instrument::invalid);
+}
+
+TEST_CASE("Instrument pointers refer to existing instruments and compare by ID")
+{
+    static_assert(std::three_way_comparable_with<instrument_ptr, instrument, std::strong_ordering>);
+    static_assert(!std::constructible_from<instrument_ptr, std::nullptr_t>);
+    static_assert(!std::constructible_from<instrument_ptr, instrument&&>);
+    static_assert(!std::constructible_from<instrument_ptr, const instrument&&>);
+
+    const instrument first{42_iid, symbol{"okx_perp.BTC.USD"}, {0.25}, {1}, {2}};
+    auto second = first;
+    const instrument_ptr original{first};
+    instrument_ptr other{second};
+    static_assert(std::same_as<decltype(*other), const instrument&>);
+    static_assert(std::same_as<decltype(other.operator->()), const instrument*>);
+    CHECK(&*original == &first);
+    std::ostringstream output;
+    output << original;
+    CHECK(output.str() == "instrument{okx_perp.BTC.USD}");
+    CHECK(other == original);
+    CHECK(original == second);
+    CHECK(second == original);
+
+    second.id = 43_iid;
+    CHECK(other->id == 43_iid);
+    CHECK(original < other);
+    CHECK((first <=> other) == std::strong_ordering::less);
+    CHECK((other <=> first) == std::strong_ordering::greater);
+    auto copy = original;
+    copy = other;
+    CHECK(&copy.get() == &second);
+    CHECK(&original.get() == &first);
+}
+
+TEST_CASE("Instrument configuration leaves ID assignment to storage")
+{
+    using nlohmann::json;
+    const json fields{{"symbol", "okx_perp.BTC.USD"}, {"tick_size", 0.25}, {"lot_size", 1}, {"min_ord_size", 2}};
+    auto input = fields;
+    input["id"] = 7;
+    auto contract = input.get<instrument>();
+    CHECK_FALSE(contract.is_valid());
+    contract.id = 42_iid;
+    input.get_to(contract);
+    CHECK(contract.id == 42_iid);
+    CHECK(json(contract) == fields);
+}
+
+TEST_CASE("Instrument configuration requires a symbol and three finite sizes")
+{
+    using nlohmann::json;
+    const instrument contract{42_iid, symbol{"okx_perp.BTC.USD"}, {0.25}, {1}, {2}};
+    const json document = contract;
+    for (const auto* key : {"symbol", "tick_size", "lot_size", "min_ord_size"})
+    {
+        auto incomplete = document;
+        incomplete.erase(key);
+        CHECK_THROWS_AS(incomplete.get<instrument>(), json::out_of_range);
+    }
+
+    auto malformed = document;
+    malformed["min_ord_size"] = true;
+    CHECK_THROWS_AS(malformed.get<instrument>(), json::type_error);
+
+    auto nonfinite = contract;
+    nonfinite.tick_size.get() = std::numeric_limits<double>::infinity();
+    CHECK_THROWS_AS(json(nonfinite), json::out_of_range);
 }
 
 TEST_CASE("Configuration fields accept exchange names and qualified symbols")

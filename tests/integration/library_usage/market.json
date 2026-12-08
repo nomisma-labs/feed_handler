@@ -1,4 +1,9 @@
 {
     "venue": "okx_perp",
-    "instrument": "okx_perp.BTC-USDT-SWAP"
+    "instrument": {
+        "symbol": "okx_perp.BTC-USDT-SWAP",
+        "tick_size": 0.25,
+        "lot_size": 1.0,
+        "min_ord_size": 2.0
+    }
 }

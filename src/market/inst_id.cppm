@@ -23,7 +23,7 @@ export namespace nom
         {
         }
 
-        auto operator<=>(const inst_id&) const noexcept = default;
+        std::strong_ordering operator<=>(const inst_id&) const noexcept = default;
 
         constexpr explicit operator std::uint16_t() const noexcept
         {

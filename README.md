@@ -1,17 +1,13 @@
 # feed_handler
 
 <!-- repo-description:begin -->
-C++ components for handling market-data feeds in Nomisma applications. The project
-depends on [`md` v0.1.0](https://github.com/nomisma-labs/md/tree/v0.1.0), which supplies
-the `nom.md` module and the `nom::md` CMake target.
+This repository is for C++ feed handlers. Each handler converts raw data from a supported market
+into feeds that indicators and trading strategies can consume. The initial focus is on order book,
+ticker, and trade feeds. Other feed types, such as candlesticks (k-lines), can follow.
 <!-- repo-description:end -->
 
-The `nom.market` module provides `nom::exchange`, `nom::symbol`, and `nom::inst_id`.
-Link `nom::market` and use `import nom.market;`. Installed consumers use
-`find_package(feed_handler CONFIG REQUIRED)`.
-
-`NOM_JCONFIG` fields of type `nom::exchange` and `nom::symbol` use JSON strings,
-such as `"okx_perp"` and `"okx_perp.BTC-USDT-SWAP"`, respectively.
+For the exchange, symbol, and instrument types used by feed handlers, see the
+[market module](src/market/README.md).
 
 ## Licensing
 
@@ -33,5 +29,5 @@ Everyday commands, the presets and what bootstrap checks: [docs/kit/build.md](do
 
 ## Docs
 
-Agents start at [AGENTS.md](AGENTS.md), people at [docs/](docs/README.md). Adding a library, an
-app, tests or a dependency: [docs/kit/howto.md](docs/kit/howto.md). Releases: [CHANGELOG.md](CHANGELOG.md).
+See the [documentation index](docs/README.md), [development guide](docs/kit/howto.md),
+[agent instructions](AGENTS.md), and [changelog](CHANGELOG.md).
