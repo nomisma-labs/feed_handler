@@ -1,4 +1,3 @@
-[submodule "external/nlohmann_json"]
-	path = external/nlohmann_json
-	url = https://github.com/nlohmann/json.git
-	shallow = true
+[submodule "external/md"]
+	path = external/md
+	url = ../md.git
