@@ -7,7 +7,8 @@ ticker, and trade feeds. Other feed types, such as candlesticks (k-lines), can f
 <!-- repo-description:end -->
 
 For the exchange, symbol, and instrument types used by feed handlers, see the
-[market module](src/market/README.md).
+[market module](src/market/README.md). The [instrument_db example](apps/instrument_db/README.md)
+loads and prints the four OKX instruments in the sample captures.
 
 ## Licensing
 

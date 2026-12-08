@@ -124,7 +124,7 @@ TEST_CASE("Instrument pointers refer to existing instruments and compare by ID")
     CHECK(&*original == &first);
     std::ostringstream output;
     output << original;
-    CHECK(output.str() == "instrument{okx_perp.BTC.USD}");
+    CHECK(output.str() == "instrument_ptr{okx_perp.BTC.USD}");
     CHECK(other == original);
     CHECK(original == second);
     CHECK(second == original);

@@ -42,7 +42,7 @@ int main(int argc, char** argv)
     if (encoded != nom::jcfg::read_config(loaded.location))
         return 1;
 
-    if (fmt::format("{}", contract) != "instrument{okx_perp.BTC-USDT-SWAP}")
+    if (fmt::format("{}", contract) != "instrument_ptr{okx_perp.BTC-USDT-SWAP}")
         return 1;
 
     return fmt::format("{}", *contract) ==

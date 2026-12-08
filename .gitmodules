@@ -1,3 +1,6 @@
 [submodule "external/md"]
 	path = external/md
 	url = ../md.git
+[submodule "external/example_data"]
+	path = external/example_data
+	url = ../example_data.git
