@@ -26,17 +26,17 @@ static_assert(to_exchange("bithumb_spot") == exchange::invalid); // Same hash sl
 static_assert(to_exchange("") == exchange::invalid);
 static_assert(inst_id{} == 65535_iid);
 
-TEST_CASE("A default symbol carries the invalid venue and name")
+TEST_CASE("A default symbol carries the invalid exchange and name")
 {
     const symbol instrument;
-    CHECK(instrument.venue == exchange::invalid);
+    CHECK(instrument.exchange == exchange::invalid);
     CHECK(instrument.name == "INVALID");
 }
 
 TEST_CASE("Symbols split at the first dot and preserve the instrument name")
 {
     const symbol instrument{"okx_perp.BTC.USD"};
-    CHECK(instrument.venue == exchange::okx_perp);
+    CHECK(instrument.exchange == exchange::okx_perp);
     CHECK(instrument.name == "BTC.USD");
     CHECK(instrument == symbol{exchange::okx_perp, "BTC.USD"});
     CHECK_THROWS_AS(symbol{"bithumb_spot.BTC"}, std::invalid_argument);

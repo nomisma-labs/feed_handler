@@ -15,14 +15,14 @@ export namespace nom
 {
     struct symbol
     {
-        exchange venue{exchange::invalid};
+        ::nom::exchange exchange{::nom::exchange::invalid};
         std::string name;
 
         symbol() : name("INVALID")
         {
         }
 
-        symbol(exchange market, std::string instrument_name) : venue(market), name(std::move(instrument_name))
+        symbol(::nom::exchange market, std::string instrument_name) : exchange(market), name(std::move(instrument_name))
         {
             require_name();
         }
@@ -34,8 +34,8 @@ export namespace nom
                 throw std::invalid_argument("Wrong symbol format: " + std::string(qualified_name) +
                                             "; expected <exchange.symbol> pair");
 
-            venue = to_exchange(qualified_name.substr(0, dot_pos));
-            if (venue == exchange::invalid)
+            exchange = to_exchange(qualified_name.substr(0, dot_pos));
+            if (exchange == ::nom::exchange::invalid)
                 throw std::invalid_argument("Wrong symbol format: " + std::string(qualified_name) +
                                             "; unknown exchange: " + std::string(qualified_name.substr(0, dot_pos)));
             name = qualified_name.substr(dot_pos + 1);
@@ -51,18 +51,18 @@ export namespace nom
 
         friend std::ostream& operator<<(std::ostream& os, const symbol& sym)
         {
-            return os << sym.venue << '.' << sym.name;
+            return os << sym.exchange << '.' << sym.name;
         }
 
         friend void to_json(nlohmann::json& j, const symbol& sym)
         {
             sym.require_name();
-            const auto venue_name = enum_to_string(sym.venue);
-            if (to_exchange(venue_name) == exchange::invalid)
+            const auto exchange_name = enum_to_string(sym.exchange);
+            if (to_exchange(exchange_name) == ::nom::exchange::invalid)
                 throw std::invalid_argument("Cannot serialize symbol with unknown exchange: " +
-                                            std::string(venue_name));
+                                            std::string(exchange_name));
 
-            std::string value(venue_name);
+            std::string value(exchange_name);
             value += '.';
             value += sym.name;
             j = std::move(value);
@@ -77,7 +77,7 @@ export namespace nom
         void require_name() const
         {
             if (name.empty())
-                throw std::invalid_argument("Empty symbol name for exchange " + std::string(enum_to_string(venue)));
+                throw std::invalid_argument("Empty symbol name for exchange " + std::string(enum_to_string(exchange)));
         }
     };
 

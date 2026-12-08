@@ -17,7 +17,7 @@ namespace consumer
 
         std::expected<void, std::string> validate() const
         {
-            if (instrument.venue != venue)
+            if (instrument.exchange != venue)
                 return std::unexpected("Instrument and venue must match");
             return {};
         }
