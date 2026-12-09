@@ -4,3 +4,11 @@
 [submodule "external/example_data"]
 	path = external/example_data
 	url = ../example_data.git
+[submodule "external/simdjson"]
+	path = external/simdjson
+	url = https://github.com/simdjson/simdjson.git
+	shallow = true
+[submodule "external/decimal"]
+	path = external/decimal
+	url = https://github.com/boostorg/decimal.git
+	shallow = true

@@ -1,0 +1,53 @@
+# `nom::instrument_store`
+
+<!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
+<!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
+
+## Purpose
+
+Owns the instrument definitions for the lifetime of the assembly. The feeder and the book
+builders use the same instrument ID to identify a stream and its books.
+
+## Configuration
+
+The store reads the top-level `instruments` array during assembly construction. Each entry
+supplies a qualified symbol, tick size, lot size, and minimum order size.
+
+```json
+{
+  "instruments": [
+    {"symbol": "okx_spot.BTC-USDT", "tick_size": 0.1, "lot_size": 0.00000001, "min_ord_size": 0.00001}
+  ]
+}
+```
+
+## Exposed context
+
+| Accessor | Expected use |
+| --- | --- |
+| `ctx.instruments()` | Enumerate all instruments in configuration order. Both book builders use this read-only vector to create one book per instrument. |
+| `ctx.get_instrument(symbol)` | Resolve a qualified `nom::symbol` to a `const nom::instrument&`. An unknown symbol throws `std::out_of_range`. |
+| `ctx.get_instrument(id)` | Look up a record by a `nom::inst_id` issued by this store. This overload indexes the vector directly and requires a valid ID. |
+
+The store keeps the records at stable addresses, so nodes can retain a read-only instrument
+reference for the lifetime of the assembly.
+
+## Emitted events
+
+None. Nodes discover instruments through the context.
+
+## Processed events
+
+None. The store is ready when assembly construction finishes, before `nom::event::app_start`.
+
+## Internal logic
+
+An instrument's ID is its zero-based position in the configured `instruments` list. Moving
+an entry changes its ID. Use `ctx.get_instrument(symbol).id` to find the ID for a qualified
+symbol in the current assembly. Both book builders allocate one book per entry, including
+instruments without a replay stream.
+
+Duplicate qualified symbols fail initialization. The 16-bit ID reserves `65535` as invalid,
+so a store can hold up to 65,535 instruments.
+
+[Feed handler module](README.md) · [Market types](../market/README.md) · [Store implementation](instrument_store.cppm)

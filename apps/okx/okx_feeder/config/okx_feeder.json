@@ -1,0 +1,45 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/okx_feeder.log"
+        }
+    },
+    "instruments": [
+        {
+            "symbol": "okx_spot.BTC-USDT",
+            "tick_size": 0.1,
+            "lot_size": 0.00000001,
+            "min_ord_size": 0.00001
+        },
+        {
+            "symbol": "okx_spot.ETH-USDT",
+            "tick_size": 0.01,
+            "lot_size": 0.000001,
+            "min_ord_size": 0.0001
+        },
+        {
+            "symbol": "okx_perp.BTC-USDT-SWAP",
+            "tick_size": 0.1,
+            "lot_size": 0.01,
+            "min_ord_size": 0.01
+        },
+        {
+            "symbol": "okx_perp.ETH-USDT-SWAP",
+            "tick_size": 0.01,
+            "lot_size": 0.01,
+            "min_ord_size": 0.01
+        }
+    ],
+    "file_feeder": {
+        "max_events": 20,
+        "okx_spot.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261208-013645-781"
+    },
+    "file_feeder_example": {
+        "max_events": null,
+        "okx_spot.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261208-013645-781",
+        "okx_spot.ETH-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261208-013645-781",
+        "okx_perp.BTC-USDT-SWAP": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-perp-20261208-013645-781",
+        "okx_perp.ETH-USDT-SWAP": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-perp-20261208-013645-781"
+    }
+}

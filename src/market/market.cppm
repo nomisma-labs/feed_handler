@@ -6,4 +6,5 @@ export module nom.market;
 export import :exchange;
 export import :inst_id;
 export import :instrument;
+export import :side;
 export import :symbol;

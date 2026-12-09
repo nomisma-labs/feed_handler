@@ -1,14 +1,31 @@
 # feed_handler
 
 <!-- repo-description:begin -->
-This repository is for C++ feed handlers. Each handler converts raw data from a supported market
-into feeds that indicators and trading strategies can consume. The initial focus is on order book,
-ticker, and trade feeds. Other feed types, such as candlesticks (k-lines), can follow.
+The [`nom.feed_handler` module](src/feed_handler/README.md) provides C++ assembly nodes for
+building market-data feed handlers. The goal is to turn raw exchange messages into order book,
+ticker, and trade feeds that indicators and trading strategies can consume. Other feed types,
+such as candlesticks (k-lines), can follow.
 <!-- repo-description:end -->
 
-For the exchange, symbol, and instrument types used by feed handlers, see the
-[market module](src/market/README.md). The [instrument_db example](apps/instrument_db/README.md)
-loads and prints the four OKX instruments in the sample captures.
+The module replays captured OKX market data and builds a separate order book for each instrument.
+`file_feeder` merges the capture streams by receive time. `nom::okx::feed_parser` exposes each
+depth level's price and quantity in the assembly context and signals its side to `nom::okx::ob_builder`.
+The builder converts those fields to decimals, applies the snapshot or update, and notifies
+consumers once the book is ready in the assembly context. For simulation, it can also publish
+snapshot resets and each price level's new quantity. The exchange-independent `nom::ob::sim_ob_builder`
+uses those events to build a second book for each instrument. `nom::ob::sim_ob_validator` compares
+both books on each completed update. Public ticker and trade messages
+produce separate `nom::event::ticker` and `nom::event::trade` events.
+
+`instrument_store` assigns each configured instrument an ID shared by these nodes. The exchange,
+symbol, and instrument types come from the [`nom.market` module](src/market/README.md).
+
+## Examples
+
+The [okx_feeder example](apps/okx/okx_feeder/README.md) runs the nodes on OKX spot and perpetual
+captures and prints raw records, order books, tickers, and trades. The
+[instrument_db example](apps/instrument_db/README.md) shows how to load and print the instrument
+definitions used by the feed handler.
 
 ## Licensing
 

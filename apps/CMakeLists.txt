@@ -4,4 +4,5 @@
 # One subdirectory per app (docs/kit/howto.md#an-app). The sandbox holds experiments.
 
 add_subdirectory(instrument_db)
+add_subdirectory(okx/okx_feeder)
 add_subdirectory(sandbox)

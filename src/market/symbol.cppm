@@ -42,7 +42,7 @@ export namespace nom
             require_name();
         }
 
-        auto operator<=>(const symbol&) const noexcept = default;
+        std::strong_ordering operator<=>(const symbol&) const noexcept = default;
 
         friend std::true_type nom_config_type(symbol*)
         {

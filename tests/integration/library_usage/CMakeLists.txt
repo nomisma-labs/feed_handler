@@ -19,6 +19,6 @@ endif()
 
 enable_testing()
 add_executable(use_library use_library_test.cxx)
-target_link_libraries(use_library PRIVATE nom::market)
+target_link_libraries(use_library PRIVATE nom::feed_handler)
 nom_enable_std_modules(use_library)
 add_test(NAME use_library COMMAND use_library --config "${CMAKE_CURRENT_SOURCE_DIR}/market.json")
