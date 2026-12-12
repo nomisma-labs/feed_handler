@@ -10,6 +10,8 @@ and share the active instrument and its book through the assembly context.
 Link `nom::feed_handler` and use `import nom.feed_handler;` to compose the nodes. In the
 component guides, `ctx` is the context returned by `nom::ctx(this)` inside a node.
 
+See the [design rationale](DESIGN.md) for this module.
+
 ## Components
 
 | Component guide | Responsibility |

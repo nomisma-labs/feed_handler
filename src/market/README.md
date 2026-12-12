@@ -3,6 +3,8 @@
 Link `nom::market` and use `import nom.market;`. For an installed package,
 call `find_package(feed_handler CONFIG REQUIRED)` first.
 
+See the [design rationale](DESIGN.md) for this module.
+
 ## Configuration
 
 A `nom::exchange` identifies a market such as `okx_perp`. A `nom::symbol` pairs

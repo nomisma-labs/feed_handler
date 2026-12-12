@@ -1,0 +1,205 @@
+# Feed Handler - Design Rationale
+
+<!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
+<!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
+
+The feed handler turns raw market data into order books, tickers and trades
+that strategies can consume through a common interface. The key design
+decision is where to introduce that interface. The feed parser sends
+venue-specific notifications to the native order book builder. The builder
+applies each update and publishes the results as platform events.
+
+```mermaid
+flowchart LR
+    accTitle: OKX feed handler
+    accDescr: The instrument store connects to the OKX feed processing group. Inside the group, the feeder sends records to the parser, the parser notifies the native book builder, and a dashed branch carries optional updates to the simulation book builder.
+    store["instrument_store"]
+
+    subgraph processing["OKX feed processing"]
+        direction TB
+        feeder["MD feeder"]
+        parser["okx::feed_parser"]
+        native["okx::ob_builder (native OB)"]
+        sim["ob::sim_ob_builder (sim OB)"]
+
+        feeder -->|market_data| parser
+        parser -->|OKX feed notifications| native
+        native -.->|"reset, start, level updates"| sim
+    end
+
+    store ---|"configured instruments"| processing
+    style sim stroke-width:2px,stroke-dasharray:6 4
+```
+
+In the [OKX example][example], the link to `instrument_store` represents
+shared access through the assembly context. Arrows show event delivery.
+The dashed arrow carries optional updates to the simulation order book.
+
+## Instrument Store
+
+The [nom.market module][market] defines what an instrument is.
+The [instrument_store][store] node in `nom.feed_handler` determines which
+instruments the application works with. At startup, it reads the configured
+`instruments` list and assigns each entry its zero-based position as a local
+instrument ID.
+
+The feeder resolves each stream's symbol once. Before delivering a record,
+it selects the current instrument in the assembly context. Each downstream
+node can then use the same ID to index its own per-instrument data directly.
+
+The current store loads every configured instrument. For example, the
+[default configuration][config] for `okx_feeder` defines four instruments
+but replays only one. Both book builders allocate a book for each of the four.
+
+**Possible extensions.** A symbol provider could generate the configuration
+from venue data. A registration phase at startup could limit allocation to
+instruments the application actually uses. Markets with frequent new listings,
+such as options, may also require registration during a session. Changes to
+existing parameters, such as tick size, would need to be coordinated with
+the strategies that rely on them.
+
+## Feed Sources
+
+A feed source selects the current instrument and delivers a
+`nom::event::market_data` event containing the receive timestamp and the
+original payload. This interface allows a live market data subscriber to
+replace a replay source without changing the parser or the book builder.
+
+The [file_feeder][feeder] node replays captured market data. The storage format
+affects how efficiently the feeder can read records. The [md module][storage]
+defines the record format and [md_capture][capture] splits a session into
+per-symbol files. Only the feeder needs to understand this layout.
+
+**Multi-symbol replay.** `file_feeder` merges per-symbol streams into a
+single stream ordered by receive time. When timestamps match across streams,
+the lower instrument ID takes precedence.
+
+**Exchange independence.** `file_feeder` treats message payloads as opaque
+data. Although the current feed handler supports only OKX, adding another
+exchange that uses the same capture format requires no changes to
+`file_feeder`.
+
+## Venue-Specific Feed Processing
+
+The core of a feed handler consists of two components, a feed parser and
+an order book builder. The parser is inherently venue-specific because it
+decodes the venue's market data protocol. The order book builder is less
+dependent on the venue, yet we deliberately keep it venue-specific for
+efficiency.
+
+Could a single order book builder serve all venues?
+
+A shared builder would require a common representation of feed events
+between the parser and the builder. Each parser would have to adapt the
+venue's protocol to that representation. For example, some venues send
+trades in batches while others send them individually. If the interface
+required batches, a parser receiving individual trades would have to wrap
+each one in a single-element batch.
+
+Keeping both components venue-specific lets us tailor their interaction
+to the underlying protocol, at the cost of some duplication of order book
+building logic across venues.
+
+### Feed Parser
+
+The current OKX feed parser uses simdjson, a newer and widely adopted
+alternative to RapidJSON for high-performance JSON parsing. The choice
+is largely a matter of style and reflects current practice. We plan to
+benchmark both libraries on the same captured market data.
+
+An alternative is direct parsing, which treats JSON as a text serialization
+format for a specific exchange protocol. A specialized parser can extract
+the required fields directly from the payload, avoiding DOM construction
+and much of the overhead of general-purpose JSON processing.
+
+Direct parsing can reduce latency at the cost of increased implementation
+complexity. A practical approach is to develop and validate a JSON-based
+parser first, then use it as a reference implementation to verify the
+direct parser against the same captured market data.
+
+### Order Book Representation
+
+An order book consists of two intrusive lists of price levels, one for
+bids in descending price order and one for asks in ascending price order.
+Both lists allocate their nodes from a shared `boost::object_pool`
+dedicated to that book.
+
+The intention is to combine the memory locality benefits of pooled
+allocation with the low cost of insertion and removal offered by linked
+lists once the position is known.
+
+The trade-off is linear access by level index. This is generally
+acceptable for order book processing, where activity tends to concentrate
+near the top of the book.
+
+### OKX Order Book Builder
+
+The OKX order book builder works directly with the feed parser's native
+representation of market data. Each time the parser signals a level,
+the builder reads its price and quantity from `ctx.okx_feed_data()`,
+converts them to decimals and applies the update.
+
+**Depth updates.** The builder applies incremental depth updates using
+an in-place two-way merge algorithm. For an ordered batch of `K` distinct
+price updates reaching depth `D` on one side, the traversal cost is
+`O(K + D)`. Updates near the top of the book are particularly efficient,
+while a single update to a distant level may require traversing the entire
+side of the book. If a repeated or out-of-order price falls behind the
+merge cursor, the builder restarts the search from the top.
+
+**Ticker and trade adjustments.** The builder maintains an unadjusted
+order book based exclusively on snapshots and incremental depth updates.
+Ticker and trade adjustments are deliberately left to separate components,
+preserving access to the original book and allowing different adjustment
+policies to coexist.
+
+**Snapshot handling.** A snapshot clears the existing order book and
+populates it anew. An alternative would be to merge the snapshot with
+the existing book, preserving unchanged levels. Given the relatively
+infrequent occurrence of snapshots in live trading, the current design
+favours simplicity.
+
+**Simulation support.** The compile-time option `emit_sim_ob_update_events`
+defaults to `false`. Enabling it adds three exchange-independent events
+for the simulation order book builder.
+
+- `nom::event::sim::ob_reset` clears the book before a snapshot.
+- `nom::event::sim::start_ob_update` starts each snapshot or incremental
+  update and carries the receive and exchange timestamps.
+- `nom::event::sim::ob_level_update<Side>` supplies the price and new
+  absolute quantity of a level. A zero quantity removes the level.
+
+The `nom::event::finish_ob_update` event is common to both modes.
+
+## Common Feed Representation
+
+On `nom::event::finish_ob_update`, consumers read the updated book through
+`ctx.curr_native_ob()` in the assembly context. Tickers and trades arrive as
+separate `nom::event::ticker` and `nom::event::trade` events. A strategy
+can consume all three feeds without interpreting venue-specific messages.
+
+### Simulation Order Book
+
+The simulation order book represents the state of an instrument's order
+book at a particular stage of the simulation, for example, as seen by
+the strategy. Both the native and simulation builders use the same order
+book representation and the same two-way merge algorithm.
+
+We also call it the *universal order book* because the native builder
+provides a unified stream of events. The platform defines these events
+independently of exchange protocols, so the same `sim_ob_builder` can
+serve all venues.
+
+**Backtesting optimization.** Recording the unified event stream once,
+together with instrument identities and timing, would allow subsequent
+runs to replay it directly into `sim_ob_builder`. For repeated backtests
+on the same data, raw message parsing and native order book construction
+would then run only once.
+
+[example]: ../../apps/okx/okx_feeder/README.md
+[market]: ../market/README.md
+[store]: instrument_store.md
+[config]: ../../apps/okx/okx_feeder/config/okx_feeder.json
+[feeder]: file_feeder.md
+[storage]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_logger.md#text-and-file-handling
+[capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session
