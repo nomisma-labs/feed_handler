@@ -16,7 +16,7 @@ assembly construction. It has no JSON settings of its own.
 
 To drive a simulation book, derive the assembly's `custom_traits` from `nom::ob::builder_traits`
 and set `emit_sim_ob_update_events` to `true`. The default is `false`. This compile-time switch
-controls the three `nom::event::sim` responses. [Example assembly](../../../apps/okx/okx_feeder/main.cpp)
+controls the three `nom::event::sim` responses. [Example assembly][example]
 
 ## Exposed context
 
@@ -65,4 +65,9 @@ A positive quantity inserts a new level or replaces the quantity at that price i
 removes a resting level. Deleting an absent price produces no simulation event. A replacement
 snapshot invalidates references to all previous levels, even when a price reappears.
 
-[Feed handler module](../README.md) · [Native builder](okx_ob_builder.cppm) · [Platform event types](../ob/ob_events.cppm)
+[Feed handler module][feed] · [Native builder][builder] · [Platform event types][events]
+
+[example]: ../../../apps/okx/okx_feeder/main.cpp
+[feed]: ../../../docs/feed_handler/README.md
+[builder]: okx_ob_builder.cppm
+[events]: ../ob/ob_events.cppm

@@ -3,7 +3,7 @@
 Link `nom::market` and use `import nom.market;`. For an installed package,
 call `find_package(feed_handler CONFIG REQUIRED)` first.
 
-See the [design rationale](DESIGN.md) for this module.
+See the [design rationale][design] for this module.
 
 ## Configuration
 
@@ -38,3 +38,5 @@ either side of an instrument.
 
 Both `operator<<` and `fmt::format` print all five fields of an instrument. A
 handle prints in the short form `instrument_ptr{okx_perp.BTC-USDT-SWAP}`.
+
+[design]: DESIGN.md

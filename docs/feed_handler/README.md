@@ -10,17 +10,17 @@ and share the active instrument and its book through the assembly context.
 Link `nom::feed_handler` and use `import nom.feed_handler;` to compose the nodes. In the
 component guides, `ctx` is the context returned by `nom::ctx(this)` inside a node.
 
-See the [design rationale](DESIGN.md) for this module.
+See the [design rationale][design] for this module.
 
 ## Components
 
 | Component guide | Responsibility |
 | --- | --- |
-| [nom::instrument_store](instrument_store.md) | Assigns zero-based IDs in `instruments` order and provides lookup by qualified symbol or ID. |
-| [nom::file_feeder](file_feeder.md) | Merges symbol-split captures by receive time and selects the source instrument before delivering each raw record. |
-| [nom::okx::feed_parser](okx/okx_feed_parser.md) | Decodes public OKX book, ticker, and trade messages and exposes each level or row through `okx_feed_data()`. |
-| [nom::okx::ob_builder](okx/okx_ob_builder.md) | Maintains a native book for each configured instrument and publishes platform events. It can also emit the level updates needed for simulation. |
-| [nom::ob::sim_ob_builder](ob/sim_ob_builder.md) | Reconstructs a second book for each configured instrument from exchange-independent reset, start, and level events. |
+| [nom::instrument_store][store] | Assigns zero-based IDs in `instruments` order and provides lookup by qualified symbol or ID. |
+| [nom::file_feeder][feeder] | Merges symbol-split captures by receive time and selects the source instrument before delivering each raw record. |
+| [nom::okx::feed_parser][parser] | Decodes public OKX book, ticker, and trade messages and exposes each level or row through `okx_feed_data()`. |
+| [nom::okx::ob_builder][native] | Maintains a native book for each configured instrument and publishes platform events. It can also emit the level updates needed for simulation. |
+| [nom::ob::sim_ob_builder][sim] | Reconstructs a second book for each configured instrument from exchange-independent reset, start, and level events. |
 
 ### OKX feed handler
 
@@ -45,7 +45,7 @@ flowchart LR
     store ---|"configured instruments"| processing
     style sim stroke-width:2px,stroke-dasharray:6 4
 ```
-See [okx_feeder replay tool](../../apps/okx/okx_feeder/README.md) code example.
+See [okx_feeder replay tool][example] code example.
 
 The single link to `instrument_store` represents shared access through the assembly context.
 The feeder resolves each stream with `get_instrument(symbol)`, and the book builders use
@@ -63,7 +63,7 @@ Each qualified symbol in `file_feeder`, such as `okx_spot.BTC-USDT`, maps to a
 split capture folder. Several symbols can share a folder. The feeder selects
 entries in `meta/index.json` by the exchange's instrument name, such as `BTC-USDT`,
 and reads the matching files in index order. The on-disk layout and split output are
-documented in [md session storage](https://github.com/nomisma-labs/md/blob/master/docs/md/md_session_store.md#session-metadata-and-processing) and [md_capture's OKX capture policy](https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session).
+documented in [md session storage][storage] and [md_capture's OKX capture policy][capture].
 
 The feeder merges streams by receive timestamp. Equal timestamps across symbols
 follow the order in `instruments`. Records within each symbol retain their file order.
@@ -154,5 +154,18 @@ On success it forwards the finish. A mismatch stops replay before downstream con
 The diagnostic identifies the instrument, receive times, and the first differing level if the depth differs.
 Tickers and trades pass independently through the assembly.
 
-For a working example, follow one captured snapshot through the [okx_feeder replay tool](../../apps/okx/okx_feeder/README.md#follow-one-snapshot).
-Build instructions are in the [repository README](../../README.md#build).
+For a working example, follow one captured snapshot through the
+[okx_feeder replay tool][snapshot]. Build instructions are in the
+[repository README][build].
+
+[design]: DESIGN.md
+[store]: ../../src/feed_handler/instrument_store.md
+[feeder]: ../../src/feed_handler/file_feeder.md
+[parser]: ../../src/feed_handler/okx/okx_feed_parser.md
+[native]: ../../src/feed_handler/okx/okx_ob_builder.md
+[sim]: ../../src/feed_handler/ob/sim_ob_builder.md
+[example]: ../../apps/okx/okx_feeder/README.md
+[storage]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_session_store.md#session-metadata-and-processing
+[capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session
+[snapshot]: ../../apps/okx/okx_feeder/README.md#follow-one-snapshot
+[build]: ../../README.md#build

@@ -50,4 +50,8 @@ instruments without a replay stream.
 Duplicate qualified symbols fail initialization. The 16-bit ID reserves `65535` as invalid,
 so a store can hold up to 65,535 instruments.
 
-[Feed handler module](README.md) · [Market types](../market/README.md) · [Store implementation](instrument_store.cppm)
+[Feed handler module][feed] · [Market types][market] · [Store implementation][store]
+
+[feed]: ../../docs/feed_handler/README.md
+[market]: ../../docs/feed_handler/market/README.md
+[store]: instrument_store.cppm

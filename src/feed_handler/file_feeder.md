@@ -25,7 +25,7 @@ At least one mapping is required. Several symbols may share a folder. In this ex
 
 `max_events` counts raw records across all streams. One snapshot counts once regardless of
 its depth. Omitting the field or setting it to `null` replays every record. Zero skips opening
-the indexes and data files. [Run the replay example](../../apps/okx/okx_feeder/README.md#run-the-sample-captures)
+the indexes and data files. [Run the replay example][example]
 
 ## Exposed context
 
@@ -57,7 +57,7 @@ The recorded receive timestamp supplies `received_at`. Captured acknowledgements
 
 The `md` writer defines the record encoding and session layout. The `md_capture` splitter
 produces the per-symbol files and updated index that the feeder reads.
-[Text record format](https://github.com/nomisma-labs/md/blob/master/docs/md/md_logger.md#text-and-file-handling) · [Session layout](https://github.com/nomisma-labs/md/blob/master/docs/md/md_session_store.md#session-metadata-and-processing) · [OKX session splitting](https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session)
+[Text record format][format] · [Session layout][storage] · [OKX session splitting][capture]
 
 ### Replay order
 
@@ -67,4 +67,12 @@ delivers the record, then refills only that stream if replay will continue. Reco
 one symbol retain their file order. A malformed timestamp or a timestamp that goes backwards
 within a symbol, including across files, stops replay with an error.
 
-[Feed handler module](README.md) · [Replay loop](file_feeder.cppm) · [Capture index reader](file_feeder.cpp)
+[Feed handler module][feed] · [Replay loop][loop] · [Capture index reader][index]
+
+[example]: ../../apps/okx/okx_feeder/README.md#run-the-sample-captures
+[format]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_logger.md#text-and-file-handling
+[storage]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_session_store.md#session-metadata-and-processing
+[capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session
+[feed]: ../../docs/feed_handler/README.md
+[loop]: file_feeder.cppm
+[index]: file_feeder.cpp

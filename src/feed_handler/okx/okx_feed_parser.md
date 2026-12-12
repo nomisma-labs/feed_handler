@@ -68,4 +68,8 @@ and `finish_depth_update` in that order. Bids are delivered before asks even whe
 appear first in the JSON. An invalid row timestamp skips the row. A missing or non-string
 price or quantity logs an error and skips just that level, so later levels still reach the builder.
 
-[Feed handler module](../README.md) · [Parser implementation](okx_feed_parser.cppm) · [Feed data and event types](okx_feed_events.cppm)
+[Feed handler module][feed] · [Parser implementation][parser] · [Feed data and event types][events]
+
+[feed]: ../../../docs/feed_handler/README.md
+[parser]: okx_feed_parser.cppm
+[events]: okx_feed_events.cppm

@@ -1,8 +1,8 @@
 # Changelog
 
-Notable changes to this repo. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and versions follow [Semantic Versioning](https://semver.org); how to release:
-[docs/kit/build.md](docs/kit/build.md#versioning).
+Notable changes to this repo. The format follows [Keep a Changelog][format],
+and versions follow [Semantic Versioning][semver]; how to release:
+[docs/kit/build.md][versioning].
 
 ## [Unreleased]
 
@@ -16,3 +16,7 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
   The validator compares both books level by level after each completed update.
 - The `nom.market` module defines exchanges, symbols, and instruments. The `instrument_db`
   and `okx_feeder` examples demonstrate instrument configuration and OKX replay.
+
+[format]: https://keepachangelog.com/en/1.1.0/
+[semver]: https://semver.org
+[versioning]: docs/kit/build.md#versioning

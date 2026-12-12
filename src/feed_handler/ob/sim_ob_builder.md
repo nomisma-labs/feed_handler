@@ -14,7 +14,7 @@ The node has no JSON settings. It constructs its own vector of books from `ctx.i
 including instruments without a replay stream. With the OKX native builder, enable
 `emit_sim_ob_update_events` in the assembly's `custom_traits`. Place the simulation builder
 before the native builder in the assembly declaration so it receives the native responses.
-[Native builder configuration](../okx/okx_ob_builder.md#configuration)
+[Native builder configuration][config]
 
 ## Exposed context
 
@@ -52,6 +52,12 @@ same price and quantity twice leaves the same resting quantity.
 An assembly can place `nom::ob::sim_ob_validator` after this builder in response order. On
 each `finish_ob_update`, the validator compares the symbol, receive time, and every bid and ask
 with the native book. It forwards the finish on a match and stops replay on the first mismatch.
-[Validator implementation](sim_ob_validator.cppm)
+[Validator implementation][validator]
 
-[Feed handler module](../README.md) · [Simulation builder](sim_ob_builder.cppm) · [Update event types](ob_events.cppm)
+[Feed handler module][feed] · [Simulation builder][builder] · [Update event types][events]
+
+[config]: ../okx/okx_ob_builder.md#configuration
+[validator]: sim_ob_validator.cppm
+[feed]: ../../../docs/feed_handler/README.md
+[builder]: sim_ob_builder.cppm
+[events]: ob_events.cppm

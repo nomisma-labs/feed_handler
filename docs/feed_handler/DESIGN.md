@@ -197,9 +197,9 @@ on the same data, raw message parsing and native order book construction
 would then run only once.
 
 [example]: ../../apps/okx/okx_feeder/README.md
-[market]: ../market/README.md
-[store]: instrument_store.md
+[market]: market/README.md
+[store]: ../../src/feed_handler/instrument_store.md
 [config]: ../../apps/okx/okx_feeder/config/okx_feeder.json
-[feeder]: file_feeder.md
+[feeder]: ../../src/feed_handler/file_feeder.md
 [storage]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_logger.md#text-and-file-handling
 [capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session

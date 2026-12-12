@@ -21,7 +21,7 @@ followed by the qualified symbol, event type, and the same receive time in Unix 
 from the same record share the receive time and symbol. Raw records print their receive time in Unix microseconds.
 A ticker shows the best bid and ask. An acknowledgement produces only its raw line. The builder
 logs an error for a malformed numeric level and continues applying the row. The assembly and
-printers are defined in [main.cpp](main.cpp).
+printers are defined in [main.cpp][main].
 
 The table shows up to ten levels per side. The lowest asks appear above the highest bids.
 Both sections run in descending price order, so the best ask and best bid meet in the middle.
@@ -51,8 +51,8 @@ export NOM_MD_DATA_DIR="$PWD/external/example_data"
 build/dev/bin/okx_feeder --config build/dev/config/okx_feeder/okx_feeder.json
 ```
 
-The [example configuration](config/okx_feeder.json) uses the same `instruments` list as
-[instrument_db](../../instrument_db/README.md). Its `file_feeder` map assigns each qualified
+The [example configuration][config] uses the same `instruments` list as
+[instrument_db][instruments]. Its `file_feeder` map assigns each qualified
 symbol to a split capture folder. This entry selects the BTC spot session.
 
 ```json
@@ -91,5 +91,11 @@ received at `1796693806389946` Unix microseconds.
 4. On `finish_ob_update`, the validator compares both books. The printer reads `curr_sim_ob()`
    and shows a best bid of `46814.6` and a best ask of `46814.7`.
 
-The [feed handler workflow diagram](../../../src/feed_handler/README.md#okx-feed-handler)
-shows how the five module nodes connect. Build prerequisites are in the [repository README](../../../README.md).
+The [feed handler workflow diagram][workflow] shows how the five module nodes connect.
+Build prerequisites are in the [repository README][repo].
+
+[main]: main.cpp
+[config]: config/okx_feeder.json
+[instruments]: ../../instrument_db/README.md
+[workflow]: ../../../docs/feed_handler/README.md#okx-feed-handler
+[repo]: ../../../README.md
