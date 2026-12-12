@@ -6,6 +6,12 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
+- Moved the feed handler and market module guides and design notes to
+  `docs/feed_handler/`. Updated cross-references and moved link definitions
+  to the end of each document for easier reading in plain text.
+
 ## [0.1.0] - 2026-12-12
 
 - The `nom.feed_handler` module replays per-symbol captures in receive-time order.
