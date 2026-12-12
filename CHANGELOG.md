@@ -6,6 +6,11 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-13
+
+- Sync the shared kit from `cmake_template` v0.14.3 so its guides use reference-style links.
+- Pin `md` v0.1.4.
+
 ## [0.1.1] - 2026-12-13
 
 - Moved the feed handler and market module guides and design notes to
