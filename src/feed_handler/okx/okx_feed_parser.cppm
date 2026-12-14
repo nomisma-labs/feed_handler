@@ -112,7 +112,7 @@ export namespace nom::okx
             array rows;
             NOM_OKX_READ(message["data"].get_array(), rows, "data");
             auto& data = nom::ctx(this).feed_data_;
-            data.received_at = record.received_at;
+            data.received_at = record.recv_ts;
             const auto parse_channel_rows = [&](const auto& parse_row)
             {
                 for (const json_element row : rows)

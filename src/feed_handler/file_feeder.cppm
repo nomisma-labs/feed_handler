@@ -47,12 +47,12 @@ namespace nom::detail
                 throw std::runtime_error(std::format(
                     "{}:{}: expected a timestamp followed by a space", files_[next_file_ - 1].string(), line_number_));
             const auto received_at = clock::from_ts(timestamp);
-            if (received_at < record.received_at)
+            if (received_at < record.recv_ts)
                 throw std::runtime_error(std::format("{}:{}: out-of-order timestamp {} after {}",
                                                      files_[next_file_ - 1].string(),
                                                      line_number_,
                                                      timestamp,
-                                                     clock::ts(record.received_at)));
+                                                     clock::ts(record.recv_ts)));
             record = {received_at, std::string_view(separator + 1, end)};
             return true;
         }
@@ -117,8 +117,8 @@ export namespace nom
             using stream = detail::file_feed_stream;
             const auto later = [](const stream* left, const stream* right)
             {
-                if (left->record.received_at != right->record.received_at)
-                    return left->record.received_at > right->record.received_at;
+                if (left->record.recv_ts != right->record.recv_ts)
+                    return left->record.recv_ts > right->record.recv_ts;
                 return left->source->id > right->source->id;
             };
             std::deque<stream> streams;

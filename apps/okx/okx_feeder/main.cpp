@@ -45,7 +45,7 @@ namespace okx_feeder
     {
         void on_response(const nom::event::market_data& event)
         {
-            std::cout << nom::clock::ts(event.received_at) << ' ' << nom::ctx(this).current_instrument()->symbol << ' '
+            std::cout << nom::clock::ts(event.recv_ts) << ' ' << nom::ctx(this).current_instrument()->symbol << ' '
                       << event.payload << '\n';
             nom::relay<Traits>::pass_response(this, event);
         }
