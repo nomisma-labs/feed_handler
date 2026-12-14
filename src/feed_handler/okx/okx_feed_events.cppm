@@ -11,7 +11,7 @@ export namespace nom::okx
 {
     struct feed_data
     {
-        clock::time_point received_at, exchange_time;
+        clock::time_point recv_ts, orig_ts;
 
         struct quote
         {

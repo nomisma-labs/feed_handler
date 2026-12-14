@@ -140,13 +140,15 @@ namespace okx_feeder
 
         void on_response(const nom::event::ticker& event) const
         {
-            print_header("ticker", event.received_at, nom::ctx(this).current_instrument()->symbol)
+            const auto& ctx = nom::ctx(this);
+            print_header("ticker", ctx.feed_data().recv_ts, ctx.current_instrument()->symbol)
                 << " bid=" << event.bid << " ask=" << event.ask << '\n';
         }
 
         void on_response(const nom::event::trade& event) const
         {
-            print_header("trade", event.received_at, nom::ctx(this).current_instrument()->symbol)
+            const auto& ctx = nom::ctx(this);
+            print_header("trade", ctx.feed_data().recv_ts, ctx.current_instrument()->symbol)
                 << " id=" << event.trade_id << " side=" << event.side
                 << " level=" << nom::ob::level{event.price, event.qty} << '\n';
         }

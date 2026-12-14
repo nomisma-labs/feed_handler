@@ -73,10 +73,29 @@ namespace consumer
         };
     };
 
+    template <typename Traits> struct timestamp_source
+    {
+        struct context_mixin
+        {
+            struct timestamps
+            {
+                nom::clock::time_point recv_ts, orig_ts;
+            };
+
+            timestamps current{};
+
+            const timestamps& feed_data() const noexcept
+            {
+                return current;
+            }
+        };
+    };
+
     struct sim_assembly : nom::assembly<sim_assembly,
                                         nom::config_owner,
                                         nom::instrument_store,
                                         single_instrument,
+                                        timestamp_source,
                                         nom::ob::sim_ob_builder>
     {
         using config = store_assembly::config;
@@ -109,17 +128,17 @@ int main(int argc, char** argv)
         return 1;
 
     nom::relay<consumer::sim_assembly> sim(config);
-    const auto received_at = nom::clock::from_ts(123'456);
-    const auto exchange_time = nom::clock::from_ts(123'000);
-    sim.respond(nom::event::sim::start_ob_update{received_at, exchange_time});
-    if (sim.ctx().curr_sim_ob().ts != received_at)
+    const auto recv_ts = nom::clock::from_ts(123'456);
+    sim.ctx().current = {.recv_ts = recv_ts, .orig_ts = nom::clock::from_ts(123'000)};
+    sim.respond(nom::event::sim::start_ob_update{});
+    if (sim.ctx().curr_sim_ob().ts != recv_ts)
         return 1;
     sim.respond(nom::event::sim::ob_level_update<nom::side::sell>{{nom::ob::price{165}, nom::ob::qty{2}}});
     sim.respond(nom::event::finish_ob_update{});
     if (sim.ctx().updated_instrument != stored.id || sim.ctx().curr_sim_ob().asks.size() != 1)
         return 1;
     sim.respond(nom::event::sim::ob_reset{});
-    if (!sim.ctx().curr_sim_ob().asks.empty() || sim.ctx().curr_sim_ob().ts != received_at)
+    if (!sim.ctx().curr_sim_ob().asks.empty() || sim.ctx().curr_sim_ob().ts != recv_ts)
         return 1;
 
     const nom::instrument_ptr contract{loaded.value.instrument};

@@ -4,7 +4,6 @@
 export module nom.feed_handler:ob_events;
 
 import std;
-import nom.core;
 import nom.market;
 import :order_book;
 
@@ -22,15 +21,11 @@ export namespace nom
     {
         struct ticker
         {
-            clock::time_point received_at;
-            clock::time_point exchange_time;
             ob::level bid, ask;
         };
 
         struct trade
         {
-            clock::time_point received_at;
-            clock::time_point exchange_time;
             ob::price price{};
             ob::qty qty{};
             nom::side side{};
@@ -49,8 +44,6 @@ export namespace nom
 
             struct start_ob_update
             {
-                clock::time_point received_at;
-                clock::time_point exchange_time{};
             };
 
             // Absolute resting quantity at this price. Zero removes the level.

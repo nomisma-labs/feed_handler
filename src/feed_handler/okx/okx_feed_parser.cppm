@@ -40,7 +40,7 @@ export namespace nom::okx
      * `event::level<Side>` for each bid followed by each ask, then `event::finish_depth_update`.
      * It logs and skips levels with a missing or non-string price or quantity.
      * Each ticker or trade row produces one event. These notifications are empty. During a callback the builder
-     * reads `okx_feed_data()` from the assembly context. The receive time belongs to the message and
+     * reads `feed_data()` from the assembly context. The receive time belongs to the message and
      * the exchange time to the row. The parser reuses the level, ticker, or trade fields as it advances.
      * Prices and quantities stay as text. A consumer that retains text beyond its callback must copy it.
      *
@@ -59,14 +59,14 @@ export namespace nom::okx
         class context_mixin
         {
         public:
-            const feed_data& okx_feed_data() const noexcept
+            const okx::feed_data& feed_data() const noexcept
             {
                 return feed_data_;
             }
 
         private:
             friend feed_parser;
-            feed_data feed_data_{};
+            okx::feed_data feed_data_{};
         };
 
         /**
@@ -112,7 +112,7 @@ export namespace nom::okx
             array rows;
             NOM_OKX_READ(message["data"].get_array(), rows, "data");
             auto& data = nom::ctx(this).feed_data_;
-            data.received_at = record.recv_ts;
+            data.recv_ts = record.recv_ts;
             const auto parse_channel_rows = [&](const auto& parse_row)
             {
                 for (const json_element row : rows)
@@ -172,7 +172,7 @@ export namespace nom::okx
                 LERROR("OKX {} invalid timestamp '{}'", current_symbol(), ts);
                 return;
             }
-            data.exchange_time = clock::time_point{std::chrono::milliseconds{ms}};
+            data.orig_ts = clock::time_point{std::chrono::milliseconds{ms}};
             parse_row(row);
         }
 

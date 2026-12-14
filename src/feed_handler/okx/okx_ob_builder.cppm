@@ -58,7 +58,7 @@ export namespace nom::okx
 
         template <nom::side Side> void on_response(const event::level<Side>&)
         {
-            const auto& level = nom::ctx(this).okx_feed_data().level;
+            const auto& level = nom::ctx(this).feed_data().level;
             std::conditional_t<options::emit_sim_ob_update_events, nom::event::sim::ob_level_update<Side>, ob::level>
                 update;
             if (!parse_finite_decimal(level.price, update.price) || !parse_nonnegative_quantity(level.qty, update.qty))
@@ -108,19 +108,15 @@ export namespace nom::okx
 
         void on_response(const event::ticker&)
         {
-            const auto& data = nom::ctx(this).okx_feed_data();
-            if (!parse_ticker_quote("bid", data.ticker.bid, ticker_.bid) ||
-                !parse_ticker_quote("ask", data.ticker.ask, ticker_.ask))
+            const auto& raw = nom::ctx(this).feed_data().ticker;
+            if (!parse_ticker_quote("bid", raw.bid, ticker_.bid) || !parse_ticker_quote("ask", raw.ask, ticker_.ask))
                 return;
-            ticker_.received_at = data.received_at;
-            ticker_.exchange_time = data.exchange_time;
             relay::pass_response(this, std::as_const(ticker_));
         }
 
         void on_response(const event::trade&)
         {
-            const auto& data = nom::ctx(this).okx_feed_data();
-            const auto& raw = data.trade;
+            const auto& raw = nom::ctx(this).feed_data().trade;
             if (!parse_finite_decimal(raw.price, trade_.price) || !parse_nonnegative_quantity(raw.qty, trade_.qty))
             {
                 LERROR("OKX {} invalid trade id='{}' price='{}' qty='{}'",
@@ -130,8 +126,6 @@ export namespace nom::okx
                        raw.qty);
                 return;
             }
-            trade_.received_at = data.received_at;
-            trade_.exchange_time = data.exchange_time;
             trade_.trade_id = raw.trade_id;
             trade_.side = raw.side;
             relay::pass_response(this, std::as_const(trade_));
@@ -146,13 +140,12 @@ export namespace nom::okx
 
         void start_book_update(ob::order_book& book)
         {
-            const auto& data = nom::ctx(this).okx_feed_data();
             book_ = &book;
-            book_->ts = data.received_at;
+            book_->ts = nom::ctx(this).feed_data().recv_ts;
             bid_pos_ = book_->bids.begin();
             ask_pos_ = book_->asks.begin();
             if constexpr (options::emit_sim_ob_update_events)
-                relay::pass_response(this, nom::event::sim::start_ob_update{data.received_at, data.exchange_time});
+                relay::pass_response(this, nom::event::sim::start_ob_update{});
         }
 
         // Assume OKX-formatted price and quantity strings. Boost.Decimal can consume the entire field

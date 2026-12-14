@@ -36,10 +36,10 @@ export namespace nom::ob
             current_book().clear();
         }
 
-        void on_response(const event::sim::start_ob_update& start)
+        void on_response(const event::sim::start_ob_update&)
         {
             book_ = &current_book();
-            book_->ts = start.received_at;
+            book_->ts = nom::ctx(this).feed_data().recv_ts;
             bid_pos_ = book_->bids.begin();
             ask_pos_ = book_->asks.begin();
         }
