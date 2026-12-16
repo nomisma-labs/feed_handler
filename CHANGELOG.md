@@ -6,6 +6,11 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-16
+
+- Use `md` v0.2.1 for source builds and installed packages, bringing in `app` v0.1.5
+  and `asio_comm` v0.12.0.
+
 ## [0.1.2] - 2026-12-13
 
 - Sync the shared kit from `cmake_template` v0.14.3 so its guides use reference-style links.
