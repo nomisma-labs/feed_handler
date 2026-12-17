@@ -12,7 +12,7 @@ import nom.app;
 import nom.core;
 import nom.market;
 import nom.md;
-import :ob_events;
+import :events;
 
 namespace nom::detail
 {

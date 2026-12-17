@@ -62,4 +62,4 @@ book on each `finish_ob_update`. With delayed delivery the two books can legitim
 [validator]: sim_ob_validator.cppm
 [feed]: ../../../docs/feed_handler/README.md
 [builder]: sim_ob_builder.cppm
-[events]: ob_events.cppm
+[events]: ../events.cppm

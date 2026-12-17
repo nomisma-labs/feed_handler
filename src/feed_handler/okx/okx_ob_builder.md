@@ -70,4 +70,4 @@ snapshot invalidates references to all previous levels, even when a price reappe
 [example]: ../../../apps/okx/okx_feeder/main.cpp
 [feed]: ../../../docs/feed_handler/README.md
 [builder]: okx_ob_builder.cppm
-[events]: ../ob/ob_events.cppm
+[events]: ../events.cppm

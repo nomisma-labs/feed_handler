@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
-export module nom.feed_handler:ob_events;
+export module nom.feed_handler:events;
 
 import std;
 import nom.core;
@@ -10,14 +10,6 @@ import :order_book;
 
 export namespace nom
 {
-    namespace ob
-    {
-        struct builder_traits
-        {
-            static constexpr bool emit_sim_ob_update_events = false;
-        };
-    } // namespace ob
-
     namespace event
     {
         struct ticker

@@ -6,6 +6,7 @@ export module nom.feed_handler:okx_feed_events;
 import std;
 import nom.core;
 import nom.market;
+import :traits;
 
 export namespace nom::okx
 {
@@ -39,11 +40,11 @@ export namespace nom::okx
 
 export namespace nom::okx::event
 {
-    struct start_snapshot
+    struct start_snapshot : distinct_event_tag
     {
     };
 
-    struct start_depth_update
+    struct start_depth_update : distinct_event_tag
     {
     };
 
@@ -55,11 +56,11 @@ export namespace nom::okx::event
     {
     };
 
-    struct ticker
+    struct ticker : distinct_event_tag
     {
     };
 
-    struct trade
+    struct trade : distinct_event_tag
     {
     };
 } // namespace nom::okx::event

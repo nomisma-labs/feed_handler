@@ -3,10 +3,11 @@
 
 export module nom.feed_handler;
 
+export import :traits;
 export import :file_feeder;
 export import :instrument_store;
 export import :order_book;
-export import :ob_events;
+export import :events;
 export import :sim_ob_builder;
 export import :sim_ob_validator;
 export import :okx_feed_events;

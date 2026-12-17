@@ -11,9 +11,10 @@ export module nom.feed_handler:okx_ob_builder;
 import std;
 import nom.core;
 import nom.market;
-import :ob_events;
+import :events;
 import :okx_feed_events;
 import :order_book;
+import :traits;
 
 export namespace nom::okx
 {
