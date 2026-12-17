@@ -6,6 +6,17 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+- Feed sources now provide `ctx.feed_instrument()` for the OKX parser and native book
+  builder. Simulated books and strategy consumers continue to use `ctx.current_instrument()`
+  for the event being delivered.
+- `file_feeder` sends `nom::event::sim::feed_started` once before the first record of a
+  nonempty replay. It subtracts ten seconds from the earliest receive time and uses
+  the start of that UTC hour. `okx_feeder` prints this time before the raw records.
+- The feeder checks that all files selected from the index exist before replay.
+  It accepts any filename and treats files ending in `.gz` as gzip streams.
+
 ## [0.3.0] - 2026-12-17
 
 - Assemblies using `nom::ob::sim_ob_builder` must now provide `ctx.current_time()`.

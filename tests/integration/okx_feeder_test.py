@@ -105,7 +105,9 @@ def check_replay(binary, session):
 
     result = subprocess.run(command, capture_output=True, text=True, check=True)
     full_output = result.stdout.splitlines()
+    # The first record is 5 us after the Unix epoch. The ten-second margin crosses midnight.
     assert full_output == [
+        "-3600000000 feed_started 1969-12-31 23:00:00.000000Z",
         f'5 {eth} {{"event":"subscribe"}}',
         f'10 {eth} {{"event":"subscribe","seq": 1}}',
         f'10 {btc} {{"event":"subscribe","seq": 1}}',
@@ -132,7 +134,7 @@ def check_replay(binary, session):
 
     # Stop in a timestamp tie, or after both rows of the seventh message. Refilling after it would fail.
     last_file.write_text(f"30 {snapshot}\n31 {depth}\ninvalid timestamp\n")
-    for limit, end in ((3, 3), (7, full_output.index(f"32 {btc} {ticker}"))):
+    for limit, end in ((3, 4), (7, full_output.index(f"32 {btc} {ticker}"))):
         result = subprocess.run([*limited, f"/file_feeder/max_events={limit}"], capture_output=True, text=True, check=True)
         assert result.stdout.splitlines() == full_output[:end], result.stdout
 

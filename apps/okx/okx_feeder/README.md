@@ -3,11 +3,12 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-`okx_feeder` shows how each captured record moves through the feed handler. Two nodes print
-to stdout in response order.
+`okx_feeder` shows how each captured record moves through the feed handler. The following
+nodes print to stdout in response order.
 
 | Printer | Output |
 | --- | --- |
+| `proxy_sim_service` | Prints the start time in Unix microseconds, `feed_started`, and the UTC start time once before the first record. |
 | `md_printer` | Prints the receive timestamp, qualified symbol, and original payload for every record, then passes it to `nom::okx::feed_parser`. |
 | `ob_printer` | Prints the simulation book as a price-and-size table on each `finish_ob_update` and one line for each platform `ticker` or `trade`. |
 
