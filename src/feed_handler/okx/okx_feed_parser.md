@@ -28,6 +28,8 @@ later. Use `ctx.feed_instrument()->symbol` for the source symbol.
 ## Emitted events
 
 All notifications below are empty and belong to `nom::okx::event`.
+Only the first notification of each parsed `data` row derives from `nom::distinct_event_tag`.
+This is `start_snapshot` or `start_depth_update` for books, and `ticker` or `trade` for the other channels.
 
 | Notification | When it fires and what to read from `feed_data()` |
 | --- | --- |

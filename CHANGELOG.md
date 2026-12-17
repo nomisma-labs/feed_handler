@@ -6,6 +6,12 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
+- The first notification of each parsed OKX `data` row now derives from
+  `nom::distinct_event_tag`. Consumers can handle each logical event once,
+  even when a message contains several rows or a book update spans many levels.
+
 ## [0.4.0] - 2026-12-17
 
 - Feed sources now provide `ctx.feed_instrument()` for the OKX parser and native book
