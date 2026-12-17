@@ -171,6 +171,12 @@ namespace okx_feeder
                 return nom::ctx<Traits>(this).feed_instrument();
             }
         };
+
+        void on_response(const nom::event::sim::feed_started& event) const noexcept
+        {
+            std::cout << nom::clock::ts(event.start_time) << " feed_started "
+                      << nom::clock::format_utc(event.start_time) << std::endl;
+        }
     };
 
     struct assembly : nom::assembly<assembly,

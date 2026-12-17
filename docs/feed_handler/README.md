@@ -70,6 +70,8 @@ follow the order in `instruments`. Records within each symbol retain their file 
 A timestamp that goes backwards within one symbol, even across files, stops replay
 with an error.
 
+Before delivering any records, the [feeder][feeder] sends one `nom::event::sim::feed_started`
+response for a nonempty replay. In `okx_feeder`, `proxy_sim_service` handles this event.
 For each record, the feeder delivers a synchronous `nom::event::market_data` response.
 A receiving node can read `nom::ctx(this).feed_instrument()` to identify the source
 and copy `event.payload` if it needs the bytes after the handler returns.

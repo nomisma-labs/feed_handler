@@ -16,7 +16,8 @@ clears the active book on a snapshot reset and applies each level update. On eve
 `finish_ob_update`, `sim_ob_validator` compares the full native and simulated books before
 the printer reads the result. A mismatch stops replay and the app exits with an error.
 
-For synchronous replay, `proxy_sim_service` forwards `ctx.feed_instrument()` through
+Before the first record, `proxy_sim_service` consumes `nom::event::sim::feed_started`.
+Synchronous replay needs no separate clock. The proxy forwards `ctx.feed_instrument()` through
 `ctx.current_instrument()` and the record's `recv_ts` through `ctx.current_time()`.
 The simulation builder and the ticker and trade printers use these two accessors.
 Each platform output starts with the capture receive time in UTC (`YYYY-MM-DD HH:MM:SS.ffffffZ`),

@@ -36,7 +36,13 @@ refers to `instrument::invalid`.
 
 ## Emitted events
 
-One `nom::event::market_data` response per record. Its `recv_ts` is a `nom::clock::time_point`.
+Before the first record, the feeder sends one `nom::event::sim::feed_started` response.
+It subtracts ten seconds from the earliest queued `recv_ts` and sets `start_time` to the start
+of that UTC hour. This allows for feed latency without parsing exchange timestamps.
+If all streams are empty or `max_events` is zero, the feeder sends no start event.
+
+The feeder then sends one `nom::event::market_data` response per record.
+Its `recv_ts` is a `nom::clock::time_point`.
 Its `payload` is a `std::string_view` into the stream's line buffer. Copy the payload inside
 the callback if it must outlive delivery.
 
@@ -52,6 +58,10 @@ streams synchronously before returning.
 Split a multi-symbol capture before replay. The feeder attributes every line in a selected
 file to the same instrument. It selects that instrument's files from `meta/index.json` in
 index order. For `okx_spot.BTC-USDT`, the exchange instrument name in the index is `BTC-USDT`.
+Before replay, the feeder checks that every selected file exists in the capture folder.
+It opens each file when needed. `read_fstream` decompresses files whose names end in `.gz`
+and reads all others as plain text.
+
 The recorded receive timestamp supplies `recv_ts`. Captured acknowledgements count toward
 `max_events` like any other record.
 

@@ -52,12 +52,11 @@ def check_replay(binary, session):
     config_file.write_text(json.dumps({**config, "file_feeder": {**config["file_feeder"], "max_events": 0}}))
     result = subprocess.run(command, capture_output=True, text=True, check=True)
     assert result.stdout == "", result.stdout
-    config_file.write_text(json.dumps(config))
 
     # A shared session with two BTC hours, both compression modes and an unselected symbol.
     files = [
-        {"symbol": "BTC-USDT", "path": "BTC-USDT-20261208-01.dat.gz"},
-        {"symbol": "ETH-USDT", "path": "ETH-USDT-20261208-01.dat"},
+        {"symbol": "BTC-USDT", "path": "BTC-USDT-20261208-01.jsonl.gz"},
+        {"symbol": "ETH-USDT", "path": "ETH-USDT-20261208-01"},
         {"symbol": "LTC-USDT", "path": "LTC-USDT-20261208-01.dat"},
         {"symbol": "BTC-USDT", "path": "BTC-USDT-20261208-02.dat"},
     ]
@@ -71,8 +70,14 @@ def check_replay(binary, session):
     (session / files[1]["path"]).write_text(
         '5 {"event":"subscribe"}\n10 {"event":"subscribe","seq": 1}\n' + f"20 {eth_snapshot}\n"
     )
-    (session / files[2]["path"]).write_text('15 {"event":"subscribe","seq": 4}\n')
+    # Leave the unselected LTC file absent. A missing second BTC file must fail before replay,
+    # even when the record limit would stop the feeder in the first file.
     last_file = session / files[3]["path"]
+    config_file.write_text(json.dumps({**config, "file_feeder": {**config["file_feeder"], "max_events": 1}}))
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode != 0 and last_file.name in result.stderr and not result.stdout, result
+
+    config_file.write_text(json.dumps(config))
     snapshot = okx_message(
         "books",
         [{"ts": "1", "bids": [["100.00", "2.00"], ["99", "1"]], "asks": [["101", "4"], ["102", "2.153e-05"]]}],

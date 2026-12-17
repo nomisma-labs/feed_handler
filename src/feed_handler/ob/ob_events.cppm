@@ -4,6 +4,7 @@
 export module nom.feed_handler:ob_events;
 
 import std;
+import nom.core;
 import nom.market;
 import :order_book;
 
@@ -38,6 +39,11 @@ export namespace nom
 
         namespace sim
         {
+            struct feed_started
+            {
+                clock::hour_point start_time;
+            };
+
             struct ob_reset
             {
             };

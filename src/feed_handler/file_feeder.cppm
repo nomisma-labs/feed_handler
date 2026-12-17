@@ -12,6 +12,7 @@ import nom.app;
 import nom.core;
 import nom.market;
 import nom.md;
+import :ob_events;
 
 namespace nom::detail
 {
@@ -127,6 +128,13 @@ export namespace nom
                 if (input.read_next())
                     pending.push(&input);
             }
+
+            if (pending.empty())
+                return;
+
+            // Allow for feed latency before the parser exposes the first exchange timestamp.
+            const auto start_time = clock::hour_start(pending.top()->record.recv_ts - std::chrono::seconds{10});
+            relay<Traits>::pass_response(this, event::sim::feed_started{start_time});
 
             std::uint64_t replayed = 0;
             while (!pending.empty())

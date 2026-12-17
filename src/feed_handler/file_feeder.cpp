@@ -63,10 +63,12 @@ namespace nom::detail
                 if (entry.at("symbol").get_ref<const std::string&>() != value.symbol.name)
                     continue;
                 const auto& name = entry.at("path").get_ref<const std::string&>();
-                if (std::filesystem::path(name).has_parent_path() ||
-                    !(name.ends_with(".dat") || name.ends_with(".dat.gz")))
+                if (std::filesystem::path(name).has_parent_path())
                     throw std::runtime_error("Invalid feed filename in " + index_path.string() + ": " + name);
-                files_.push_back(folder / name);
+                auto path = folder / name;
+                if (!std::filesystem::exists(path))
+                    throw std::runtime_error("Feed file not found: " + path.string());
+                files_.push_back(std::move(path));
             }
         }
         catch (const nlohmann::json::exception& error)
