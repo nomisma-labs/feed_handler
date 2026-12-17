@@ -37,13 +37,12 @@ namespace
     struct event_context
     {
         inst_id instrument;
-        clock::time_point recv_ts, orig_ts;
+        clock::time_point delivered_at;
     };
 
     event_context capture_context(const auto& context)
     {
-        const auto& data = context.feed_data();
-        return {context.current_instrument()->id, data.recv_ts, data.orig_ts};
+        return {context.current_instrument()->id, context.current_time()};
     }
 
     template <typename Traits> struct observer
@@ -51,6 +50,7 @@ namespace
         struct context_mixin
         {
             instrument_ptr active;
+            clock::time_point now{};
             std::vector<event_context> books;
             std::vector<std::pair<event_context, event::ticker>> tickers;
             std::vector<std::pair<event_context, event::trade>> trades;
@@ -58,6 +58,11 @@ namespace
             instrument_ptr current_instrument() const
             {
                 return active;
+            }
+
+            clock::time_point current_time() const noexcept
+            {
+                return now;
             }
         };
 
@@ -91,7 +96,7 @@ namespace
             CHECK(&sim != &book);
             CHECK(sim == book);
             CHECK(sim.ts == book.ts);
-            CHECK(book.ts == context.feed_data().recv_ts);
+            CHECK(sim.ts == context.current_time());
             context.books.push_back(capture_context(context));
         }
 
@@ -124,10 +129,8 @@ namespace
             auto& context = ctx(this);
             REQUIRE_FALSE(updating_instrument_);
             updating_instrument_ = context.current_instrument()->id;
-            const auto recv_ts = context.feed_data().recv_ts;
-            CHECK(context.curr_native_ob().ts == recv_ts);
             relay<Traits>::pass_response(this, start);
-            CHECK(context.curr_sim_ob().ts == recv_ts);
+            CHECK(context.curr_sim_ob().ts == context.current_time());
         }
 
         template <side Side> void on_response(const event::sim::ob_level_update<Side>& update)
@@ -153,6 +156,7 @@ namespace
         struct context_mixin
         {
             std::vector<std::string> wire_events;
+            std::vector<clock::time_point> exchange_times;
         };
 
         void on_response(const okx::event::start_snapshot& event)
@@ -204,8 +208,15 @@ namespace
             if (storage_)
                 CHECK(storage_ == &data);
             storage_ = &data;
+            CHECK(data.recv_ts == context.current_time());
+            if constexpr (std::same_as<Event, okx::event::finish_depth_update> ||
+                          std::same_as<Event, okx::event::ticker> || std::same_as<Event, okx::event::trade>)
+                context.exchange_times.push_back(data.orig_ts);
             context.wire_events.push_back(std::move(description));
             relay<Traits>::pass_response(this, event);
+            if constexpr (std::same_as<Event, okx::event::start_snapshot> ||
+                          std::same_as<Event, okx::event::start_depth_update>)
+                CHECK(context.curr_native_ob().ts == data.recv_ts);
         }
     };
 
@@ -245,6 +256,7 @@ namespace
                  clock::time_point capture_time = received_at)
     {
         pipeline.ctx().active = instrument_ptr{pipeline.ctx().get_instrument(id)};
+        pipeline.ctx().now = capture_time;
         pipeline.respond(event::market_data{capture_time, payload});
     }
 
@@ -325,7 +337,6 @@ TEST_CASE_METHOD(logger_fixture, "A depth message updates only the book for its 
                                                           "finish_depth_update"});
     REQUIRE(results.books.size() == 1);
     CHECK(results.books.front().instrument == btc);
-    CHECK(results.books.front().orig_ts == clock::from_ts(1'234'000));
 
     deliver(pipeline, eth, R"({
         "arg":{"channel":"books","instId":"ETH-USDT"},"action":"snapshot",
@@ -348,7 +359,6 @@ TEST_CASE_METHOD(logger_fixture, "A depth message updates only the book for its 
     REQUIRE(results.books.size() == 3);
     CHECK(results.books[1].instrument == eth);
     CHECK(results.books.back().instrument == btc);
-    CHECK(results.books.back().orig_ts == clock::from_ts(1'236'000));
     CHECK(btc_book.ts == received_at);
     CHECK(eth_book.ts == received_at);
     REQUIRE(btc_book.bids.size() == 2);
@@ -371,12 +381,9 @@ TEST_CASE_METHOD(logger_fixture, "A depth message updates only the book for its 
             batch_received_at);
     CHECK(std::ranges::contains(results.wire_events, "ask 103 3x"));
     REQUIRE(results.books.size() == 6);
-    CHECK(results.books[3].orig_ts == clock::from_ts(1'237'000));
-    CHECK(results.books[4].orig_ts == clock::from_ts(1'238'000));
-    CHECK(results.books[5].orig_ts == clock::from_ts(1'239'000));
-    CHECK(results.books[3].recv_ts == batch_received_at);
-    CHECK(results.books[4].recv_ts == batch_received_at);
-    CHECK(results.books[5].recv_ts == batch_received_at);
+    CHECK(results.books[3].delivered_at == batch_received_at);
+    CHECK(results.books[4].delivered_at == batch_received_at);
+    CHECK(results.books[5].delivered_at == batch_received_at);
     CHECK(eth_book.ts == received_at);
     CHECK(btc_book.bids.empty());
     check_levels(btc_book.asks, {level(103, 2), level(104, 3)});
@@ -390,12 +397,33 @@ TEST_CASE_METHOD(logger_fixture, "A depth message updates only the book for its 
             batch_received_at + std::chrono::microseconds{1});
     REQUIRE(results.books.size() == 7);
     CHECK(results.books.back().instrument == btc);
-    CHECK(results.books.back().orig_ts == clock::from_ts(1'240'000));
+    CHECK(results.exchange_times == std::vector<clock::time_point>{clock::from_ts(1'234'000),
+                                                                   clock::from_ts(1'235'000),
+                                                                   clock::from_ts(1'236'000),
+                                                                   clock::from_ts(1'237'000),
+                                                                   clock::from_ts(1'238'000),
+                                                                   clock::from_ts(1'239'000),
+                                                                   clock::from_ts(1'240'000)});
     CHECK(btc_book.bids.empty());
     check_levels(btc_book.asks, {level(150, 1)});
     check_levels(eth_book.bids, {level(9, 7)});
     CHECK(results.book_resets == std::vector<inst_id>{btc, eth, btc});
     check_levels(results.get_sim_ob(eth).asks, {level(12, 4)});
+}
+
+TEST_CASE_METHOD(logger_fixture, "A simulated update uses the clock even when the last feed row is older")
+{
+    relay<feed> pipeline{feed::config{}};
+    deliver(pipeline, btc, R"({"arg":{"channel":"books"},"action":"snapshot",
+        "data":[{"ts":"1","bids":[],"asks":[]}]})");
+
+    auto& context = pipeline.ctx();
+    context.now += std::chrono::microseconds{5};
+    pipeline.respond(event::sim::start_ob_update{});
+    CHECK(context.curr_native_ob().ts == received_at);
+    CHECK(context.curr_sim_ob().ts == received_at + std::chrono::microseconds{5});
+    REQUIRE_THROWS_WITH(pipeline.respond(event::finish_ob_update{}),
+                        Catch::Matchers::ContainsSubstring("Order book mismatch"));
 }
 
 TEST_CASE_METHOD(logger_fixture, "A replacement snapshot resets both books before publishing its levels")
@@ -520,7 +548,8 @@ TEST_CASE_METHOD(logger_fixture, "OKX exchange timestamps fit the platform clock
         deliver(pipeline, btc, payload);
     }
     REQUIRE(results.books.size() == 1);
-    CHECK(clock::unix_milliseconds(results.books.front().orig_ts) == last_ms);
+    REQUIRE(results.exchange_times.size() == 1);
+    CHECK(clock::unix_milliseconds(results.exchange_times.front()) == last_ms);
     const auto eth_received_at = received_at + std::chrono::microseconds{1};
     deliver(pipeline,
             eth,
@@ -532,7 +561,8 @@ TEST_CASE_METHOD(logger_fixture, "OKX exchange timestamps fit the platform clock
         std::vector<std::string>{"start_snapshot", "finish_depth_update", "start_depth_update", "finish_depth_update"});
     REQUIRE(results.books.size() == 2);
     CHECK(results.books.back().instrument == eth);
-    CHECK(results.books.back().orig_ts == clock::from_ts(100'000));
+    REQUIRE(results.exchange_times.size() == 2);
+    CHECK(results.exchange_times.back() == clock::from_ts(100'000));
     CHECK(results.get_sim_ob(btc).ts == received_at);
     CHECK(results.get_sim_ob(eth).ts == eth_received_at);
 }
@@ -576,30 +606,31 @@ TEST_CASE_METHOD(logger_fixture, "Tickers and batched trades reach consumers wit
         results.wire_events ==
         std::vector<std::string>{"ticker 11/9.0 14/2", "trade 457 14 2", "trade 458 10.2500 7.50", "ticker 16/6 17/1"});
     REQUIRE(results.tickers.size() == 2);
+    CHECK(results.exchange_times == std::vector<clock::time_point>{clock::from_ts(1'000'000),
+                                                                   clock::from_ts(1'010'000),
+                                                                   clock::from_ts(1'011'000),
+                                                                   clock::from_ts(1'012'000),
+                                                                   clock::from_ts(1'014'000)});
     const auto& [ticker_ctx, ticker] = results.tickers.front();
     CHECK(ticker_ctx.instrument == eth);
-    CHECK(ticker_ctx.recv_ts == received_at);
-    CHECK(ticker_ctx.orig_ts == clock::from_ts(1'010'000));
+    CHECK(ticker_ctx.delivered_at == received_at);
     CHECK(ticker.bid == level(11, 9));
     CHECK(ticker.ask == level(14, 2));
     const auto& [second_ctx, second_ticker] = results.tickers.back();
     CHECK(second_ctx.instrument == btc);
-    CHECK(second_ctx.recv_ts == next_receive_time);
-    CHECK(second_ctx.orig_ts == clock::from_ts(1'014'000));
+    CHECK(second_ctx.delivered_at == next_receive_time);
     CHECK(second_ticker.bid == level(16, 6));
     CHECK(second_ticker.ask == level(17, 1));
     REQUIRE(results.trades.size() == 2);
     const auto& [first_ctx, first_trade] = results.trades.front();
     CHECK(first_ctx.instrument == eth);
-    CHECK(first_ctx.recv_ts == received_at);
-    CHECK(first_ctx.orig_ts == clock::from_ts(1'011'000));
+    CHECK(first_ctx.delivered_at == received_at);
     CHECK(first_trade.trade_id == "457");
     CHECK(first_trade.side == side::buy);
     const auto& [trade_ctx, trade] = results.trades.back();
     CHECK(trade_ctx.instrument == eth);
     CHECK(trade.trade_id == "458");
-    CHECK(trade_ctx.recv_ts == received_at);
-    CHECK(trade_ctx.orig_ts == clock::from_ts(1'012'000));
+    CHECK(trade_ctx.delivered_at == received_at);
     CHECK(trade.side == side::sell);
     CHECK(trade.price == ob::price{1025, -2});
     CHECK(trade.qty == ob::qty{75, -1});

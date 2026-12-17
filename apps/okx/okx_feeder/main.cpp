@@ -141,14 +141,14 @@ namespace okx_feeder
         void on_response(const nom::event::ticker& event) const
         {
             const auto& ctx = nom::ctx(this);
-            print_header("ticker", ctx.feed_data().recv_ts, ctx.current_instrument()->symbol)
+            print_header("ticker", ctx.current_time(), ctx.current_instrument()->symbol)
                 << " bid=" << event.bid << " ask=" << event.ask << '\n';
         }
 
         void on_response(const nom::event::trade& event) const
         {
             const auto& ctx = nom::ctx(this);
-            print_header("trade", ctx.feed_data().recv_ts, ctx.current_instrument()->symbol)
+            print_header("trade", ctx.current_time(), ctx.current_instrument()->symbol)
                 << " id=" << event.trade_id << " side=" << event.side
                 << " level=" << nom::ob::level{event.price, event.qty} << '\n';
         }
@@ -157,12 +157,26 @@ namespace okx_feeder
         std::vector<book_precision> precision_;
     };
 
+    template <typename Traits> struct proxy_sim_time_service
+    {
+        struct context_mixin
+        {
+            inline nom::clock::time_point current_time() const noexcept
+            {
+                return nom::ctx<Traits>(this).feed_data().recv_ts;
+            }
+        };
+    };
+
     struct assembly : nom::assembly<assembly,
                                     nom::config_owner,
                                     nom::instrument_store,
                                     ob_printer,
+                                    //...simulated feeds
                                     nom::ob::sim_ob_validator,
                                     nom::ob::sim_ob_builder,
+                                    proxy_sim_time_service,
+                                    //...real feeds
                                     nom::okx::ob_builder,
                                     nom::okx::feed_parser,
                                     md_printer,

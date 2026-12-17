@@ -73,20 +73,15 @@ namespace consumer
         };
     };
 
-    template <typename Traits> struct timestamp_source
+    template <typename Traits> struct test_clock
     {
         struct context_mixin
         {
-            struct timestamps
-            {
-                nom::clock::time_point recv_ts, orig_ts;
-            };
+            nom::clock::time_point now{};
 
-            timestamps current{};
-
-            const timestamps& feed_data() const noexcept
+            nom::clock::time_point current_time() const noexcept
             {
-                return current;
+                return now;
             }
         };
     };
@@ -95,7 +90,7 @@ namespace consumer
                                         nom::config_owner,
                                         nom::instrument_store,
                                         single_instrument,
-                                        timestamp_source,
+                                        test_clock,
                                         nom::ob::sim_ob_builder>
     {
         using config = store_assembly::config;
@@ -128,17 +123,22 @@ int main(int argc, char** argv)
         return 1;
 
     nom::relay<consumer::sim_assembly> sim(config);
-    const auto recv_ts = nom::clock::from_ts(123'456);
-    sim.ctx().current = {.recv_ts = recv_ts, .orig_ts = nom::clock::from_ts(123'000)};
+    const auto updated_at = nom::clock::from_ts(123'456);
+    sim.ctx().now = updated_at;
     sim.respond(nom::event::sim::start_ob_update{});
-    if (sim.ctx().curr_sim_ob().ts != recv_ts)
+    if (sim.ctx().curr_sim_ob().ts != updated_at)
         return 1;
     sim.respond(nom::event::sim::ob_level_update<nom::side::sell>{{nom::ob::price{165}, nom::ob::qty{2}}});
     sim.respond(nom::event::finish_ob_update{});
     if (sim.ctx().updated_instrument != stored.id || sim.ctx().curr_sim_ob().asks.size() != 1)
         return 1;
+    sim.ctx().now += std::chrono::microseconds{1};
     sim.respond(nom::event::sim::ob_reset{});
-    if (!sim.ctx().curr_sim_ob().asks.empty() || sim.ctx().curr_sim_ob().ts != recv_ts)
+    if (!sim.ctx().curr_sim_ob().asks.empty() || sim.ctx().curr_sim_ob().ts != updated_at)
+        return 1;
+    sim.respond(nom::event::sim::start_ob_update{});
+    sim.respond(nom::event::finish_ob_update{});
+    if (sim.ctx().curr_sim_ob().ts != sim.ctx().now)
         return 1;
 
     const nom::instrument_ptr contract{loaded.value.instrument};

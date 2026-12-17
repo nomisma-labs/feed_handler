@@ -39,7 +39,7 @@ export namespace nom::ob
         void on_response(const event::sim::start_ob_update&)
         {
             book_ = &current_book();
-            book_->ts = nom::ctx(this).feed_data().recv_ts;
+            book_->ts = nom::ctx(this).current_time();
             bid_pos_ = book_->bids.begin();
             ask_pos_ = book_->asks.begin();
         }
