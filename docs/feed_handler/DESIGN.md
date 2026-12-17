@@ -44,8 +44,9 @@ instruments the application works with. At startup, it reads the configured
 instrument ID.
 
 The feeder resolves each stream's symbol once. Before delivering a record,
-it selects the current instrument in the assembly context. Each downstream
-node can then use the same ID to index its own per-instrument data directly.
+it exposes the source through `ctx.feed_instrument()`. The parser and native
+builder use this selection. The strategy sees `ctx.current_instrument()` for
+the event being delivered, which can differ when delivery is delayed.
 
 The current store loads every configured instrument. For example, the
 [default configuration][config] for `okx_feeder` defines four instruments
@@ -60,7 +61,7 @@ the strategies that rely on them.
 
 ## Feed Sources
 
-A feed source selects the current instrument and delivers a
+A feed source selects the feed instrument and delivers a
 `nom::event::market_data` event containing the receive timestamp and the
 original payload. This interface allows a live market data subscriber to
 replace a replay source without changing the parser or the book builder.
@@ -165,7 +166,7 @@ for the simulation order book builder.
 
 - `nom::event::sim::ob_reset` clears the book before a snapshot.
 - `nom::event::sim::start_ob_update` starts each snapshot or incremental
-  update and carries the receive and exchange timestamps.
+  update. The simulation builder reads `ctx.current_instrument()` and `ctx.current_time()`.
 - `nom::event::sim::ob_level_update<Side>` supplies the price and new
   absolute quantity of a level. A zero quantity removes the level.
 
@@ -173,8 +174,8 @@ The `nom::event::finish_ob_update` event is common to both modes.
 
 ## Common Feed Representation
 
-On `nom::event::finish_ob_update`, consumers read the updated book through
-`ctx.curr_native_ob()` in the assembly context. Tickers and trades arrive as
+On `nom::event::finish_ob_update`, native consumers read `ctx.curr_native_ob()`
+and simulated strategies read `ctx.curr_sim_ob()`. Tickers and trades arrive as
 separate `nom::event::ticker` and `nom::event::trade` events. A strategy
 can consume all three feeds without interpreting venue-specific messages.
 

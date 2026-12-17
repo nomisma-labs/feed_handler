@@ -32,7 +32,7 @@ export namespace nom::okx
 
             const ob::order_book& curr_native_ob() const
             {
-                return get_native_ob(nom::ctx<Traits>(this).current_instrument()->id);
+                return get_native_ob(nom::ctx<Traits>(this).feed_instrument()->id);
             }
 
         private:
@@ -120,7 +120,7 @@ export namespace nom::okx
             if (!parse_finite_decimal(raw.price, trade_.price) || !parse_nonnegative_quantity(raw.qty, trade_.qty))
             {
                 LERROR("OKX {} invalid trade id='{}' price='{}' qty='{}'",
-                       nom::ctx(this).current_instrument()->symbol,
+                       nom::ctx(this).feed_instrument()->symbol,
                        raw.trade_id,
                        raw.price,
                        raw.qty);
@@ -135,7 +135,7 @@ export namespace nom::okx
         ob::order_book& current_book()
         {
             auto& context = nom::ctx(this);
-            return context.native_books_[context.current_instrument()->id.id];
+            return context.native_books_[context.feed_instrument()->id.id];
         }
 
         void start_book_update(ob::order_book& book)
@@ -168,7 +168,7 @@ export namespace nom::okx
             if (parse_finite_decimal(raw.price, level.price) && parse_nonnegative_quantity(raw.qty, level.qty))
                 return true;
             LERROR("OKX {} invalid ticker {} price='{}' qty='{}'",
-                   nom::ctx(this).current_instrument()->symbol,
+                   nom::ctx(this).feed_instrument()->symbol,
                    side_name,
                    raw.price,
                    raw.qty);

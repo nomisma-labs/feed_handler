@@ -92,16 +92,14 @@ export namespace nom
         {
         public:
             // Identifies the source of the market_data response during synchronous delivery.
-            instrument_ptr current_instrument() const
+            instrument_ptr feed_instrument() const noexcept
             {
-                if (current_.id == inst_id::invalid)
-                    return {};
-                return instrument_ptr(nom::ctx<Traits>(this).get_instrument(current_));
+                return feed_instrument_;
             }
 
         private:
             friend file_feeder;
-            inst_id current_;
+            instrument_ptr feed_instrument_;
         };
 
         void on_request(event::app_start start)
@@ -135,7 +133,7 @@ export namespace nom
             {
                 auto* input = pending.top();
                 pending.pop();
-                context.current_ = input->source->id;
+                context.feed_instrument_ = input->source;
                 relay<Traits>::pass_response(this, std::as_const(input->record));
                 if (config.max_events && ++replayed == *config.max_events)
                     break;

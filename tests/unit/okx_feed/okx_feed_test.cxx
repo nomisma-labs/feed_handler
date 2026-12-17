@@ -155,8 +155,14 @@ namespace
     {
         struct context_mixin
         {
+            instrument_ptr source;
             std::vector<std::string> wire_events;
             std::vector<clock::time_point> exchange_times;
+
+            instrument_ptr feed_instrument() const noexcept
+            {
+                return source;
+            }
         };
 
         void on_response(const okx::event::start_snapshot& event)
@@ -255,7 +261,8 @@ namespace
                  std::string_view payload,
                  clock::time_point capture_time = received_at)
     {
-        pipeline.ctx().active = instrument_ptr{pipeline.ctx().get_instrument(id)};
+        pipeline.ctx().source = instrument_ptr{pipeline.ctx().get_instrument(id)};
+        pipeline.ctx().active = pipeline.ctx().feed_instrument();
         pipeline.ctx().now = capture_time;
         pipeline.respond(event::market_data{capture_time, payload});
     }
@@ -409,6 +416,24 @@ TEST_CASE_METHOD(logger_fixture, "A depth message updates only the book for its 
     check_levels(eth_book.bids, {level(9, 7)});
     CHECK(results.book_resets == std::vector<inst_id>{btc, eth, btc});
     check_levels(results.get_sim_ob(eth).asks, {level(12, 4)});
+}
+
+TEST_CASE_METHOD(logger_fixture, "A simulated update selects its instrument independently of the last feed row")
+{
+    relay<feed> pipeline{feed::config{}};
+    deliver(pipeline, eth, R"({"arg":{"channel":"books"},"action":"snapshot",
+        "data":[{"ts":"1","bids":[["50","2"]],"asks":[]}]})");
+
+    auto& context = pipeline.ctx();
+    context.active = instrument_ptr{context.get_instrument(btc)};
+    pipeline.respond(event::sim::start_ob_update{});
+    pipeline.respond(event::sim::ob_level_update<side::buy>{level(100, 1)});
+    CHECK(&context.curr_native_ob() == &context.get_native_ob(eth));
+    CHECK(&context.curr_sim_ob() == &context.get_sim_ob(btc));
+    check_levels(context.curr_sim_ob().bids, {level(100, 1)});
+    check_levels(context.get_sim_ob(eth).bids, {level(50, 2)});
+    REQUIRE_THROWS_WITH(pipeline.respond(event::finish_ob_update{}),
+                        Catch::Matchers::ContainsSubstring("Order book mismatch"));
 }
 
 TEST_CASE_METHOD(logger_fixture, "A simulated update uses the clock even when the last feed row is older")

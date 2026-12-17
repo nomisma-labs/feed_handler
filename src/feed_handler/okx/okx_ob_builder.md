@@ -20,7 +20,7 @@ controls the three `nom::event::sim` responses. [Example assembly][example]
 
 ## Exposed context
 
-`ctx.curr_native_ob()` returns the active instrument's book as a `const nom::ob::order_book&`.
+`ctx.curr_native_ob()` returns the book for `ctx.feed_instrument()` as a `const nom::ob::order_book&`.
 Read it during `nom::event::finish_ob_update` to see both sides after the whole row has been
 applied. `book.ts` holds the capture receive time and `book.instr_ptr->symbol` identifies the
 instrument. Use `ctx.get_native_ob(id)` to inspect another book by its store-issued ID.
@@ -46,7 +46,7 @@ synchronous callbacks. Consumers use `ctx.current_time()` for delivery time.
 The inputs are empty `nom::okx::event` notifications. The builder reads their fields from
 `ctx.feed_data()` during each callback.
 
-- `start_snapshot` selects and clears the native book for `ctx.current_instrument()`.
+- `start_snapshot` selects and clears the native book for `ctx.feed_instrument()`.
   `start_depth_update` selects the existing book. Both set `book.ts` to `ctx.feed_data().recv_ts`.
 - `level<Side>` supplies one bid or ask through `level.price` and `level.qty`.
   `finish_depth_update` closes either kind of book row.

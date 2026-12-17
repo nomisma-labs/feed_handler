@@ -23,7 +23,7 @@ Both are `nom::clock::time_point` values. All levels in a row share both timesta
 The notification type tells the consumer which union member to read. Only the timestamps
 apply at book boundaries. Prices, quantities, and trade IDs are `std::string_view` values
 borrowed from the parser. Read them during the synchronous callback and copy any text needed
-later. Use `ctx.current_instrument()` for the symbol.
+later. Use `ctx.feed_instrument()->symbol` for the source symbol.
 
 ## Emitted events
 

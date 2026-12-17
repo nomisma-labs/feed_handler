@@ -15,7 +15,7 @@ module;
     {                                                                                                                  \
         if (const auto nom_okx_error = (RESULT).get(DESTINATION); nom_okx_error)                                       \
         {                                                                                                              \
-            LERROR("OKX {} invalid {} ({})", this->current_symbol(), FIELD, simdjson::error_message(nom_okx_error));   \
+            LERROR("OKX {} invalid {} ({})", this->feed_symbol(), FIELD, simdjson::error_message(nom_okx_error));      \
             return;                                                                                                    \
         }                                                                                                              \
     } while (false)
@@ -81,7 +81,7 @@ export namespace nom::okx
         {
             if (record.payload.empty())
             {
-                LERROR("OKX {} received empty JSON", current_symbol());
+                LERROR("OKX {} received empty JSON", feed_symbol());
                 return;
             }
 
@@ -90,15 +90,14 @@ export namespace nom::okx
             if (error)
             {
                 if (error == simdjson::MEMALLOC)
-                    LFATAL("OKX {} parser failed to allocate memory for {} bytes",
-                           current_symbol(),
-                           record.payload.size());
-                LERROR("OKX {} invalid JSON ({})", current_symbol(), simdjson::error_message(error));
+                    LFATAL(
+                        "OKX {} parser failed to allocate memory for {} bytes", feed_symbol(), record.payload.size());
+                LERROR("OKX {} invalid JSON ({})", feed_symbol(), simdjson::error_message(error));
                 return;
             }
             if (!message.is_object())
             {
-                LERROR("OKX {} expected a JSON object", current_symbol());
+                LERROR("OKX {} expected a JSON object", feed_symbol());
                 return;
             }
             if (message["event"].error() == simdjson::SUCCESS)
@@ -131,7 +130,7 @@ export namespace nom::okx
                     parse_channel_rows([&](const json_element& row)
                                        { parse_book_row<event::start_depth_update>(row, level); });
                 else
-                    LERROR("OKX {} unknown books action '{}'", current_symbol(), action);
+                    LERROR("OKX {} unknown books action '{}'", feed_symbol(), action);
             }
             else if (channel == "tickers")
             {
@@ -146,9 +145,9 @@ export namespace nom::okx
         }
 
     private:
-        const ::nom::symbol& current_symbol() const noexcept
+        const ::nom::symbol& feed_symbol() const noexcept
         {
-            return nom::ctx(this).current_instrument()->symbol;
+            return nom::ctx(this).feed_instrument()->symbol;
         }
 
         /**
@@ -169,7 +168,7 @@ export namespace nom::okx
             const auto [ptr, ec] = std::from_chars(ts.data(), end, ms);
             if (ec != std::errc{} || ptr != end || ms < 0 || ms > max_ms)
             {
-                LERROR("OKX {} invalid timestamp '{}'", current_symbol(), ts);
+                LERROR("OKX {} invalid timestamp '{}'", feed_symbol(), ts);
                 return;
             }
             data.orig_ts = clock::time_point{std::chrono::milliseconds{ms}};
@@ -211,8 +210,7 @@ export namespace nom::okx
             NOM_OKX_READ(entry.get_array(), fields, "level");
             if (fields.size() < 2)
             {
-                LERROR(
-                    "OKX {} expected price and quantity in book level, got {} fields", current_symbol(), fields.size());
+                LERROR("OKX {} expected price and quantity in book level, got {} fields", feed_symbol(), fields.size());
                 return;
             }
 
@@ -261,7 +259,7 @@ export namespace nom::okx
                 trade.side = nom::side::sell;
             else
             {
-                LERROR("OKX {} invalid trade side '{}'", current_symbol(), side);
+                LERROR("OKX {} invalid trade side '{}'", feed_symbol(), side);
                 return;
             }
             relay::pass_response(this, event::trade{});

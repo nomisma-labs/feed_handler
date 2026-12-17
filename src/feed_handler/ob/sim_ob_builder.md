@@ -11,8 +11,9 @@ updates. The producer supplies the numeric price and quantity needed to reconstr
 ## Configuration
 
 The node has no JSON settings. It constructs its own vector of books from `ctx.instruments()`,
-including instruments without a replay stream. The assembly supplies `ctx.current_time()`
-as a `nom::clock::time_point`. With the OKX native builder, enable
+including instruments without a replay stream. The assembly supplies the instrument and
+delivery time seen by the strategy through `ctx.current_instrument()` and `ctx.current_time()`.
+With the OKX native builder, enable
 `emit_sim_ob_update_events` in the assembly's `custom_traits`. Place the simulation builder
 before the native builder in the assembly declaration so it receives the native responses.
 [Native builder configuration][config]
@@ -50,7 +51,7 @@ An empty batch still updates the timestamp. Each side maintains a cursor over pr
 from best to worst. A positive quantity inserts or updates one level in place, so applying the
 same price and quantity twice leaves the same resting quantity.
 
-For synchronous replay, `okx_feeder` sets the clock to the capture receive time. This lets
+For synchronous replay, `okx_feeder` uses the feed instrument and capture receive time. This lets
 `nom::ob::sim_ob_validator` compare the symbol, timestamp and every bid and ask with the native
 book on each `finish_ob_update`. With delayed delivery the two books can legitimately differ.
 [Validator implementation][validator]

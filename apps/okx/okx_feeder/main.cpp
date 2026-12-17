@@ -45,7 +45,7 @@ namespace okx_feeder
     {
         void on_response(const nom::event::market_data& event)
         {
-            std::cout << nom::clock::ts(event.recv_ts) << ' ' << nom::ctx(this).current_instrument()->symbol << ' '
+            std::cout << nom::clock::ts(event.recv_ts) << ' ' << nom::ctx(this).feed_instrument()->symbol << ' '
                       << event.payload << '\n';
             nom::relay<Traits>::pass_response(this, event);
         }
@@ -157,13 +157,18 @@ namespace okx_feeder
         std::vector<book_precision> precision_;
     };
 
-    template <typename Traits> struct proxy_sim_time_service
+    template <typename Traits> struct proxy_sim_service
     {
         struct context_mixin
         {
             inline nom::clock::time_point current_time() const noexcept
             {
                 return nom::ctx<Traits>(this).feed_data().recv_ts;
+            }
+
+            inline nom::instrument_ptr current_instrument() const noexcept
+            {
+                return nom::ctx<Traits>(this).feed_instrument();
             }
         };
     };
@@ -175,7 +180,7 @@ namespace okx_feeder
                                     //...simulated feeds
                                     nom::ob::sim_ob_validator,
                                     nom::ob::sim_ob_builder,
-                                    proxy_sim_time_service,
+                                    proxy_sim_service,
                                     //...real feeds
                                     nom::okx::ob_builder,
                                     nom::okx::feed_parser,

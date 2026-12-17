@@ -5,7 +5,7 @@
 
 Feed handler nodes collaborate in an application's assembly/relay to turn exchange messages
 into per-instrument order books, tickers, and trades. They pass events through the relay
-and share the active instrument and its book through the assembly context.
+and use the assembly context to select the instrument and book at each stage.
 
 Link `nom::feed_handler` and use `import nom.feed_handler;` to compose the nodes. In the
 component guides, `ctx` is the context returned by `nom::ctx(this)` inside a node.
@@ -71,7 +71,7 @@ A timestamp that goes backwards within one symbol, even across files, stops repl
 with an error.
 
 For each record, the feeder delivers a synchronous `nom::event::market_data` response.
-A receiving node can read `nom::ctx(this).current_instrument()` to identify the source
+A receiving node can read `nom::ctx(this).feed_instrument()` to identify the source
 and copy `event.payload` if it needs the bytes after the handler returns.
 
 ## Feed parser and OB builder workflow
@@ -101,7 +101,7 @@ initializes before replay.
 
 ### Building the native order book and publishing events
 
-When a book row opens, `nom::okx::ob_builder` selects the book for `ctx.current_instrument()->id`
+When a book row opens, `nom::okx::ob_builder` selects the book for `ctx.feed_instrument()->id`
 and sets `book.ts` to `ctx.feed_data().recv_ts`. A snapshot clears both sides before the first level arrives.
 An incremental depth update changes only the supplied prices.
 
@@ -121,9 +121,9 @@ invalidates references to all previous levels, including prices that recur in th
 | `ticker` | `nom::event::ticker` | Best bid and ask, each with a numeric price and quantity. Both quotes must be valid. |
 | `trade` | `nom::event::trade` | Numeric price and quantity, taker side, and trade ID. |
 
-Ticker and trade consumers read the delivery time from `ctx.current_time()`. An invalid ticker or
-trade is logged and skipped. Consumers identify the source through `ctx.current_instrument()`
-and can inspect another configured instrument's book with `ctx.get_native_ob(id)`. To retain
+The builder logs and skips invalid tickers and trades. Strategy consumers read the delivered
+instrument and time from `ctx.current_instrument()` and `ctx.current_time()`.
+Native consumers can inspect any configured instrument's book with `ctx.get_native_ob(id)`. To retain
 the book as it stood at the end of a row, a consumer copies the levels during the finish callback.
 
 ## Simulation book
@@ -139,10 +139,11 @@ With simulation events enabled, the native builder sends the following events fo
 | Snapshot | `sim::ob_reset` → `sim::start_ob_update` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
 | Incremental depth | `sim::start_ob_update` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
 
-The empty `nom::event::sim::ob_reset` clears all bids and asks for `current_instrument()` in one event.
-Both books are empty when its synchronous delivery returns. On the empty `sim::start_ob_update`,
-the simulation builder sets `book.ts` to `ctx.current_time()`. In `okx_feeder` this is the capture
-receive time. A simulator with delayed delivery supplies its own clock.
+The empty `nom::event::sim::ob_reset` clears all bids and asks for `ctx.current_instrument()`.
+On `sim::start_ob_update`, the simulation builder selects that book and sets `book.ts` to
+`ctx.current_time()`. In synchronous `okx_feeder` replay, `proxy_sim_service` supplies the feed
+instrument and capture receive time. With delayed delivery, the feed may already be processing
+another instrument when the strategy receives the update.
 Each level update gives the absolute quantity at one price. A zero quantity removes a resting level.
 Deleting an absent price produces no level event.
 The empty `finish_ob_update` marks the completed book, including an empty snapshot or incremental row.

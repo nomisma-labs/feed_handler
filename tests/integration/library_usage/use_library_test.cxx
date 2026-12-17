@@ -29,21 +29,22 @@ namespace consumer
     };
     NOM_JCONFIG(market_config, venue, instrument)
 
-    template <typename Traits> struct single_instrument
+    template <typename Traits> struct native_observer
     {
         struct context_mixin
         {
-            std::optional<nom::inst_id> updated_instrument;
+            const nom::ob::order_book* updated_book{};
 
-            nom::instrument_ptr current_instrument() const
+            nom::instrument_ptr feed_instrument() const
             {
                 return nom::instrument_ptr{nom::ctx<Traits>(this).get_instrument(nom::inst_id{0})};
             }
         };
+
         void on_response(const nom::event::finish_ob_update&)
         {
             auto& context = nom::ctx(this);
-            context.updated_instrument = context.current_instrument()->id;
+            context.updated_book = &context.curr_native_ob();
         }
 
         void on_response(const nom::event::ticker&) const
@@ -58,7 +59,7 @@ namespace consumer
     struct store_assembly : nom::assembly<store_assembly,
                                           nom::config_owner,
                                           nom::instrument_store,
-                                          single_instrument,
+                                          native_observer,
                                           nom::okx::ob_builder,
                                           nom::okx::feed_parser>
     {
@@ -73,25 +74,33 @@ namespace consumer
         };
     };
 
-    template <typename Traits> struct test_clock
+    template <typename Traits> struct sim_observer
     {
         struct context_mixin
         {
+            const nom::ob::order_book* updated_book{};
             nom::clock::time_point now{};
+
+            nom::instrument_ptr current_instrument() const
+            {
+                return nom::instrument_ptr{nom::ctx<Traits>(this).get_instrument(nom::inst_id{0})};
+            }
 
             nom::clock::time_point current_time() const noexcept
             {
                 return now;
             }
         };
+
+        void on_response(const nom::event::finish_ob_update&)
+        {
+            auto& context = nom::ctx(this);
+            context.updated_book = &context.curr_sim_ob();
+        }
     };
 
-    struct sim_assembly : nom::assembly<sim_assembly,
-                                        nom::config_owner,
-                                        nom::instrument_store,
-                                        single_instrument,
-                                        test_clock,
-                                        nom::ob::sim_ob_builder>
+    struct sim_assembly
+        : nom::assembly<sim_assembly, nom::config_owner, nom::instrument_store, sim_observer, nom::ob::sim_ob_builder>
     {
         using config = store_assembly::config;
     };
@@ -112,8 +121,9 @@ int main(int argc, char** argv)
     store.respond(
         nom::event::market_data{{}, R"({"arg":{"channel":"books","instId":"BTC-USDT-SWAP"},"action":"snapshot",
         "data":[{"ts":"1","bids":[["164.25","1.5","0","1"]],"asks":[]}]})"});
-    const auto& bids = store.ctx().get_native_ob(stored.id).side<nom::side::buy>();
-    if (store.ctx().updated_instrument != stored.id || bids.size() != 1 ||
+    const auto& native_book = store.ctx().get_native_ob(stored.id);
+    const auto& bids = native_book.side<nom::side::buy>();
+    if (store.ctx().updated_book != &native_book || bids.size() != 1 ||
         static_cast<const nom::ob::level&>(bids.front()) !=
             nom::ob::level{nom::ob::price{16425, -2}, nom::ob::qty{15, -1}})
         return 1;
@@ -130,7 +140,8 @@ int main(int argc, char** argv)
         return 1;
     sim.respond(nom::event::sim::ob_level_update<nom::side::sell>{{nom::ob::price{165}, nom::ob::qty{2}}});
     sim.respond(nom::event::finish_ob_update{});
-    if (sim.ctx().updated_instrument != stored.id || sim.ctx().curr_sim_ob().asks.size() != 1)
+    const auto& sim_book = sim.ctx().get_sim_ob(stored.id);
+    if (sim.ctx().updated_book != &sim_book || sim_book.asks.size() != 1)
         return 1;
     sim.ctx().now += std::chrono::microseconds{1};
     sim.respond(nom::event::sim::ob_reset{});

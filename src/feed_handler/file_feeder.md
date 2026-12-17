@@ -29,14 +29,14 @@ the indexes and data files. [Run the replay example][example]
 
 ## Exposed context
 
-`ctx.current_instrument()` returns a read-only `nom::instrument_ptr`. Use
-`ctx.current_instrument()->symbol` or `ctx.current_instrument()->id` to identify the source of
+`ctx.feed_instrument()` returns a read-only `nom::instrument_ptr`. Use
+`ctx.feed_instrument()->symbol` or `ctx.feed_instrument()->id` to identify the source of
 the record and all events derived from it synchronously. Before the first record, the handle
 refers to `instrument::invalid`.
 
 ## Emitted events
 
-One `nom::event::market_data` response per record. Its `received_at` is a `nom::clock::time_point`.
+One `nom::event::market_data` response per record. Its `recv_ts` is a `nom::clock::time_point`.
 Its `payload` is a `std::string_view` into the stream's line buffer. Copy the payload inside
 the callback if it must outlive delivery.
 
@@ -52,7 +52,7 @@ streams synchronously before returning.
 Split a multi-symbol capture before replay. The feeder attributes every line in a selected
 file to the same instrument. It selects that instrument's files from `meta/index.json` in
 index order. For `okx_spot.BTC-USDT`, the exchange instrument name in the index is `BTC-USDT`.
-The recorded receive timestamp supplies `received_at`. Captured acknowledgements count toward
+The recorded receive timestamp supplies `recv_ts`. Captured acknowledgements count toward
 `max_events` like any other record.
 
 The `md` writer defines the record encoding and session layout. The `md_capture` splitter
@@ -62,7 +62,7 @@ produces the per-symbol files and updated index that the feeder reads.
 ### Replay order
 
 The feeder buffers one record per nonempty stream. A priority queue selects the earliest
-`received_at`, breaking ties by the lower instrument ID. It sets the current instrument,
+`recv_ts`, breaking ties by the lower instrument ID. It sets the feed instrument,
 delivers the record, then refills only that stream if replay will continue. Records within
 one symbol retain their file order. A malformed timestamp or a timestamp that goes backwards
 within a symbol, including across files, stops replay with an error.
