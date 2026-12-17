@@ -29,6 +29,15 @@ the indexes and data files. [Run the replay example][example]
 
 ## Exposed context
 
+`ctx.run_feeder()` opens the configured streams and replays them synchronously. Call it
+after all startup handlers have returned and before stopping the application.
+
+```cpp
+app.request(nom::event::app_start{});
+app.ctx().run_feeder();
+app.request(nom::event::app_stop{});
+```
+
 `ctx.feed_instrument()` returns a read-only `nom::instrument_ptr`. Use
 `ctx.feed_instrument()->symbol` or `ctx.feed_instrument()->id` to identify the source of
 the record and all events derived from it synchronously. Before the first record, the handle
@@ -39,17 +48,21 @@ refers to `instrument::invalid`.
 Before the first record, the feeder sends one `nom::event::sim::feed_started` response.
 It subtracts ten seconds from the earliest queued `recv_ts` and sets `start_time` to the start
 of that UTC hour. This allows for feed latency without parsing exchange timestamps.
-If all streams are empty or `max_events` is zero, the feeder sends no start event.
+If all streams are empty or `max_events` is zero, the feeder sends no events.
 
 The feeder then sends one `nom::event::market_data` response per record.
 Its `recv_ts` is a `nom::clock::time_point`.
 Its `payload` is a `std::string_view` into the stream's line buffer. Copy the payload inside
 the callback if it must outlive delivery.
 
+After the last record's handlers return, the feeder sends one `nom::event::sim::feed_finished`
+response. Its `last_recv_ts` is the receive time of the last record delivered, including when
+`max_events` ends replay early. If an error interrupts replay, the exception propagates
+without a finish event.
+
 ## Processed events
 
-The feeder forwards the `nom::event::app_start` request first, then replays the configured
-streams synchronously before returning.
+None. The application controls when replay begins through `ctx.run_feeder()`.
 
 ## Internal logic
 

@@ -8,7 +8,7 @@ nodes print to stdout in response order.
 
 | Printer | Output |
 | --- | --- |
-| `proxy_sim_service` | Prints the start time in Unix microseconds, `feed_started`, and the UTC start time once before the first record. |
+| `proxy_sim_service` | Prints `feed_started` and `feed_finished`, each with its timestamp in Unix microseconds and UTC. |
 | `md_printer` | Prints the receive timestamp, qualified symbol, and original payload for every record, then passes it to `nom::okx::feed_parser`. |
 | `ob_printer` | Prints the simulation book as a price-and-size table on each `finish_ob_update` and one line for each platform `ticker` or `trade`. |
 
@@ -17,7 +17,9 @@ clears the active book on a snapshot reset and applies each level update. On eve
 `finish_ob_update`, `sim_ob_validator` compares the full native and simulated books before
 the printer reads the result. A mismatch stops replay and the app exits with an error.
 
-Before the first record, `proxy_sim_service` consumes `nom::event::sim::feed_started`.
+The app calls `app.ctx().run_feeder()` between `app_start` and `app_stop`.
+For a nonempty replay, `proxy_sim_service` prints the start time before the first record
+and the last delivered record's receive time after all its events.
 Synchronous replay needs no separate clock. The proxy forwards `ctx.feed_instrument()` through
 `ctx.current_instrument()` and the record's `recv_ts` through `ctx.current_time()`.
 The simulation builder and the ticker and trade printers use these two accessors.

@@ -21,6 +21,7 @@ namespace
         {
             std::optional<clock::hour_point> start_time;
             std::vector<clock::time_point> records;
+            std::optional<clock::time_point> last_recv_ts;
         };
 
         void on_response(const event::sim::feed_started& start)
@@ -34,7 +35,17 @@ namespace
         {
             auto& context = ctx(this);
             REQUIRE(context.start_time);
+            REQUIRE_FALSE(context.last_recv_ts);
             context.records.push_back(record.recv_ts);
+        }
+
+        void on_response(const event::sim::feed_finished& finish)
+        {
+            auto& context = ctx(this);
+            REQUIRE_FALSE(context.last_recv_ts);
+            REQUIRE_FALSE(context.records.empty());
+            CHECK(finish.last_recv_ts == context.records.back());
+            context.last_recv_ts = finish.last_recv_ts;
         }
     };
 
@@ -81,18 +92,24 @@ namespace
     };
 } // namespace
 
-TEST_CASE_METHOD(capture, "Replay starts once before the earliest record across all streams")
+TEST_CASE_METHOD(capture, "Only run_feeder opens the streams and brackets the merged records with feed events")
 {
+    relay<replay> app(config);
+    app.request(event::app_start{});
+    CHECK_FALSE(app.ctx().start_time);
+    CHECK(app.ctx().records.empty());
+    CHECK_FALSE(app.ctx().last_recv_ts);
+
     const clock::time_point btc{12h + 30min}, eth{12h + 10s - 1us};
     std::ofstream(folder / "btc.dat") << clock::ts(btc) << " btc\n";
     std::ofstream(folder / "eth.dat") << clock::ts(eth) << " eth\n";
-    relay<replay> app(config);
-    app.request(event::app_start{});
+    app.ctx().run_feeder();
     CHECK(app.ctx().start_time == clock::hour_point{11h});
     CHECK(app.ctx().records == std::vector{eth, btc});
+    CHECK(app.ctx().last_recv_ts == btc);
 }
 
-TEST_CASE_METHOD(capture, "The start event does not count towards the replay limit")
+TEST_CASE_METHOD(capture, "At the replay limit feed_finished carries the last delivered receive time")
 {
     const clock::time_point first{12h + 10s};
     std::ofstream(folder / "btc.dat") << clock::ts(first) << " first\n" << clock::ts(first + 1s) << " second\n";
@@ -100,11 +117,13 @@ TEST_CASE_METHOD(capture, "The start event does not count towards the replay lim
     config.file_feeder.max_events = cfg_uint{1};
     relay<replay> app(config);
     app.request(event::app_start{});
+    app.ctx().run_feeder();
     CHECK(app.ctx().start_time == clock::hour_point{12h});
     CHECK(app.ctx().records == std::vector{first});
+    CHECK(app.ctx().last_recv_ts == first);
 }
 
-TEST_CASE_METHOD(capture, "Replay without market data emits no start event")
+TEST_CASE_METHOD(capture, "Replay without market data emits neither feed_started nor feed_finished")
 {
     SECTION("Empty streams")
     {
@@ -117,6 +136,20 @@ TEST_CASE_METHOD(capture, "Replay without market data emits no start event")
     }
     relay<replay> app(config);
     app.request(event::app_start{});
+    app.ctx().run_feeder();
     CHECK_FALSE(app.ctx().start_time);
     CHECK(app.ctx().records.empty());
+    CHECK_FALSE(app.ctx().last_recv_ts);
+}
+
+TEST_CASE_METHOD(capture, "A read failure interrupts replay without sending feed_finished")
+{
+    const clock::time_point first{12h + 10s};
+    std::ofstream(folder / "btc.dat") << clock::ts(first) << " first\ninvalid timestamp\n";
+    std::ofstream{folder / "eth.dat"};
+    relay<replay> app(config);
+    app.request(event::app_start{});
+    CHECK_THROWS_AS(app.ctx().run_feeder(), std::runtime_error);
+    CHECK(app.ctx().records == std::vector{first});
+    CHECK_FALSE(app.ctx().last_recv_ts);
 }

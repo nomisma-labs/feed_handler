@@ -36,6 +36,11 @@ export namespace nom
                 clock::hour_point start_time;
             };
 
+            struct feed_finished
+            {
+                clock::time_point last_recv_ts;
+            };
+
             struct ob_reset
             {
             };

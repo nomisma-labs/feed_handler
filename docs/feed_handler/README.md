@@ -58,7 +58,8 @@ During assembly construction, `instrument_store` assigns each entry in the confi
 `instruments` list its zero-based index as an ID. Other nodes look up an instrument by
 qualified symbol or store-issued ID through `nom::ctx(this).get_instrument(...)`.
 
-`file_feeder` handles `nom::event::app_start` by replaying the configured streams.
+After `app.request(nom::event::app_start{})` returns, the application calls
+`app.ctx().run_feeder()` to replay the configured streams synchronously.
 Each qualified symbol in `file_feeder`, such as `okx_spot.BTC-USDT`, maps to a
 split capture folder. Several symbols can share a folder. The feeder selects
 entries in `meta/index.json` by the exchange's instrument name, such as `BTC-USDT`,
@@ -71,10 +72,13 @@ A timestamp that goes backwards within one symbol, even across files, stops repl
 with an error.
 
 Before delivering any records, the [feeder][feeder] sends one `nom::event::sim::feed_started`
-response for a nonempty replay. In `okx_feeder`, `proxy_sim_service` handles this event.
+response for a nonempty replay.
 For each record, the feeder delivers a synchronous `nom::event::market_data` response.
 A receiving node can read `nom::ctx(this).feed_instrument()` to identify the source
 and copy `event.payload` if it needs the bytes after the handler returns.
+After the last record, `nom::event::sim::feed_finished` carries that record's receive
+time in `last_recv_ts`. In `okx_feeder`, `proxy_sim_service` prints both feed events.
+The application can then send `nom::event::app_stop`.
 
 ## Feed parser and OB builder workflow
 

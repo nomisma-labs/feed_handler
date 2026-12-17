@@ -8,7 +8,6 @@ module;
 export module nom.feed_handler:file_feeder;
 
 import std;
-import nom.app;
 import nom.core;
 import nom.market;
 import nom.md;
@@ -92,6 +91,12 @@ export namespace nom
         class context_mixin
         {
         public:
+            void run_feeder()
+            {
+                auto& body = static_cast<typename Traits::body&>(*this);
+                static_cast<file_feeder&>(body).run();
+            }
+
             // Identifies the source of the market_data response during synchronous delivery.
             instrument_ptr feed_instrument() const noexcept
             {
@@ -103,9 +108,9 @@ export namespace nom
             instrument_ptr feed_instrument_;
         };
 
-        void on_request(event::app_start start)
+    private:
+        void run()
         {
-            relay<Traits>::pass_request(this, start);
             auto& context = nom::ctx(this);
             const auto& config = context.cfg().file_feeder;
             if (const auto valid = config.validate(); !valid)
@@ -135,11 +140,11 @@ export namespace nom
             // Allow for feed latency before the parser exposes the first exchange timestamp.
             const auto start_time = clock::hour_start(pending.top()->record.recv_ts - std::chrono::seconds{10});
             relay<Traits>::pass_response(this, event::sim::feed_started{start_time});
-
             std::uint64_t replayed = 0;
-            while (!pending.empty())
+            stream* input = nullptr;
+            do
             {
-                auto* input = pending.top();
+                input = pending.top();
                 pending.pop();
                 context.feed_instrument_ = input->source;
                 relay<Traits>::pass_response(this, std::as_const(input->record));
@@ -147,7 +152,8 @@ export namespace nom
                     break;
                 if (input->read_next())
                     pending.push(input);
-            }
+            } while (!pending.empty());
+            relay<Traits>::pass_response(this, event::sim::feed_finished{input->record.recv_ts});
         }
     };
 } // namespace nom

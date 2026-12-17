@@ -177,6 +177,12 @@ namespace okx_feeder
             std::cout << nom::clock::ts(event.start_time) << " feed_started "
                       << nom::clock::format_utc(event.start_time) << std::endl;
         }
+
+        void on_response(const nom::event::sim::feed_finished& event) const noexcept
+        {
+            std::cout << nom::clock::ts(event.last_recv_ts) << " feed_finished "
+                      << nom::clock::format_utc(event.last_recv_ts) << std::endl;
+        }
     };
 
     struct assembly : nom::assembly<assembly,
@@ -198,7 +204,7 @@ namespace okx_feeder
         struct custom_traits : nom::event_suppressors, nom::ob::builder_traits
         {
             static constexpr bool emit_sim_ob_update_events = true;
-            using suppressed_requests = nom::type_list<nom::event::app_start>;
+            using suppressed_requests = nom::type_list<nom::event::app_start, nom::event::app_stop>;
         };
     };
 } // namespace okx_feeder
@@ -228,6 +234,8 @@ int main(int argc, char** argv)
         nom::relay<okx_feeder::assembly> app(loaded.value);
         std::cout.precision(std::numeric_limits<nom::ob::price>::max_digits10);
         app.request(nom::event::app_start{});
+        app.ctx().run_feeder();
+        app.request(nom::event::app_stop{});
         nom::flush_logger(nom::main_logger);
         return std::cout.flush() ? 0 : 1;
     }

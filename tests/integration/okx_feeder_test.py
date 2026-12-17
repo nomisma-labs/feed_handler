@@ -20,6 +20,10 @@ def utc_timestamp(microseconds):
     return received_at.strftime("%Y-%m-%d %H:%M:%S.%fZ")
 
 
+def expected_finish(last_recv_ts):
+    return f"{last_recv_ts} feed_finished {utc_timestamp(last_recv_ts)}"
+
+
 def expected_book(received_at, symbol, spread, *, asks, bids, price_places=1, size_places=8):
     def side_rows(levels):
         return [
@@ -124,6 +128,7 @@ def check_replay(binary, session):
         f"33 {btc} {trades}",
         f"{utc_timestamp(33)} {btc} trade 33 id=41 side=buy level=100:2",
         f"{utc_timestamp(33)} {btc} trade 33 id=42 side=sell level=99:1",
+        expected_finish(33),
     ], result.stdout
 
     config["file_feeder"]["max_events"] = None
@@ -134,9 +139,9 @@ def check_replay(binary, session):
 
     # Stop in a timestamp tie, or after both rows of the seventh message. Refilling after it would fail.
     last_file.write_text(f"30 {snapshot}\n31 {depth}\ninvalid timestamp\n")
-    for limit, end in ((3, 4), (7, full_output.index(f"32 {btc} {ticker}"))):
+    for limit, end, last_recv_ts in ((3, 4, 10), (7, full_output.index(f"32 {btc} {ticker}"), 31)):
         result = subprocess.run([*limited, f"/file_feeder/max_events={limit}"], capture_output=True, text=True, check=True)
-        assert result.stdout.splitlines() == full_output[:end], result.stdout
+        assert result.stdout.splitlines() == [*full_output[:end], expected_finish(last_recv_ts)], result.stdout
 
     mixed = okx_message(
         "books", [{"ts": "6", "bids": [["99", "7"], ["100"], ["98", "bad"], ["97", "2"]], "asks": []}],
@@ -148,7 +153,7 @@ def check_replay(binary, session):
     errors = [line for line in lines if " ERROR " in line]
     assert len(errors) == 2 and all("BTC-USDT" in line for line in errors), result.stdout
     book = expected_book(31, btc, 1, asks=[(102, "0.00002153"), (101, 4)], bids=[(100, 2), (99, 7), (97, 2)])
-    assert lines[-len(book):] == book, result.stdout
+    assert lines[-len(book) - 1:] == [*book, expected_finish(31)], result.stdout
 
     # Each side has eleven levels. Removing the best bid brings the eleventh into view.
     config["instruments"][1]["lot_size"] = 1e-18
@@ -169,6 +174,7 @@ def check_replay(binary, session):
         *expected_book(midnight_utc - 1, btc, "none", asks=[], bids=bids[:10], size_places=18),
         f"{midnight_utc} {btc} {remove_best_bid}",
         *expected_book(midnight_utc, btc, "none", asks=[], bids=bids[1:], size_places=18),
+        expected_finish(midnight_utc),
     ], result.stdout
 
     incomplete = [{**ticker_row, field: ""} for field in ("bidPx", "bidSz", "askPx", "askSz")]
@@ -186,6 +192,7 @@ def check_replay(binary, session):
         last_file.write_text(invalid_record)
         result = subprocess.run(command, capture_output=True, text=True)
         assert result.returncode != 0 and last_file.name in result.stderr, result
+        assert "feed_finished" not in result.stdout, result.stdout
 
     # The assembly selects the parser independently of the configured exchange.
     symbol = "coinbase_spot.BTC-USDT"

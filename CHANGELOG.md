@@ -6,6 +6,14 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
+- Applications using `file_feeder` now call `app.ctx().run_feeder()` after
+  `app_start` returns and before sending `app_stop`.
+- A nonempty replay emits `nom::event::sim::feed_finished` after the final record.
+  Its `last_recv_ts` holds the receive time of the last record delivered, including
+  when `max_events` stops replay early. `okx_feeder` prints both feed events.
+
 ## [0.5.0] - 2026-12-17
 
 - The first notification of each parsed OKX `data` row now derives from
