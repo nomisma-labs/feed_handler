@@ -18,7 +18,7 @@ See the [design rationale][design] for this module.
 | --- | --- |
 | [nom::instrument_store][store] | Assigns zero-based IDs in `instruments` order and provides lookup by qualified symbol or ID. |
 | [nom::file_feeder][feeder] | Merges symbol-split captures by receive time and selects the source instrument before delivering each raw record. |
-| [nom::okx::feed_parser][parser] | Decodes public OKX book, ticker, and trade messages and exposes each level or row through `okx_feed_data()`. |
+| [nom::okx::feed_parser][parser] | Decodes public OKX book, ticker, and trade messages and exposes each level or row through `feed_data()`. |
 | [nom::okx::ob_builder][native] | Maintains a native book for each configured instrument and publishes platform events. It can also emit the level updates needed for simulation. |
 | [nom::ob::sim_ob_builder][sim] | Reconstructs a second book for each configured instrument from exchange-independent reset, start, and level events. |
 
@@ -80,7 +80,7 @@ and copy `event.payload` if it needs the bytes after the handler returns.
 
 For each `nom::event::market_data` from the feeder, `nom::okx::feed_parser` uses simdjson to
 decode public OKX `books`, `tickers`, and `trades` messages. Its empty, typed notifications tell
-`nom::okx::ob_builder` which fields to read from `ctx.okx_feed_data()` during each callback.
+`nom::okx::ob_builder` which fields to read from `ctx.feed_data()` during each callback.
 
 | Notification | Meaning and fields to read |
 | --- | --- |
@@ -91,8 +91,8 @@ decode public OKX `books`, `tickers`, and `trades` messages. Its empty, typed no
 | `nom::okx::event::ticker` | `ticker.bid` and `ticker.ask`, each with its price and quantity |
 | `nom::okx::event::trade` | `trade.trade_id`, `trade.side`, `trade.price`, and `trade.qty` |
 
-All notifications for a record share its capture time, `received_at`. Each `data` row supplies
-its own `exchange_time` from the OKX `ts` field in Unix milliseconds. The builder reads
+All notifications for a record share its capture time, `recv_ts`. Each `data` row supplies
+its own `orig_ts` from the OKX `ts` field in Unix milliseconds. The builder reads
 `nom::okx::feed_data` by const reference. Its union holds one level, ticker, or trade at a time.
 Prices, quantities, and trade IDs are borrowed text. A consumer that retains any of this text
 copies it before the callback returns. If a level is missing a price or quantity string, the
@@ -102,7 +102,7 @@ initializes before replay.
 ### Building the native order book and publishing events
 
 When a book row opens, `nom::okx::ob_builder` selects the book for `ctx.current_instrument()->id`
-and sets `book.ts` to `received_at`. A snapshot clears both sides before the first level arrives.
+and sets `book.ts` to `ctx.feed_data().recv_ts`. A snapshot clears both sides before the first level arrives.
 An incremental depth update changes only the supplied prices.
 
 On each `level<Side>` notification, the builder converts the price and quantity to decimals and
@@ -121,7 +121,7 @@ invalidates references to all previous levels, including prices that recur in th
 | `ticker` | `nom::event::ticker` | Best bid and ask, each with a numeric price and quantity. Both quotes must be valid. |
 | `trade` | `nom::event::trade` | Numeric price and quantity, taker side, and trade ID. |
 
-Ticker and trade events carry both `received_at` and `exchange_time`. An invalid ticker or
+Ticker and trade consumers read the delivery time from `ctx.current_time()`. An invalid ticker or
 trade is logged and skipped. Consumers identify the source through `ctx.current_instrument()`
 and can inspect another configured instrument's book with `ctx.get_native_ob(id)`. To retain
 the book as it stood at the end of a row, a consumer copies the levels during the finish callback.
@@ -140,8 +140,9 @@ With simulation events enabled, the native builder sends the following events fo
 | Incremental depth | `sim::start_ob_update` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
 
 The empty `nom::event::sim::ob_reset` clears all bids and asks for `current_instrument()` in one event.
-Both books are empty when its synchronous delivery returns. `sim::start_ob_update` carries the record's
-`received_at` and the row's `exchange_time`. Both builders set `book.ts` to `received_at` at that point.
+Both books are empty when its synchronous delivery returns. On the empty `sim::start_ob_update`,
+the simulation builder sets `book.ts` to `ctx.current_time()`. In `okx_feeder` this is the capture
+receive time. A simulator with delayed delivery supplies its own clock.
 Each level update gives the absolute quantity at one price. A zero quantity removes a resting level.
 Deleting an absent price produces no level event.
 The empty `finish_ob_update` marks the completed book, including an empty snapshot or incremental row.
@@ -149,9 +150,9 @@ With simulation events disabled, native-book consumers still receive `nom::event
 
 Consumers read `curr_sim_ob()` or `get_sim_ob(id)` from the assembly context. When present,
 `nom::ob::sim_ob_validator` compares the completed native and simulated books on each
-`finish_ob_update`. It checks the symbol, receive timestamp, and every bid and ask in order.
+`finish_ob_update`. It checks the symbol, timestamp, and every bid and ask in order.
 On success it forwards the finish. A mismatch stops replay before downstream consumers see that finish.
-The diagnostic identifies the instrument, receive times, and the first differing level if the depth differs.
+The diagnostic identifies the instrument, book timestamps, and the first differing level if the depth differs.
 Tickers and trades pass independently through the assembly.
 
 For a working example, follow one captured snapshot through the

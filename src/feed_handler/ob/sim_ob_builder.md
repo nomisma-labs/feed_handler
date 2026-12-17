@@ -11,7 +11,8 @@ updates. The producer supplies the numeric price and quantity needed to reconstr
 ## Configuration
 
 The node has no JSON settings. It constructs its own vector of books from `ctx.instruments()`,
-including instruments without a replay stream. With the OKX native builder, enable
+including instruments without a replay stream. The assembly supplies `ctx.current_time()`
+as a `nom::clock::time_point`. With the OKX native builder, enable
 `emit_sim_ob_update_events` in the assembly's `custom_traits`. Place the simulation builder
 before the native builder in the assembly declaration so it receives the native responses.
 [Native builder configuration][config]
@@ -38,20 +39,20 @@ both Boost.Decimal `decimal_fast64_t` values in market units.
 | Response | Effect on the simulation book |
 | --- | --- |
 | `ob_reset` | Clears both sides for `ctx.current_instrument()`. A replacement snapshot starts with this single event. |
-| `start_ob_update` | Selects that instrument's book for the batch and resets both side cursors. Carries `received_at` and `exchange_time`. The book stores `received_at` in `book.ts`. |
+| `start_ob_update` | Selects the instrument's book, sets `book.ts` to `ctx.current_time()` and resets both side cursors. The event is empty. |
 | `ob_level_update<Side>` | Applies one numeric `price` and absolute resting `qty` to the side named by the event type. Zero removes the price if present. |
 
 ## Internal logic
 
 After a snapshot reset, `start_ob_update` selects the book to repopulate. An incremental row
 begins directly with `start_ob_update`. Levels use the selected book until the next batch.
-An empty batch still advances its receive time. Each side maintains a cursor over prices, ordered
+An empty batch still updates the timestamp. Each side maintains a cursor over prices, ordered
 from best to worst. A positive quantity inserts or updates one level in place, so applying the
 same price and quantity twice leaves the same resting quantity.
 
-An assembly can place `nom::ob::sim_ob_validator` after this builder in response order. On
-each `finish_ob_update`, the validator compares the symbol, receive time, and every bid and ask
-with the native book. It forwards the finish on a match and stops replay on the first mismatch.
+For synchronous replay, `okx_feeder` sets the clock to the capture receive time. This lets
+`nom::ob::sim_ob_validator` compare the symbol, timestamp and every bid and ask with the native
+book on each `finish_ob_update`. With delayed delivery the two books can legitimately differ.
 [Validator implementation][validator]
 
 [Feed handler module][feed] · [Simulation builder][builder] · [Update event types][events]

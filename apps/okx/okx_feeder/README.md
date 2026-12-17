@@ -16,7 +16,9 @@ clears the active book on a snapshot reset and applies each level update. On eve
 `finish_ob_update`, `sim_ob_validator` compares the full native and simulated books before
 the printer reads the result. A mismatch stops replay and the app exits with an error.
 
-Each platform event starts with the capture record's `received_at` in UTC (`YYYY-MM-DD HH:MM:SS.ffffffZ`),
+For synchronous replay, `proxy_sim_time_service` exposes the record's `recv_ts` through
+`ctx.current_time()`. The simulation builder and the ticker and trade printers use this clock.
+Each platform output starts with the capture receive time in UTC (`YYYY-MM-DD HH:MM:SS.ffffffZ`),
 followed by the qualified symbol, event type, and the same receive time in Unix microseconds. Events
 from the same record share the receive time and symbol. Raw records print their receive time in Unix microseconds.
 A ticker shows the best bid and ask. An acknowledgement produces only its raw line. The builder
@@ -84,7 +86,7 @@ received at `1796693806389946` Unix microseconds.
    prints it and forwards it to the parser.
 2. `nom::okx::feed_parser` emits `start_snapshot`, one notification for each of the 400 bids
    and 400 asks, then `finish_depth_update`. During each level callback, the native builder
-   reads the price and quantity as text from `okx_feed_data()`.
+   reads the price and quantity as text from `ctx.feed_data()`.
 3. `nom::okx::ob_builder` clears the selected native book, sends the simulation reset and
    start, then applies each level and publishes its decimal price and quantity.
    `nom::ob::sim_ob_builder` applies those events to its own book for the same instrument.

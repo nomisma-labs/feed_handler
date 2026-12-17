@@ -32,22 +32,22 @@ The platform events below belong to `nom::event`.
 | Response | When it fires and what it carries |
 | --- | --- |
 | `finish_ob_update` | Once per completed book row, including an empty row, with either setting of the simulation switch. This empty event tells consumers to read the book from context. |
-| `ticker` | One valid two-sided quote. Carries numeric `bid` and `ask` levels, `received_at`, and `exchange_time`. |
-| `trade` | One valid trade. Carries numeric `price` and `qty`, taker `side`, an owning `std::string trade_id`, `received_at`, and `exchange_time`. |
+| `ticker` | One valid two-sided quote. Carries numeric `bid` and `ask` levels. |
+| `trade` | One valid trade. Carries numeric `price` and `qty`, taker `side` and an owning `std::string trade_id`. |
 | `sim::ob_reset` | Simulation enabled, snapshot only. Native has cleared both sides. This empty event tells the sim builder to clear the same instrument in one operation. |
-| `sim::start_ob_update` | Simulation enabled, every book row. Carries the record's `received_at` and the row's `exchange_time` before any levels. On a snapshot it follows the reset. |
+| `sim::start_ob_update` | Empty notification before the levels of each book row when simulation is enabled. On a snapshot it follows the reset. |
 | `sim::ob_level_update<Side>` | Simulation enabled, after applying one level. Carries the price and absolute resting quantity. A deletion carries zero. |
 
 The builder reuses its platform ticker and trade objects. Copy values that must survive their
-synchronous callbacks.
+synchronous callbacks. Consumers use `ctx.current_time()` for delivery time.
 
 ## Processed events
 
 The inputs are empty `nom::okx::event` notifications. The builder reads their fields from
-`ctx.okx_feed_data()` during each callback.
+`ctx.feed_data()` during each callback.
 
 - `start_snapshot` selects and clears the native book for `ctx.current_instrument()`.
-  `start_depth_update` selects the existing book. Both set `book.ts` to `received_at`.
+  `start_depth_update` selects the existing book. Both set `book.ts` to `ctx.feed_data().recv_ts`.
 - `level<Side>` supplies one bid or ask through `level.price` and `level.qty`.
   `finish_depth_update` closes either kind of book row.
 - `ticker` requires a valid price and quantity on both sides. `trade` takes the price, quantity,

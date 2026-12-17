@@ -16,8 +16,8 @@ the wire `instId`. Initialize `nom::main_logger` before replay for parse diagnos
 
 ## Exposed context
 
-`ctx.okx_feed_data()` returns a `const nom::okx::feed_data&`. Its `received_at` comes from
-the capture record. Its `exchange_time` comes from the current row's `ts` in Unix milliseconds.
+`ctx.feed_data()` returns a `const nom::okx::feed_data&`. Its `recv_ts` comes from
+the capture record. Its `orig_ts` comes from the current row's `ts` in Unix milliseconds.
 Both are `nom::clock::time_point` values. All levels in a row share both timestamps.
 
 The notification type tells the consumer which union member to read. Only the timestamps
@@ -29,7 +29,7 @@ later. Use `ctx.current_instrument()` for the symbol.
 
 All notifications below are empty and belong to `nom::okx::event`.
 
-| Notification | When it fires and what to read from `okx_feed_data()` |
+| Notification | When it fires and what to read from `feed_data()` |
 | --- | --- |
 | `start_snapshot` | Opens a `books` snapshot row. Both timestamps are available. |
 | `start_depth_update` | Opens an incremental `books` row. Both timestamps are available. |

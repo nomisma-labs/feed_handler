@@ -6,6 +6,14 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+- Assemblies using `nom::ob::sim_ob_builder` must now provide `ctx.current_time()`.
+  The simulation book records the time the update starts, even if the parser has
+  already moved on to a later row. The native OKX book keeps the capture receive time.
+- The `okx_feeder` example uses the capture receive time as its replay clock for
+  simulated books, tickers and trades.
+
 ## [0.2.1] - 2026-12-16
 
 - Use `md` v0.2.1 for source builds and installed packages, bringing in `app` v0.1.5
