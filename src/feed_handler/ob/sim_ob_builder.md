@@ -56,17 +56,19 @@ both Boost.Decimal `decimal_fast64_t` values in market units.
 
 | Response | Effect on the simulation book |
 | --- | --- |
-| `ob_reset` | Clears both sides for `ctx.current_instrument()`. A replacement snapshot starts with this single event. |
-| `start_ob_update` | Selects the instrument's book, sets `book.ts` to `ctx.current_time()` and resets both side cursors. The event is empty. |
+| `start_ob_snapshot` | Starts a snapshot and clears all existing bids and asks. |
+| `start_ob_update` | Starts an incremental update and retains existing levels. |
 | `ob_level_update<Side>` | Applies one numeric `price` and absolute resting `qty` to the side named by the event type. Zero removes the price if present. |
 
 ## Internal logic
 
-After a snapshot reset, `start_ob_update` selects the book to repopulate. An incremental row
-begins directly with `start_ob_update`. Levels use the selected book until the next batch.
-An empty batch still updates the timestamp. Each side maintains a cursor over prices, ordered
-from best to worst. A positive quantity inserts or updates one level in place, so applying the
-same price and quantity twice leaves the same resting quantity.
+Each row starts with one empty header. Both headers select the book for `ctx.current_instrument()`,
+set `book.ts` to `ctx.current_time()` and initialize both side cursors. For a snapshot the builder
+clears the book before initializing the cursors. An empty row still updates the timestamp.
+
+Each side maintains a cursor over prices, ordered from best to worst. A positive quantity
+inserts or updates one level in place, so applying the same price and quantity twice leaves
+the same resting quantity.
 
 For synchronous replay, `okx_feeder` uses the feed instrument and capture receive time. This lets
 `nom::ob::sim_ob_validator` compare the symbol, timestamp and every bid and ask with the native

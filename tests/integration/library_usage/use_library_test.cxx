@@ -148,10 +148,9 @@ int main(int argc, char** argv)
     if (ask_price.str() != "165.00")
         return 1;
     sim.ctx().now += std::chrono::microseconds{1};
-    sim.respond(nom::event::sim::ob_reset{});
-    if (!sim.ctx().curr_sim_ob().asks.empty() || sim.ctx().curr_sim_ob().ts != updated_at)
+    sim.respond(nom::event::sim::start_ob_snapshot{});
+    if (!sim_book.asks.empty() || sim_book.ts != sim.ctx().now)
         return 1;
-    sim.respond(nom::event::sim::start_ob_update{});
     sim.respond(nom::event::finish_ob_update{});
     if (sim.ctx().curr_sim_ob().ts != sim.ctx().now)
         return 1;

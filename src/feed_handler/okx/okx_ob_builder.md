@@ -34,8 +34,8 @@ The platform events below belong to `nom::event`.
 | `finish_ob_update` | Once per completed book row, including an empty row, with either setting of the simulation switch. This empty event tells consumers to read the book from context. |
 | `ticker` | One valid two-sided quote. Carries numeric `bid` and `ask` levels. |
 | `trade` | One valid trade. Carries numeric `price` and `qty`, taker `side` and an owning `std::string trade_id`. |
-| `sim::ob_reset` | Simulation enabled, snapshot only. Native has cleared both sides. This empty event tells the sim builder to clear the same instrument in one operation. |
-| `sim::start_ob_update` | Empty notification before the levels of each book row when simulation is enabled. On a snapshot it follows the reset. |
+| `sim::start_ob_snapshot` | One empty header per snapshot when simulation is enabled, after clearing both sides and setting the timestamp. |
+| `sim::start_ob_update` | One empty header per incremental row when simulation is enabled, after setting the timestamp. Existing levels stay in place. |
 | `sim::ob_level_update<Side>` | Simulation enabled, after applying one level. Carries the price and absolute resting quantity. A deletion carries zero. |
 
 The builder reuses its platform ticker and trade objects. Copy values that must survive their

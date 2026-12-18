@@ -13,7 +13,7 @@ nodes print to stdout in response order.
 | `ob_printer` | Prints the simulation book as a price-and-size table on each `finish_ob_update` and one line for each platform `ticker` or `trade`. |
 
 The assembly enables `emit_sim_ob_update_events` on the OKX builder. The simulation builder
-clears the active book on a snapshot reset and applies each level update. On every
+clears the active book on `start_ob_snapshot` and applies each level update. On every
 `finish_ob_update`, `sim_ob_validator` compares the full native and simulated books before
 the printer reads the result. A mismatch stops replay and the app exits with an error.
 
@@ -92,9 +92,10 @@ received at `1796693806389946` Unix microseconds.
 2. `nom::okx::feed_parser` emits `start_snapshot`, one notification for each of the 400 bids
    and 400 asks, then `finish_depth_update`. During each level callback, the native builder
    reads the price and quantity as text from `ctx.feed_data()`.
-3. `nom::okx::ob_builder` clears the selected native book, sends the simulation reset and
-   start, then applies each level and publishes its decimal price and quantity.
-   `nom::ob::sim_ob_builder` applies those events to its own book for the same instrument.
+3. `nom::okx::ob_builder` clears the selected native book, sets its timestamp and sends
+   `nom::event::sim::start_ob_snapshot`. `nom::ob::sim_ob_builder` clears and timestamps its
+   book for the same instrument. The native builder then applies each level and publishes
+   its decimal price and quantity to the simulation builder.
 4. On `finish_ob_update`, the validator compares both books. The printer reads `curr_sim_ob()`
    and shows a best bid of `46814.6` and a best ask of `46814.7`.
 

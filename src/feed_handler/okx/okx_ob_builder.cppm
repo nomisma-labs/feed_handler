@@ -48,14 +48,16 @@ export namespace nom::okx
         {
             auto& book = current_book();
             book.clear();
-            if constexpr (options::emit_sim_ob_update_events)
-                relay::pass_response(this, nom::event::sim::ob_reset{});
             start_book_update(book);
+            if constexpr (options::emit_sim_ob_update_events)
+                relay::pass_response(this, nom::event::sim::start_ob_snapshot{});
         }
 
         void on_response(const event::start_depth_update&)
         {
             start_book_update(current_book());
+            if constexpr (options::emit_sim_ob_update_events)
+                relay::pass_response(this, nom::event::sim::start_ob_update{});
         }
 
         template <nom::side Side> void on_response(const event::level<Side>&)
@@ -146,8 +148,6 @@ export namespace nom::okx
             book_->ts = nom::ctx(this).feed_data().recv_ts;
             bid_pos_ = book_->bids.begin();
             ask_pos_ = book_->asks.begin();
-            if constexpr (options::emit_sim_ob_update_events)
-                relay::pass_response(this, nom::event::sim::start_ob_update{});
         }
 
         // Assume OKX-formatted price and quantity strings. Boost.Decimal can consume the entire field

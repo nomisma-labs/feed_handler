@@ -32,17 +32,16 @@ export namespace nom::ob
             std::vector<order_book> sim_books_ = detail::make_order_books(nom::ctx<Traits>(this).instruments());
         };
 
-        void on_response(const event::sim::ob_reset&)
+        void on_response(const event::sim::start_ob_snapshot&)
         {
-            current_book().clear();
+            auto& book = current_book();
+            book.clear();
+            start_book_update(book);
         }
 
         void on_response(const event::sim::start_ob_update&)
         {
-            book_ = &current_book();
-            book_->ts = nom::ctx(this).current_time();
-            bid_pos_ = book_->bids.begin();
-            ask_pos_ = book_->asks.begin();
+            start_book_update(current_book());
         }
 
         template <side Side> void on_response(const event::sim::ob_level_update<Side>& update)
@@ -75,6 +74,14 @@ export namespace nom::ob
         {
             auto& context = nom::ctx(this);
             return context.sim_books_[context.current_instrument()->id.id];
+        }
+
+        void start_book_update(order_book& book)
+        {
+            book_ = &book;
+            book_->ts = nom::ctx(this).current_time();
+            bid_pos_ = book_->bids.begin();
+            ask_pos_ = book_->asks.begin();
         }
 
         order_book* book_{};

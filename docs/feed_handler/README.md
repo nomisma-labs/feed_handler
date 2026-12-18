@@ -20,7 +20,7 @@ See the [design rationale][design] for this module.
 | [nom::file_feeder][feeder] | Merges symbol-split captures by receive time and selects the source instrument before delivering each raw record. |
 | [nom::okx::feed_parser][parser] | Decodes public OKX book, ticker, and trade messages and exposes each level or row through `feed_data()`. |
 | [nom::okx::ob_builder][native] | Maintains a native book for each configured instrument and publishes platform events. It can also emit the level updates needed for simulation. |
-| [nom::ob::sim_ob_builder][sim] | Reconstructs a second book for each configured instrument from exchange-independent reset, start, and level events. |
+| [nom::ob::sim_ob_builder][sim] | Reconstructs a second book for each configured instrument from exchange-independent book headers and level updates. |
 
 ### OKX feed handler
 
@@ -39,7 +39,7 @@ flowchart LR
 
         feeder -->|market_data| parser
         parser -->|OKX feed notifications| native
-        native -.->|"reset, start, level updates"| sim
+        native -.->|"snapshot or update header, then levels"| sim
     end
 
     store ---|"configured instruments"| processing
@@ -142,12 +142,12 @@ With simulation events enabled, the native builder sends the following events fo
 
 | Row | Events in delivery order, relative to `nom::event` |
 | --- | --- |
-| Snapshot | `sim::ob_reset` → `sim::start_ob_update` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
+| Snapshot | `sim::start_ob_snapshot` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
 | Incremental depth | `sim::start_ob_update` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
 
-The empty `nom::event::sim::ob_reset` clears all bids and asks for `ctx.current_instrument()`.
-On `sim::start_ob_update`, the simulation builder selects that book and sets `book.ts` to
-`ctx.current_time()`. In synchronous `okx_feeder` replay, `proxy_sim_service` supplies the feed
+Each row starts with exactly one empty header. Both headers select the book for
+`ctx.current_instrument()` and set `book.ts` to `ctx.current_time()`. Only `sim::start_ob_snapshot`
+clears the existing bids and asks. In synchronous `okx_feeder` replay, `proxy_sim_service` supplies the feed
 instrument and capture receive time. With delayed delivery, the feed may already be processing
 another instrument when the strategy receives the update.
 Each level update gives the absolute quantity at one price. A zero quantity removes a resting level.

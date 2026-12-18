@@ -7,17 +7,18 @@ import std;
 import nom.core;
 import nom.market;
 import :ob_types;
+import :traits;
 
 export namespace nom
 {
     namespace event
     {
-        struct ticker
+        struct ticker : distinct_event_tag
         {
             ob::level bid, ask;
         };
 
-        struct trade
+        struct trade : distinct_event_tag
         {
             ob::price price{};
             ob::qty qty{};
@@ -41,11 +42,11 @@ export namespace nom
                 clock::time_point last_recv_ts;
             };
 
-            struct ob_reset
+            struct start_ob_snapshot : distinct_event_tag
             {
             };
 
-            struct start_ob_update
+            struct start_ob_update : distinct_event_tag
             {
             };
 

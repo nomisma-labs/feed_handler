@@ -15,7 +15,7 @@ namespace
 {
     using namespace nom;
 
-    static_assert(std::is_empty_v<event::sim::ob_reset>);
+    static_assert(std::is_empty_v<event::sim::start_ob_snapshot>);
     static_assert(std::is_empty_v<event::sim::start_ob_update>);
     static_assert(std::same_as<decltype(okx::feed_data::recv_ts), clock::time_point>);
     static_assert(std::same_as<decltype(okx::feed_data::orig_ts), clock::time_point>);
@@ -108,29 +108,25 @@ namespace
     {
         struct context_mixin
         {
-            std::vector<inst_id> book_resets;
+            std::vector<inst_id> snapshot_starts;
             std::vector<std::pair<side, ob::level>> level_updates;
         };
 
-        void on_response(const event::sim::ob_reset& reset)
+        void on_response(const event::sim::start_ob_snapshot& start)
         {
             auto& context = ctx(this);
-            REQUIRE_FALSE(updating_instrument_);
-            context.book_resets.push_back(context.current_instrument()->id);
+            context.snapshot_starts.push_back(context.current_instrument()->id);
             CHECK(context.curr_native_ob().bids.empty());
             CHECK(context.curr_native_ob().asks.empty());
-            relay<Traits>::pass_response(this, reset);
+            CHECK(context.curr_native_ob().ts == context.feed_data().recv_ts);
+            start_update(start);
             CHECK(context.curr_sim_ob().bids.empty());
             CHECK(context.curr_sim_ob().asks.empty());
         }
 
         void on_response(const event::sim::start_ob_update& start)
         {
-            auto& context = ctx(this);
-            REQUIRE_FALSE(updating_instrument_);
-            updating_instrument_ = context.current_instrument()->id;
-            relay<Traits>::pass_response(this, start);
-            CHECK(context.curr_sim_ob().ts == context.current_time());
+            start_update(start);
         }
 
         template <side Side> void on_response(const event::sim::ob_level_update<Side>& update)
@@ -148,6 +144,15 @@ namespace
         }
 
     private:
+        void start_update(const auto& start)
+        {
+            auto& context = ctx(this);
+            REQUIRE_FALSE(updating_instrument_);
+            updating_instrument_ = context.current_instrument()->id;
+            relay<Traits>::pass_response(this, start);
+            CHECK(context.curr_sim_ob().ts == context.current_time());
+        }
+
         std::optional<inst_id> updating_instrument_;
     };
 
@@ -437,7 +442,7 @@ TEST_CASE_METHOD(logger_fixture, "A depth message updates only the book for its 
     CHECK(btc_book.bids.empty());
     check_levels(btc_book.asks, {level(150, 1)});
     check_levels(eth_book.bids, {level(9, 7)});
-    CHECK(results.book_resets == std::vector<inst_id>{btc, eth, btc});
+    CHECK(results.snapshot_starts == std::vector<inst_id>{btc, eth, btc});
     check_levels(results.get_sim_ob(eth).asks, {level(12, 4)});
 }
 
@@ -484,7 +489,7 @@ TEST_CASE_METHOD(logger_fixture, "A replacement snapshot resets both books befor
                 ["102","1"],["101","1"],["100","1"],["99","1"],["98","1"]],
         "asks":[["115","2"],["116","3"]]}]})");
     REQUIRE(sim.bids.size() == 11);
-    REQUIRE(results.book_resets == std::vector<inst_id>{btc});
+    REQUIRE(results.snapshot_starts == std::vector<inst_id>{btc});
 
     // Send a simulated-only update through the public protocol to deliberately diverge the books.
     pipeline.respond(event::sim::start_ob_update{});
@@ -513,7 +518,7 @@ TEST_CASE_METHOD(logger_fixture, "A replacement snapshot resets both books befor
     deliver(pipeline, btc, R"({"arg":{"channel":"books"},"action":"snapshot","data":[{"ts":"2",
         "bids":[["109","5"],["107","4"],["106","6"]],"asks":[]}]})");
     using updates = std::vector<std::pair<side, ob::level>>;
-    CHECK(results.book_resets == std::vector<inst_id>{btc, btc});
+    CHECK(results.snapshot_starts == std::vector<inst_id>{btc, btc});
     CHECK(results.level_updates ==
           updates{{side::buy, level(109, 5)}, {side::buy, level(107, 4)}, {side::buy, level(106, 6)}});
     check_levels(sim.bids, {level(109, 5), level(107, 4), level(106, 6)});
@@ -533,16 +538,19 @@ TEST_CASE_METHOD(logger_fixture, "A replacement snapshot resets both books befor
 
     results.level_updates.clear();
     deliver(pipeline, btc, R"({"arg":{"channel":"books"},"action":"update","data":[{"ts":"5","bids":[],"asks":[]}]})");
-    CHECK(results.book_resets.size() == 3);
+    CHECK(results.snapshot_starts.size() == 3);
     check_levels(sim.bids, {level(105, 7)});
     check_levels(sim.asks, {level(118, 1)});
-    deliver(
-        pipeline, btc, R"({"arg":{"channel":"books"},"action":"snapshot","data":[{"ts":"6","bids":[],"asks":[]}]})");
-    CHECK(results.book_resets.size() == 4);
+    const auto replacement_time = received_at + std::chrono::microseconds{1};
+    deliver(pipeline,
+            btc,
+            R"({"arg":{"channel":"books"},"action":"snapshot","data":[{"ts":"6","bids":[],"asks":[]}]})",
+            replacement_time);
+    CHECK(results.snapshot_starts.size() == 4);
     CHECK(results.level_updates.empty());
     CHECK(sim.bids.empty());
     CHECK(sim.asks.empty());
-    CHECK(sim.ts == received_at);
+    CHECK(sim.ts == replacement_time);
 }
 
 TEST_CASE_METHOD(logger_fixture, "OKX accepts signed prices and nonnegative quantities")

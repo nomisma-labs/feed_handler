@@ -24,7 +24,7 @@ flowchart LR
 
         feeder -->|market_data| parser
         parser -->|OKX feed notifications| native
-        native -.->|"reset, start, level updates"| sim
+        native -.->|"snapshot or update header, then levels"| sim
     end
 
     store ---|"configured instruments"| processing
@@ -161,16 +161,17 @@ infrequent occurrence of snapshots in live trading, the current design
 favours simplicity.
 
 **Simulation support.** The compile-time option `emit_sim_ob_update_events`
-defaults to `false`. Enabling it adds three exchange-independent events
-for the simulation order book builder.
+defaults to `false`. When enabled, the native builder sends one of two headers
+followed by zero or more level updates for each book row.
 
-- `nom::event::sim::ob_reset` clears the book before a snapshot.
-- `nom::event::sim::start_ob_update` starts each snapshot or incremental
-  update. The simulation builder reads `ctx.current_instrument()` and `ctx.current_time()`.
+- `nom::event::sim::start_ob_snapshot` starts a snapshot and clears both sides.
+- `nom::event::sim::start_ob_update` starts an incremental update and keeps existing levels.
 - `nom::event::sim::ob_level_update<Side>` supplies the price and new
   absolute quantity of a level. A zero quantity removes the level.
 
-The `nom::event::finish_ob_update` event is common to both modes.
+The simulation builder uses the header to select the book for `ctx.current_instrument()`
+and set `book.ts` to `ctx.current_time()`, even if the row has no levels.
+The native builder sends `nom::event::finish_ob_update` in both modes.
 
 ## Common Feed Representation
 
