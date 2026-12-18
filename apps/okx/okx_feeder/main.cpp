@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
-#include <boost/decimal/charconv.hpp>
 #include <json_config/config.h>
 
 import std;
@@ -59,47 +58,7 @@ namespace okx_feeder
                          << nom::clock::ts(received_at);
     }
 
-    // Fixed notation can need 385 integer digits for decimal64 and 324 fractional digits for a double increment.
-    constexpr std::size_t decimal_text_capacity = 768;
-
-    std::optional<int> decimal_places(double increment)
-    {
-        if (increment <= 0)
-            return std::nullopt;
-
-        char text[decimal_text_capacity];
-        const auto [end, error] = std::to_chars(text, std::end(text), increment, std::chars_format::fixed);
-        if (error != std::errc{})
-            throw std::system_error(std::make_error_code(error), "Formatting instrument increment");
-        const auto point = std::find(text, end, '.');
-        return point == end ? 0 : static_cast<int>(end - point - 1);
-    }
-
-    struct book_precision
-    {
-        std::optional<int> price, qty;
-    };
-
-    template <typename Decimal> struct fixed_decimal
-    {
-        const Decimal& value;
-        std::optional<int> places;
-
-        friend std::ostream& operator<<(std::ostream& out, const fixed_decimal& field)
-        {
-            char text[decimal_text_capacity];
-            constexpr auto fixed = boost::decimal::chars_format::fixed;
-            const auto [end, error] =
-                field.places ? boost::decimal::to_chars(text, std::end(text), field.value, fixed, *field.places)
-                             : boost::decimal::to_chars(text, std::end(text), field.value, fixed);
-            if (error == std::errc{})
-                return out << std::string_view(text, end);
-            out.setstate(std::ios::failbit);
-            return out;
-        }
-    };
-
-    void print_book_side(std::string_view price_heading, auto&& levels, const book_precision& precision)
+    void print_book_side(std::string_view price_heading, auto&& levels, const nom::instrument_format& format)
     {
         const auto print_row = [](const auto& price, const auto& size)
         {
@@ -111,31 +70,27 @@ namespace okx_feeder
         if (levels.empty())
             print_row("-", "-");
         for (const auto& level : levels)
-            print_row(fixed_decimal{level.price, precision.price}, fixed_decimal{level.qty, precision.qty});
+            print_row(nom::ob::fmt_decimal{level.price, format.price_places},
+                      nom::ob::fmt_decimal{level.qty, format.qty_places});
     }
 
     template <typename Traits> struct ob_printer
     {
-        explicit ob_printer(const app_config& config)
-        {
-            // instrument_store assigns IDs in configuration order.
-            precision_.reserve(config.instruments.size());
-            for (const auto& instrument : config.instruments)
-                precision_.push_back({decimal_places(instrument.tick_size), decimal_places(instrument.lot_size)});
-        }
-
         void on_response(const nom::event::finish_ob_update&) const
         {
             const auto& book = nom::ctx(this).curr_sim_ob();
-            const auto& precision = precision_[book.instr_ptr->id.id];
+            const auto& format = book.instr_ptr->format;
             print_header("finish_ob_update", book.ts, book.instr_ptr->symbol) << " spread:";
             if (book.asks.empty() || book.bids.empty())
                 std::cout << "none\n";
             else
-                std::cout << fixed_decimal{book.asks.front().price - book.bids.front().price, precision.price} << '\n';
+            {
+                const auto spread = book.asks.front().price - book.bids.front().price;
+                std::cout << nom::ob::fmt_decimal{spread, format.price_places} << '\n';
+            }
             constexpr int max_levels = 10;
-            print_book_side("Ask price", std::views::take(book.asks, max_levels) | std::views::reverse, precision);
-            print_book_side("Bid price", std::views::take(book.bids, max_levels), precision);
+            print_book_side("Ask price", std::views::take(book.asks, max_levels) | std::views::reverse, format);
+            print_book_side("Bid price", std::views::take(book.bids, max_levels), format);
         }
 
         void on_response(const nom::event::ticker& event) const
@@ -152,9 +107,6 @@ namespace okx_feeder
                 << " id=" << event.trade_id << " side=" << event.side
                 << " level=" << nom::ob::level{event.price, event.qty} << '\n';
         }
-
-    private:
-        std::vector<book_precision> precision_;
     };
 
     template <typename Traits> struct proxy_sim_service
@@ -232,7 +184,6 @@ int main(int argc, char** argv)
         }
         nom::init_logger(nom::main_logger, *loaded.value.log);
         nom::relay<okx_feeder::assembly> app(loaded.value);
-        std::cout.precision(std::numeric_limits<nom::ob::price>::max_digits10);
         app.request(nom::event::app_start{});
         app.ctx().run_feeder();
         app.request(nom::event::app_stop{});

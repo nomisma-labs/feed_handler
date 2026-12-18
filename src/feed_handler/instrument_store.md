@@ -47,8 +47,14 @@ an entry changes its ID. Use `ctx.get_instrument(symbol).id` to find the ID for 
 symbol in the current assembly. Both book builders allocate one book per entry, including
 instruments without a replay stream.
 
-Duplicate qualified symbols fail initialization. The 16-bit ID reserves `65535` as invalid,
-so a store can hold up to 65,535 instruments.
+`validate_instruments()` checks the count, calls `instrument::validate()` on each
+entry and rejects duplicate qualified symbols. The 16-bit ID reserves `65535` as
+invalid, so a store can hold up to 65,535 instruments.
+
+The store validates the entire list before calling `prepare_instruments()`.
+Preparation copies each entry, calls `instrument::init(id)` on the copy and
+indexes it by symbol. The configuration remains unchanged. Native and simulated
+books share the same read-only instrument and its format.
 
 [Feed handler module][feed] · [Market types][market] · [Store implementation][store]
 

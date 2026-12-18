@@ -6,6 +6,7 @@ export module nom.feed_handler;
 export import :traits;
 export import :file_feeder;
 export import :instrument_store;
+export import :ob_types;
 export import :order_book;
 export import :events;
 export import :sim_ob_builder;

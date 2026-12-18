@@ -12,6 +12,7 @@ import std;
 import nom.core;
 import nom.market;
 import :events;
+import :ob_types;
 import :okx_feed_events;
 import :order_book;
 import :traits;

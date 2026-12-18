@@ -15,6 +15,31 @@ import :symbol;
 
 export namespace nom
 {
+    struct instrument;
+
+    struct instrument_format
+    {
+        static constexpr int max_places =
+            std::numeric_limits<double>::max_digits10 - std::numeric_limits<double>::min_exponent10;
+
+        int price_places{};
+        int qty_places{};
+
+        instrument_format() = default;
+        explicit instrument_format(const instrument& instr);
+
+    private:
+        static int decimal_places(double increment)
+        {
+            char text[max_places + 2]; // Leading "0." for the smallest positive increment.
+            const auto [end, error] = std::to_chars(text, std::end(text), increment, std::chars_format::fixed);
+            if (error != std::errc{})
+                throw std::system_error(std::make_error_code(error), "Formatting instrument increment");
+            const auto point = std::find(text, end, '.');
+            return point == end ? 0 : static_cast<int>(end - point - 1);
+        }
+    };
+
     struct instrument
     {
         inst_id id{};
@@ -22,6 +47,7 @@ export namespace nom
         cfg_double tick_size{};
         cfg_double lot_size{};
         cfg_double min_ord_size{};
+        instrument_format format{};
 
         static const instrument invalid;
 
@@ -40,6 +66,24 @@ export namespace nom
             return id.id != inst_id::invalid;
         }
 
+        std::expected<void, std::string> validate() const
+        {
+            const auto valid_size = [](double value) { return std::isfinite(value) && value > 0; };
+            if (!valid_size(tick_size))
+                return std::unexpected("/tick_size: must be finite and positive");
+            if (!valid_size(lot_size))
+                return std::unexpected("/lot_size: must be finite and positive");
+            if (!valid_size(min_ord_size))
+                return std::unexpected("/min_ord_size: must be finite and positive");
+            return {};
+        }
+
+        void init(inst_id assigned_id)
+        {
+            id = assigned_id;
+            format = instrument_format{*this};
+        }
+
         friend std::ostream& operator<<(std::ostream& os, const instrument& value)
         {
             return os << "instrument{id=" << value.id << " symbol=" << value.symbol << " tick_size=" << value.tick_size
@@ -49,6 +93,11 @@ export namespace nom
     inline constexpr instrument instrument::invalid{};
 
     NOM_JCONFIG(instrument, symbol, tick_size, lot_size, min_ord_size)
+
+    inline instrument_format::instrument_format(const instrument& instr)
+        : price_places(decimal_places(instr.tick_size)), qty_places(decimal_places(instr.lot_size))
+    {
+    }
 
     struct instrument_ptr : std::reference_wrapper<const instrument>
     {

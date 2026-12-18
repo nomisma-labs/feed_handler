@@ -15,6 +15,11 @@ namespace instrument_db
 
         std::expected<void, std::string> validate() const
         {
+            for (std::size_t i = 0; i < instruments.size(); ++i)
+            {
+                if (const auto result = instruments[i].validate(); !result)
+                    return std::unexpected("/instruments/" + std::to_string(i) + result.error());
+            }
             return {};
         }
     };

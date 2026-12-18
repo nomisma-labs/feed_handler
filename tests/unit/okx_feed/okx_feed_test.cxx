@@ -282,6 +282,29 @@ namespace
     }
 } // namespace
 
+TEST_CASE_METHOD(logger_fixture, "Native and simulated books share the format prepared by the instrument store")
+{
+    feed::config config;
+    config.instruments[0].tick_size.get() = 0.1;
+    config.instruments[0].lot_size.get() = 1e-8;
+    config.instruments[1].lot_size.get() = 1;
+    relay<feed> pipeline{config};
+    const auto& context = pipeline.ctx();
+    const auto& configured = context.cfg().instruments[0];
+    CHECK_FALSE(configured.is_valid());
+    CHECK(configured.format.price_places == 0);
+    CHECK(configured.format.qty_places == 0);
+
+    const auto& stored = context.get_instrument(configured.symbol);
+    CHECK(stored.id == btc);
+    CHECK(stored.format.price_places == 1);
+    CHECK(stored.format.qty_places == 8);
+    CHECK(&context.get_native_ob(btc).instr_ptr->format == &stored.format);
+    CHECK(&context.get_sim_ob(btc).instr_ptr->format == &stored.format);
+    CHECK(context.get_instrument(eth).format.price_places == 2);
+    CHECK(context.get_instrument(eth).format.qty_places == 0);
+}
+
 TEST_CASE("Moving a populated book preserves its pooled levels")
 {
     static_assert(!std::is_copy_constructible_v<ob::order_book>);

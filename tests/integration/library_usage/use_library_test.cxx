@@ -143,6 +143,10 @@ int main(int argc, char** argv)
     const auto& sim_book = sim.ctx().get_sim_ob(stored.id);
     if (sim.ctx().updated_book != &sim_book || sim_book.asks.size() != 1)
         return 1;
+    std::ostringstream ask_price;
+    ask_price << nom::ob::fmt_decimal{sim_book.asks.front().price, sim_book.instr_ptr->format.price_places};
+    if (ask_price.str() != "165.00")
+        return 1;
     sim.ctx().now += std::chrono::microseconds{1};
     sim.respond(nom::event::sim::ob_reset{});
     if (!sim.ctx().curr_sim_ob().asks.empty() || sim.ctx().curr_sim_ob().ts != updated_at)
@@ -157,7 +161,7 @@ int main(int argc, char** argv)
         contract->symbol != nom::symbol{loaded.value.venue, "BTC-USDT-SWAP"})
         return 1;
 
-    loaded.value.instrument.id = nom::inst_id{42};
+    loaded.value.instrument.init(nom::inst_id{42});
     const nlohmann::json encoded = loaded.value;
     if (encoded != nom::jcfg::read_config(loaded.location))
         return 1;

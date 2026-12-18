@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 
 import std;
 import nom.app;
@@ -53,7 +54,8 @@ namespace
     {
         struct config
         {
-            cfg_vector<instrument> instruments{{{}, symbol{"okx_spot.BTC-USDT"}}, {{}, symbol{"okx_spot.ETH-USDT"}}};
+            cfg_vector<instrument> instruments{{{}, symbol{"okx_spot.BTC-USDT"}, {0.1}, {1e-8}, {1e-5}},
+                                               {{}, symbol{"okx_spot.ETH-USDT"}, {0.01}, {1e-6}, {1e-4}}};
             file_feeder_config file_feeder;
 
             std::expected<void, std::string> validate() const
@@ -91,6 +93,31 @@ namespace
         }
     };
 } // namespace
+
+TEST_CASE("The store reports instrument validation errors before preparing its instruments")
+{
+    replay::config config;
+    config.file_feeder.feeds.emplace(config.instruments[0].symbol, ".");
+    REQUIRE(validate_instruments(config.instruments).has_value());
+
+    std::string expected_error;
+    SECTION("Invalid lot size")
+    {
+        config.instruments[1].lot_size.get() = 0;
+        expected_error = "okx_spot.ETH-USDT/lot_size: must be finite and positive";
+    }
+    SECTION("Duplicate symbol")
+    {
+        config.instruments[1].symbol = config.instruments[0].symbol;
+        expected_error = "Duplicate instrument symbol okx_spot.BTC-USDT";
+    }
+
+    REQUIRE(config.validate().has_value());
+    const auto result = validate_instruments(config.instruments);
+    REQUIRE_FALSE(result.has_value());
+    CHECK(result.error() == expected_error);
+    CHECK_THROWS_WITH(relay<replay>{config}, expected_error);
+}
 
 TEST_CASE_METHOD(capture, "Only run_feeder opens the streams and brackets the merged records with feed events")
 {

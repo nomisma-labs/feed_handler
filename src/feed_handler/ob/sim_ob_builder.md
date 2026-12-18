@@ -25,6 +25,23 @@ A downstream consumer handles `nom::event::finish_ob_update` and reads `book.bid
 `book.asks`, and `book.ts` there. `ctx.get_sim_ob(id)` looks up any configured instrument's
 book by its store-issued ID. Both accessors refer to live state that later updates can change.
 
+## Printing a book
+
+`out << book` prints the symbol, spread and up to five levels per side. The stream
+operator uses the format prepared by `instrument_store` for the spread and both
+sides. A tick of `0.25` and a lot of `0.001` give levels such as `15.00:2.500`.
+Stream precision and numeric flags are preserved.
+
+For a custom layout, use the same formatter for each level.
+
+```cpp
+const auto& format = book.instr_ptr->format;
+out << nom::ob::fmt_decimal{level.price, format.price_places} << ':'
+    << nom::ob::fmt_decimal{level.qty, format.qty_places};
+```
+
+A standalone `nom::ob::level` prints in fixed notation without padding.
+
 ## Emitted events
 
 None. The producer emits `nom::event::finish_ob_update`. The relay delivers it to the next

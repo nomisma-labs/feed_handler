@@ -140,18 +140,52 @@ TEST_CASE("Instrument pointers refer to existing instruments and compare by ID")
     CHECK(&original.get() == &first);
 }
 
-TEST_CASE("Instrument configuration leaves ID assignment to storage")
+TEST_CASE("Instrument configuration leaves the ID and format to storage")
 {
     using nlohmann::json;
     const json fields{{"symbol", "okx_perp.BTC.USD"}, {"tick_size", 0.25}, {"lot_size", 1}, {"min_ord_size", 2}};
     auto input = fields;
     input["id"] = 7;
+    input["format"] = {{"price_places", 7}, {"qty_places", 8}};
     auto contract = input.get<instrument>();
+    CHECK(contract.validate().has_value());
     CHECK_FALSE(contract.is_valid());
-    contract.id = 42_iid;
+    CHECK(contract.format.price_places == 0);
+    CHECK(contract.format.qty_places == 0);
+    contract.init(42_iid);
     input.get_to(contract);
     CHECK(contract.id == 42_iid);
+    CHECK(contract.format.price_places == 2);
+    CHECK(contract.format.qty_places == 0);
     CHECK(json(contract) == fields);
+}
+
+TEST_CASE("Instrument validation requires a finite positive tick, lot and minimum order size")
+{
+    const symbol btc{"okx_spot.BTC-USDT"};
+    for (double value : {0.0, -1.0, std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()})
+    {
+        CAPTURE(value);
+        const instrument bad_tick{{}, btc, {value}, {1}, {2}};
+        const instrument bad_lot{{}, btc, {0.1}, {value}, {2}};
+        const instrument bad_minimum{{}, btc, {0.1}, {1}, {value}};
+        CHECK_FALSE(bad_tick.validate().has_value());
+        CHECK_FALSE(bad_lot.validate().has_value());
+        CHECK_FALSE(bad_minimum.validate().has_value());
+    }
+}
+
+TEST_CASE("Instrument format derives price and quantity places from the tick and lot sizes")
+{
+    const instrument spot{{}, symbol{"okx_spot.BTC-USDT"}, {0.1}, {1e-8}, {1e-5}};
+    const instrument_format btc{spot};
+    CHECK(btc.price_places == 1);
+    CHECK(btc.qty_places == 8);
+
+    const instrument contract{{}, symbol{"okx_perp.ETH-USDT-SWAP"}, {0.25}, {1}, {1}};
+    const instrument_format eth{contract};
+    CHECK(eth.price_places == 2);
+    CHECK(eth.qty_places == 0);
 }
 
 TEST_CASE("Instrument configuration requires a symbol and three finite sizes")

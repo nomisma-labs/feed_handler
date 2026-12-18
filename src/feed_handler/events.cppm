@@ -6,7 +6,7 @@ export module nom.feed_handler:events;
 import std;
 import nom.core;
 import nom.market;
-import :order_book;
+import :ob_types;
 
 export namespace nom
 {

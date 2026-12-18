@@ -7,6 +7,7 @@ import std;
 import nom.core;
 import nom.market;
 import :events;
+import :ob_types;
 import :order_book;
 
 export namespace nom::ob

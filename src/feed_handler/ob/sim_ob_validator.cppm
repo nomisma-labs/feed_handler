@@ -14,7 +14,6 @@ namespace nom::ob::detail
     [[noreturn]] void report_book_mismatch(const order_book& native, const order_book& sim)
     {
         std::ostringstream error;
-        error.precision(std::numeric_limits<price>::max_digits10);
         error << "Order book mismatch: native " << native.instr_ptr->symbol << " at " << clock::ts(native.ts)
               << ", sim " << sim.instr_ptr->symbol << " at " << clock::ts(sim.ts);
 

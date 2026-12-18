@@ -3,26 +3,33 @@
 
 module;
 
-#include <boost/decimal/iostream.hpp>
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ == 16
+// GCC 16 crashes in nonnull_arg_p when optimizing the imported snprintf wrapper.
+#include <cstdio>
+#endif
 
 module nom.feed_handler;
 
 import std;
 import nom.market;
+import :ob_types;
 import :order_book;
 
 namespace nom::ob
 {
-    std::vector<order_book> detail::make_order_books(const std::vector<instrument>& instruments)
+    namespace detail
     {
-        std::vector<order_book> books;
-        books.reserve(instruments.size());
-        for (const auto& instrument : instruments)
-            books.emplace_back(instrument);
-        return books;
-    }
+        std::vector<order_book> make_order_books(const std::vector<instrument>& instruments)
+        {
+            std::vector<order_book> books;
+            books.reserve(instruments.size());
+            for (const auto& instrument : instruments)
+                books.emplace_back(instrument);
+            return books;
+        }
+    } // namespace detail
 
-    order_book::order_book(const instrument& source) : levels_(std::make_unique<level_pool>()), instr_ptr(source)
+    order_book::order_book(const instrument& instr) : levels_(std::make_unique<level_pool>()), instr_ptr(instr)
     {
     }
     order_book::~order_book() = default;
@@ -47,14 +54,10 @@ namespace nom::ob
         return instr_ptr->symbol == other.instr_ptr->symbol && bids == other.bids && asks == other.asks;
     }
 
-    std::ostream& operator<<(std::ostream& os, const level& value)
-    {
-        return os << value.price << ':' << value.qty;
-    }
-
     std::ostream& operator<<(std::ostream& os, const order_book& book)
     {
-        const auto print_side = [&os](const order_book::side_list& levels)
+        const auto& format = book.instr_ptr->format;
+        const auto print_side = [&os, &format](const order_book::side_list& levels)
         {
             if (levels.empty())
                 os << "none";
@@ -63,7 +66,7 @@ namespace nom::ob
             {
                 if (i)
                     os << '|';
-                os << *it;
+                os << fmt_decimal{it->price, format.price_places} << ':' << fmt_decimal{it->qty, format.qty_places};
             }
         };
 
@@ -71,7 +74,7 @@ namespace nom::ob
         if (book.asks.empty() || book.bids.empty())
             os << "none";
         else
-            os << book.asks.front().price - book.bids.front().price;
+            os << fmt_decimal{book.asks.front().price - book.bids.front().price, format.price_places};
         os << " bids:";
         print_side(book.bids);
         os << " asks:";

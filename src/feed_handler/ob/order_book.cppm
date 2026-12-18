@@ -3,7 +3,6 @@
 
 module;
 
-#include <boost/decimal/decimal_fast64_t.hpp>
 #include <boost/intrusive/list.hpp>
 #include <boost/intrusive/list_hook.hpp>
 #include <boost/pool/object_pool.hpp>
@@ -13,43 +12,10 @@ export module nom.feed_handler:order_book;
 import std;
 import nom.core;
 import nom.market;
+import :ob_types;
 
 export namespace nom::ob
 {
-    // Both types have 16 significant decimal digits. At a large price or quantity, an unusually fine
-    // tick or lot can make adjacent values round to the same number. OKX BTC-USDT spot (2026-12-12)
-    // uses a 0.1 USDT tick and a 0.00000001 BTC lot. Even at 10,000,000 USDT the next tick,
-    // 10,000,000.1, needs only nine digits. Below 100,000,000 BTC every lot is representable.
-    using price = boost::decimal::decimal_fast64_t;
-    using qty = boost::decimal::decimal_fast64_t;
-
-    struct level
-    {
-        ob::price price{};
-        ob::qty qty{};
-
-        std::partial_ordering operator<=>(const level&) const noexcept = default;
-        friend std::ostream& operator<<(std::ostream& os, const level& value);
-    };
-
-    template <nom::side SideV> struct side_order;
-
-    template <> struct side_order<nom::side::buy> : std::greater<price>
-    {
-        static bool compare(const price& lhs, const price& rhs) noexcept
-        {
-            return lhs > rhs;
-        }
-    };
-
-    template <> struct side_order<nom::side::sell> : std::less<price>
-    {
-        static bool compare(const price& lhs, const price& rhs) noexcept
-        {
-            return lhs < rhs;
-        }
-    };
-
     struct level_node : boost::intrusive::list_base_hook<>, level
     {
         level_node() = default;
@@ -68,7 +34,7 @@ export namespace nom::ob
         using level = level_node;
         using side_list = boost::intrusive::list<level, boost::intrusive::constant_time_size<true>>;
 
-        explicit order_book(const instrument& source);
+        explicit order_book(const instrument& instr);
         order_book(const instrument&&) = delete;
         ~order_book();
 

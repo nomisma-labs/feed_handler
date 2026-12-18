@@ -12,31 +12,22 @@ import std;
 import nom.core;
 import nom.market;
 
-namespace nom::detail
-{
-    using instrument_index = std::map<symbol, inst_id>;
-
-    std::expected<void, std::string> index_instruments(std::span<const instrument> instruments, instrument_index& index)
-    {
-        if (instruments.size() > inst_id::invalid)
-            return std::unexpected(fmt::format("At most {} instruments can be assigned IDs", inst_id::invalid));
-
-        for (const auto& entry : instruments)
-        {
-            const inst_id id{static_cast<std::uint16_t>(index.size())};
-            if (!index.emplace(entry.symbol, id).second)
-                return std::unexpected(fmt::format("Duplicate instrument symbol {}", entry.symbol));
-        }
-        return {};
-    }
-} // namespace nom::detail
-
 export namespace nom
 {
     std::expected<void, std::string> validate_instruments(std::span<const instrument> instruments)
     {
-        detail::instrument_index index;
-        return detail::index_instruments(instruments, index);
+        if (instruments.size() > inst_id::invalid)
+            return std::unexpected(fmt::format("At most {} instruments can be assigned IDs", inst_id::invalid));
+
+        std::set<symbol> symbols;
+        for (const auto& entry : instruments)
+        {
+            if (const auto result = entry.validate(); !result)
+                return std::unexpected(fmt::format("{}{}", entry.symbol, result.error()));
+            if (!symbols.insert(entry.symbol).second)
+                return std::unexpected(fmt::format("Duplicate instrument symbol {}", entry.symbol));
+        }
+        return {};
     }
 
     template <typename Traits> struct instrument_store
@@ -46,16 +37,10 @@ export namespace nom
         public:
             context_mixin()
             {
-                const auto& cfg_instruments = configured_instruments();
-                if (const auto result = detail::index_instruments(cfg_instruments, ids_by_symbol_); !result)
+                const auto& configured = configured_instruments();
+                if (const auto result = validate_instruments(configured); !result)
                     throw std::invalid_argument(result.error());
-
-                instruments_.reserve(cfg_instruments.size());
-                for (const auto& cfg_instrument : cfg_instruments)
-                {
-                    const inst_id id{static_cast<std::uint16_t>(instruments_.size())};
-                    instruments_.emplace_back(cfg_instrument).id = id;
-                }
+                prepare_instruments(configured);
             }
 
             const std::vector<instrument>& instruments() const noexcept
@@ -83,8 +68,19 @@ export namespace nom
                 return nom::ctx<Traits>(this).cfg().instruments;
             }
 
+            void prepare_instruments(std::span<const instrument> configured)
+            {
+                instruments_.reserve(configured.size());
+                for (const auto& entry : configured)
+                {
+                    const inst_id id{static_cast<std::uint16_t>(instruments_.size())};
+                    instruments_.emplace_back(entry).init(id);
+                    ids_by_symbol_.emplace(entry.symbol, id);
+                }
+            }
+
             std::vector<instrument> instruments_;
-            detail::instrument_index ids_by_symbol_;
+            std::map<symbol, inst_id> ids_by_symbol_;
         };
     };
 } // namespace nom

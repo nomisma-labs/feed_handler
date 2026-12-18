@@ -12,7 +12,9 @@ that exchange with its instrument name. Both use JSON strings in `NOM_JCONFIG`
 fields. A qualified symbol such as `okx_perp.BTC-USDT-SWAP` splits at the first
 dot, so an instrument name can itself contain dots.
 
-A `nom::instrument` requires a qualified symbol and three finite numeric sizes.
+A `nom::instrument` requires a qualified symbol and three sizes. Call
+`instrument::validate()` before assigning an ID to check that `tick_size`,
+`lot_size` and `min_ord_size` are finite and strictly positive.
 
 ```json
 {
@@ -36,7 +38,18 @@ same address. A default handle refers to the shared, read-only `instrument::inva
 Instruments and handles compare by ID, including comparisons with a handle on
 either side of an instrument.
 
-Both `operator<<` and `fmt::format` print all five fields of an instrument. A
+Both `operator<<` and `fmt::format` print the ID, symbol and three sizes. A
 handle prints in the short form `instrument_ptr{okx_perp.BTC-USDT-SWAP}`.
+
+## Price and quantity precision
+
+`instrument_store` calls `instr.init(id)` once to assign `instr.id` and compute
+`instr.format`. Both fields are excluded from JSON. The formatter derives
+`price_places` from `tick_size` and `qty_places` from `lot_size`. For the example
+above, prices use two decimal places and quantities use zero.
+
+For a standalone instrument, check `instr.validate()` before calling
+`instr.init(id)`. Treat the initialized instrument as immutable. If you change
+the tick or lot size in a copy, validate and initialize the copy before use.
 
 [design]: DESIGN.md
