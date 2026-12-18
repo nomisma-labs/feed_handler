@@ -6,6 +6,20 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-18
+
+- With `emit_sim_ob_update_events` enabled, snapshots now start with a single
+  `nom::event::sim::start_ob_snapshot`. It replaces `ob_reset` followed by
+  `start_ob_update`. Incremental updates still start with `start_ob_update`.
+  Both sequences end with `nom::event::finish_ob_update`, even with no levels.
+- Both book headers, `nom::event::ticker` and `nom::event::trade` now derive
+  from `nom::distinct_event_tag`. Positional aggregate initializers for tickers
+  and trades need a leading `{}` for the new base class.
+- Instruments require finite, positive tick, lot and minimum order sizes.
+  `instrument_store` prepares each instrument's display precision from its
+  tick and lot sizes. Order books and `okx_feeder` use that precision for
+  prices and quantities.
+
 ## [0.6.0] - 2026-12-17
 
 - Applications using `file_feeder` now call `app.ctx().run_feeder()` after
