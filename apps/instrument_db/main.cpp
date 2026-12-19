@@ -41,13 +41,19 @@ int main(int argc, char** argv)
         if (!arguments.remaining_arguments.empty())
             throw std::invalid_argument("Unknown argument: " + arguments.remaining_arguments.front());
 
-        const auto loaded = nom::jcfg::load_config<instrument_db::app_config>(arguments.options);
         if (arguments.options.check_config)
         {
-            nom::jcfg::print_config_check(std::cout, loaded, arguments.options.check_mode);
+            nom::jcfg::print_config_check<instrument_db::app_config>(std::cout, arguments.options);
             return 0;
         }
-        for (const auto& instrument : loaded.value.instruments)
+
+        const auto load_config = [&]
+        {
+            auto loaded = nom::jcfg::load_config<instrument_db::app_config>(arguments.options);
+            return std::move(loaded.value);
+        };
+        const auto config = load_config();
+        for (const auto& instrument : config.instruments)
             std::cout << instrument << '\n';
         return 0;
     }

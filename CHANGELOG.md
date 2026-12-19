@@ -6,6 +6,11 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-20
+
+- Use `md` v0.2.2 and `json_config` v0.10.0. `instrument_db` and `okx_feeder`
+  check parsed options before startup and retain only the config value after loading.
+
 ## [0.7.0] - 2026-12-18
 
 - With `emit_sim_ob_update_events` enabled, snapshots now start with a single

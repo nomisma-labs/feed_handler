@@ -7,7 +7,7 @@ include(cmake/kit/std_modules.cmake)
 
 # The version lives only here; releases are tagged v<version> (docs/kit/build.md#versioning).
 project(feed_handler
-    VERSION 0.7.0
+    VERSION 0.7.1
     DESCRIPTION "C++ market-data feed handlers for Nomisma"
     LANGUAGES CXX)
 

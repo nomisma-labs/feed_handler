@@ -176,14 +176,19 @@ int main(int argc, char** argv)
         if (!arguments.remaining_arguments.empty())
             throw std::invalid_argument("Unknown argument: " + arguments.remaining_arguments.front());
 
-        const auto loaded = nom::jcfg::load_config<okx_feeder::app_config>(arguments.options);
         if (arguments.options.check_config)
         {
-            nom::jcfg::print_config_check(std::cout, loaded, arguments.options.check_mode);
+            nom::jcfg::print_config_check<okx_feeder::app_config>(std::cout, arguments.options);
             return 0;
         }
-        nom::init_logger(nom::main_logger, *loaded.value.log);
-        nom::relay<okx_feeder::assembly> app(loaded.value);
+
+        const auto load_config = [&]
+        {
+            auto config = nom::jcfg::load_config<okx_feeder::app_config>(arguments.options);
+            nom::init_logger(nom::main_logger, *config.value.log);
+            return std::move(config.value);
+        };
+        nom::relay<okx_feeder::assembly> app(load_config());
         app.request(nom::event::app_start{});
         app.ctx().run_feeder();
         app.request(nom::event::app_stop{});
