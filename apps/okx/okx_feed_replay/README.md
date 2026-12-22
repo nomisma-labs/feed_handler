@@ -28,10 +28,10 @@ Each platform output starts with the capture receive time in UTC (`YYYY-MM-DD HH
 followed by the qualified symbol, event type, and the same receive time in Unix microseconds. Events
 from the same record share the receive time and symbol. Raw records print their receive time in Unix microseconds.
 A ticker shows the best bid and ask. An acknowledgement produces only its raw line. The builder
-logs an error for a malformed numeric level and continues applying the row. The assembly and
-printers are defined in [main.cpp][main].
+logs an error for a malformed numeric level and continues applying the row. The assembly in
+[main.cpp][main] uses the shared [order book printer](../../ob_printer.h).
 
-The table shows up to ten levels per side. The lowest asks appear above the highest bids.
+The table shows the top levels on each side. The lowest asks appear above the highest bids.
 Both sections run in descending price order, so the best ask and best bid meet in the middle.
 Prices and the spread use the decimal places of the instrument's `tick_size`. Sizes use those
 of its `lot_size`. For BTC spot, a tick of `0.1` and a lot of `0.00000001` give one and eight places.

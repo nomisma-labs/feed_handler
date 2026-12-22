@@ -4,10 +4,10 @@
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
 Replay Deribit spot and perpetual captures through the [same assembly as OKX](../../okx/okx_feed_replay/README.md).
-The [application](main.cpp) imports `nom.feed_handler.deribit` and uses
+The [application](main.cpp) imports `nom.feed_handler` and uses
 `nom::deribit::feed_parser` and `nom::deribit::ob_builder`. The file feeder selects the instrument
 and supplies the receive time. The simulation validator compares every level of the native and
-simulated books after each snapshot or change. The printer shows the ten best levels per side.
+simulated books after each snapshot or change. The printer shows only the top levels.
 
 ## Run
 

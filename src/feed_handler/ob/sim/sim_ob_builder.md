@@ -26,7 +26,7 @@ book by its store-issued ID. Later updates can change the books returned by eith
 
 ## Printing a book
 
-`out << book` prints the symbol, spread and up to five levels per side. The stream
+`out << book` prints the symbol, spread and top levels on each side. The stream
 operator uses the format prepared by `instrument_store` for the spread and both
 sides. A tick of `0.25` and a lot of `0.001` give levels such as `15.00:2.500`.
 Stream precision and numeric flags are preserved.

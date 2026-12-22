@@ -3,11 +3,9 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-`live_feeder` prints the receive time in UTC, qualified symbol, spread and five best
-levels on each side after every completed order book row. It also prints tickers and
-trades when subscribed to those channels. The [sample configuration][config] requests
-BTC spot and perpetual books on two public OKX WebSocket connections. No account
-credentials are needed.
+`live_feeder` prints the top few levels of each order book. It also prints tickers
+and trades when subscribed to those channels. The [sample configuration][config]
+uses public OKX feeds and requires no account credentials.
 
 ## Run the example
 
@@ -21,13 +19,13 @@ build/dev/bin/live_feeder --config build/dev/config/live_feeder/live_feeder.json
 ```
 
 Omit the time override to run until Ctrl+C. Append `--check-config=view` to inspect
-the resolved settings and exit without connecting.
+the configuration before exchange defaults are applied and exit without connecting.
 
 ## Select feeds and channels
 
-Use exchange names as keys under `feed_handler`. An empty object enables that
-exchange with the defaults below. Omit its key to disable it. For example, this
-configuration fragment requests only spot books.
+Use exchange names as keys under `feed_handler`. An empty object enables an
+exchange with its own defaults. Omit its key to disable it. This example
+requests only OKX spot books.
 
 ```json
 {
@@ -37,18 +35,18 @@ configuration fragment requests only spot books.
 }
 ```
 
-| Setting per exchange | Default | Meaning |
+| OKX setting | Default | Meaning |
 | --- | --- | --- |
 | `connection.endpoint` | `wss://ws.okx.com/ws/v5/public` | Public TLS WebSocket endpoint |
 | `connection.heartbeat_sec` | `20` | Wait 1–29 idle seconds before a text `ping`, then allow the same time for `pong`. Set to `0` to disable both. |
 | `channels` | `["books", "tickers", "trades"]` | A nonempty list of distinct channel names |
 
-`--check-config` validates the heartbeat interval and channel list and requires
-a matching entry in `instruments` for every configured exchange. At construction
-the handler skips unsupported exchanges and requires at least one active feed.
-The WebSocket transport checks the endpoint.
+`--check-config` requires a matching entry in `instruments` for every configured
+exchange. At construction the handler skips unsupported exchanges and requires
+at least one active feed. The OKX feed checks the heartbeat interval and channel
+list. The WebSocket transport checks the endpoint.
 
-Each [subscriber][subscriber] requests all matching instruments in configuration
+Each [OKX subscriber][subscriber] requests all matching instruments in configuration
 order. For `okx_spot.BTC-USDT`, the exchange selects the spot connection and
 `BTC-USDT` becomes the OKX `instId`. The subscriber passes instrument and channel
 names through unchanged. OKX decides whether to accept the request. The
@@ -58,7 +56,7 @@ names through unchanged. OKX decides whether to accept the request. The
 
 The [example assembly][main] places the consumer before `nom::feed_handler` so
 responses reach it on the way back through the relay. The default traits support
-`okx_spot` and `okx_perp`.
+`okx_spot`, `okx_perp`, `deribit_spot` and `deribit_perp`.
 
 ```cpp
 struct assembly : nom::assembly<assembly, nom::config_owner, nom::asio_service,
@@ -75,7 +73,7 @@ struct assembly : nom::assembly<assembly, nom::config_owner, nom::asio_service,
 };
 ```
 
-To restrict the assembly itself to spot, also derive `custom_traits` from
+To restrict the assembly itself to OKX spot, also derive `custom_traits` from
 `nom::feed_handler_traits` and add the following alias inside it.
 
 ```cpp
@@ -90,8 +88,8 @@ Add `nom::feed_handler_config feed_handler` to the app config. Call
 On `app_start`, each subscriber connects and sends its request. It handles WebSocket
 control messages and selects the instrument before passing market data to the parser.
 A single-symbol connection always uses its subscribed instrument. With multiple
-symbols the subscriber looks up `arg.instId` within that connection. It logs and
-skips messages with a missing or unknown ID in this case.
+symbols, OKX uses `arg.instId` and Deribit uses `params.channel` to identify the
+instrument. The subscriber logs and skips messages it cannot match.
 
 The [native builder][builder] updates the parent's books. During
 `nom::event::finish_ob_update`, read `ctx.curr_native_ob()` for the completed book.

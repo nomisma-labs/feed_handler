@@ -57,8 +57,8 @@ and shared across the entire processing pipeline. **Its primary purpose is
 to enable efficient selection of instrument-specific data at each stage
 of processing.**
 
-Each node maintains its own instrument-specific data in a vector indexed
-by `inst_id`. Once the current instrument is established at the beginning
+Nodes can access instrument-specific data in a vector indexed by
+`inst_id`. Once the current instrument is established at the beginning
 of the pipeline, every subsequent node can access its corresponding data
 by direct indexing, without repeated symbol lookups. Order books, simulation
 order books, ledgers and other instrument-specific structures can all follow
@@ -75,8 +75,8 @@ this approach introduces a common data layout that depends on the
 requirements of all participating components.
 
 A shared index provides a compromise between efficient data access and
-component independence. Each node retains ownership of its data and
-control over its internal representation.
+component independence. Each component controls the internal representation
+of the data it owns.
 
 In [live_feeder](../../../apps/okx/live_feeder/README.md) and
 [okx_feed_replay](../../../apps/okx/okx_feed_replay/README.md), `instrument_store`

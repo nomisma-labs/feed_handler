@@ -14,8 +14,9 @@ The [OKX workflow][workflow] shows where live data and replay enter this path.
 
 The assembly chooses which feeds it can run. Its `supported_feeds` trait maps
 each supported exchange to a feed type at compile time. The default family
-supports OKX spot and perpetuals. An application can change the set of exchanges
-or supply a different feed family while keeping the same consumer interface.
+supports spot and perpetual feeds on OKX and Deribit. An application can change
+the set of exchanges or supply a different feed family while keeping the same
+consumer interface.
 
 Configuration selects which of those feeds run. `nom::feed_handler` creates
 one feed per configured, supported exchange and requires at least one active
@@ -70,9 +71,8 @@ single stream ordered by receive time. When timestamps match across streams,
 the lower instrument ID takes precedence.
 
 **Exchange independence.** `file_feeder` treats message payloads as opaque
-data. Although the current feed handler supports only OKX, adding another
-exchange that uses the same capture format requires no changes to
-`file_feeder`.
+data. Adding an exchange that uses the same capture format requires no
+changes to `file_feeder`.
 
 ## Venue-Specific Feed Processing
 

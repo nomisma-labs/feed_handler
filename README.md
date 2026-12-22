@@ -13,8 +13,7 @@ Feed handler relies on the market instrument model defined in the
 
 ## Examples
 
-- [live_feeder][live] subscribes to OKX spot and perpetual markets and prints
-  the five best levels on each side of each book.
+- [live_feeder][live] prints live order books, tickers and trades.
 - [okx_feed_replay][replay] replays captured OKX messages and prints raw records,
   order books, tickers, and trades.
 - [instrument_db][instruments] loads and prints the instrument definitions
