@@ -57,3 +57,7 @@ markets for BTC and ETH.
   perpetual endpoint for JSON-RPC subscriptions.
 - `crypto_com` opens separate spot and perpetual subscriptions at the same endpoint.
 - `htx` uses lowercase spot names and uppercase linear swap names on distinct endpoints.
+
+The subscriber selects the sole instrument directly or looks up a short symbol
+in its exchange's cache. GCC 16 needs the same constructor lookup workaround
+as the other assembly nodes. It only applies during subscription setup.

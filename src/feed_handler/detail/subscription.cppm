@@ -1,6 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
+module;
+
+#include <base/util/compiler_workarounds.h>
+
 export module nom.feed_handler:subscription;
 
 import std;
@@ -55,7 +59,8 @@ export namespace nom::detail
         };
 
     protected:
-        static auto instruments(const auto& ctx)
+        // GCC 16 loses the bridge's initialization order when it inlines this lookup into the constructor.
+        NOM_GCC16_NOINLINE static auto instruments(const auto& ctx)
         {
             return std::views::filter(
                 ctx.instruments(), [](const instrument& entry) { return entry.symbol.exchange == Traits::exchange; });
