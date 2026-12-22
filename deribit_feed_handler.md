@@ -30,10 +30,13 @@ subscriber selects instruments from the store by exchange and subscribes to
 instrument or looks up the notification's channel when several are subscribed.
 A JSON-RPC error or incomplete acknowledgement fails the feed.
 
-`live_feeder.json` keeps its OKX settings. Use `live_feeder_deribit.json` for
-Deribit spot and perpetual feeds. The two profiles can be combined by merging
-their instrument lists and exchange sections. All three applications use
-`apps/ob_printer.h` to print the ten best levels per side.
+`config/live_feeder/live_feeder.json` remains the standalone development
+config. `live_feeder_jcfg.json` imports it as `dev` without generating a third
+profile. The `okx` environment inherits it unchanged. The `deribit` environment
+replaces the instruments and the entire feed map. Building `live_feeder` generates
+`genconfig/okx/live_feeder.json` and `genconfig/deribit/live_feeder.json`
+under the build directory. All three applications use `apps/ob_printer.h`
+to print the ten best levels per side.
 
 ## Open issues
 
