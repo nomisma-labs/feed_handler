@@ -43,9 +43,12 @@ def read_text(peer):
 
 
 def send(peer, message):
-    payload = (message if isinstance(message, str) else json.dumps(message)).encode()
+    if isinstance(message, bytes):
+        opcode, payload = b"\x82", message
+    else:
+        opcode, payload = b"\x81", (message if isinstance(message, str) else json.dumps(message)).encode()
     length = bytes([len(payload)]) if len(payload) < 126 else b"\x7e" + struct.pack("!H", len(payload))
-    peer.sendall(b"\x81" + length + payload)
+    peer.sendall(opcode + length + payload)
 
 
 def accept_subscription(stack, listener, tls):
@@ -56,12 +59,13 @@ def accept_subscription(stack, listener, tls):
     while not request.endswith(b"\r\n\r\n"):
         request.extend(read_exact(peer, 1))
     lines = request.decode().splitlines()
-    assert lines[0] == "GET /public HTTP/1.1"
+    path = lines[0].split()[1]
+    assert lines[0] == f"GET {path} HTTP/1.1" and path.startswith("/public/")
     key = next(line.split(": ")[1] for line in lines if line.lower().startswith("sec-websocket-key:"))
     accept = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest())
     peer.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                  b"Sec-WebSocket-Accept: " + accept + b"\r\n\r\n")
-    return json.loads(read_text(peer)), peer
+    return path.removeprefix("/public/"), json.loads(read_text(peer)), peer
 
 
 def subscribe_okx(peer, request, reject):
@@ -133,15 +137,19 @@ def deribit_data(spot, perp):
              "price": 130, "amount": 20}])
 
 
-def check_output(output):
+def normalize_output(output):
     # Check both timestamps, then normalize them for comparison with the replay printer.
     def normalize_header(match):
         utc, symbol, event, micros = match.groups()
         assert utc == utc_timestamp(int(micros)), match.group()
         return f"{utc_timestamp(0)} {symbol} {event} 0 "
 
-    normalized = re.sub(r"^(\S+ \S+) (\S+) (finish_ob_update|ticker|trade) (\d+) ", normalize_header,
-                        output, flags=re.MULTILINE)
+    return re.sub(r"^(\S+ \S+) (\S+) (finish_ob_update|ticker|trade) (\d+) ", normalize_header,
+                  output, flags=re.MULTILINE)
+
+
+def check_output(output):
+    normalized = normalize_output(output)
     # Connections can deliver events in any order.
     assert output.count(" finish_ob_update ") == 9, output
     for symbol, ask, bids in (
@@ -164,13 +172,35 @@ def check_output(output):
         assert f"{utc_timestamp(0)} {event}\n" in normalized, output
 
 
+def tls_context(root, openssl):
+    key, cert = root / "key.pem", root / "cert.pem"
+    subprocess.run([openssl, "req", "-x509", "-newkey", "rsa:2048", "-noenc", "-keyout", key,
+                    "-out", cert, "-days", "1", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"],
+                   check=True, capture_output=True)
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.load_cert_chain(cert, key)
+    return tls
+
+
+def start_feeder(stack, feeder, root, config):
+    listener = stack.enter_context(socket.socket())
+    listener.bind(("127.0.0.1", 0))
+    listener.settimeout(6)
+    listener.listen()
+    endpoint = f"wss://localhost:{listener.getsockname()[1]}/public"
+    for exchange, feed in config["feed_handler"].items():
+        feed.setdefault("connection", {})["endpoint"] = f"{endpoint}/{exchange}"
+    path = root / "live_feeder.json"
+    path.write_text(json.dumps(config))
+    env = dict(os.environ, SSL_CERT_FILE=str(root / "cert.pem"))
+    client = stack.enter_context(subprocess.Popen([feeder, "--config", path], env=env,
+                                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
+    stack.callback(client.kill)
+    return client, listener
+
+
 def run_case(feeder, root, tls, reject=None):
     with ExitStack() as stack:
-        listener = stack.enter_context(socket.socket())
-        listener.bind(("127.0.0.1", 0))
-        listener.settimeout(6)
-        listener.listen()
-        endpoint = f"wss://localhost:{listener.getsockname()[1]}/public"
         symbols = ("okx_perp.BTC-USDT-SWAP", "okx_spot.ETH-USDT", "okx_spot.BTC-USDT",
                    "deribit_spot.BTC_USDT", "deribit_perp.BTC-PERPETUAL", "deribit_spot.ETH_USDT")
         config = {
@@ -178,10 +208,10 @@ def run_case(feeder, root, tls, reject=None):
             "instruments": [{"symbol": symbol, "lot_size": 1, "tick_size": 1, "min_ord_size": 1}
                             for symbol in symbols],
             "feed_handler": {
-                "okx_spot": {"connection": {"endpoint": endpoint, "heartbeat_sec": 1}},
-                "okx_perp": {"connection": {"endpoint": endpoint, "heartbeat_sec": 0}, "channels": ["books"]},
-                "deribit_spot": {"connection": {"endpoint": endpoint}},
-                "deribit_perp": {"connection": {"endpoint": endpoint}, "channels": ["book", "trades"]},
+                "okx_spot": {"connection": {"heartbeat_sec": 1}},
+                "okx_perp": {"connection": {"heartbeat_sec": 0}, "channels": ["books"]},
+                "deribit_spot": {},
+                "deribit_perp": {"channels": ["book", "trades"]},
             },
         }
         if reject:
@@ -191,17 +221,13 @@ def run_case(feeder, root, tls, reject=None):
             # The instrument's exchange selects its subscriber regardless of the name.
             config["instruments"][0]["symbol"] = "okx_perp.EXAMPLE"
             config["instruments"][1]["symbol"] = "okx_spot.EXAMPLE-SWAP"
-        path = root / "live_feeder.json"
-        path.write_text(json.dumps(config))
-        env = dict(os.environ, SSL_CERT_FILE=str(root / "cert.pem"))
-        client = stack.enter_context(subprocess.Popen([feeder, "--config", path], env=env,
-                                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
-        stack.callback(client.kill)
+        client, listener = start_feeder(stack, feeder, root, config)
         peers = {}
         for _ in config["feed_handler"]:
-            request, peer = accept_subscription(stack, listener, tls)
+            exchange, request, peer = accept_subscription(stack, listener, tls)
             subscribe = subscribe_deribit if "jsonrpc" in request else subscribe_okx
-            exchange = subscribe(peer, request, reject)
+            subscribed = subscribe(peer, request, reject)
+            assert subscribed == exchange
             peers[exchange] = peer
         assert peers.keys() == config["feed_handler"].keys(), peers
         if reject:
@@ -248,12 +274,7 @@ def run_case(feeder, root, tls, reject=None):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        key, cert = root / "key.pem", root / "cert.pem"
-        subprocess.run([sys.argv[2], "req", "-x509", "-newkey", "rsa:2048", "-noenc", "-keyout", key,
-                        "-out", cert, "-days", "1", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"],
-                       check=True, capture_output=True)
-        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        tls.load_cert_chain(cert, key)
+        tls = tls_context(root, sys.argv[2])
         run_case(sys.argv[1], root, tls)
         run_case(sys.argv[1], root, tls, reject="okx_spot")
         run_case(sys.argv[1], root, tls, reject="okx_perp")

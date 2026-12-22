@@ -61,3 +61,16 @@ markets for BTC and ETH.
 The subscriber selects the sole instrument directly or looks up a short symbol
 in its exchange's cache. GCC 16 needs the same constructor lookup workaround
 as the other assembly nodes. It only applies during subscription setup.
+
+Coinbase spot and Crypto.com publish quantity increments without a separate
+minimum in base units in the catalogs used here. Their sample configs use
+one increment for `min_ord_size`. Order entry would also need any applicable
+minimum notional checks.
+
+## Verification
+
+- All three public profiles ran for 14 seconds and received books, tickers
+  and trades for all 12 instruments.
+- The local TLS test combines all six feeds and checks routing, subscription
+  rejection, heartbeats and compressed frames. Replay tests compare the same
+  market events encoded in each exchange's format.
