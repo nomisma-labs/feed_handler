@@ -3,46 +3,27 @@
 
 module;
 
-#include <json_config/config.h>
+#include <json_config/nlohmann_json.h>
 
 export module nom.feed_handler:feed_handler_config;
 
 import std;
-import nom.json_config;
 import nom.market;
-
-export namespace nom::okx
-{
-    struct connection_config
-    {
-        cfg_defaulted<cfg_string> endpoint{"wss://ws.okx.com/ws/v5/public"};
-        cfg_defaulted<cfg_uint> heartbeat_sec{20}; // 0 disables the OKX text ping and pong timeout.
-    };
-    NOM_JCONFIG(connection_config, endpoint, heartbeat_sec)
-
-    struct feed_config
-    {
-        cfg_defaulted<connection_config> connection;
-        cfg_defaulted<cfg_vector<cfg_string>> channels{{"books", "tickers", "trades"}};
-
-        std::expected<void, std::string> validate() const;
-    };
-    NOM_JCONFIG(feed_config, connection, channels)
-} // namespace nom::okx
+import :raw_config;
 
 export namespace nom
 {
     struct feed_handler_config
     {
         // Exchange names such as "okx_spot" and "okx_perp" are direct keys under "feed_handler".
-        std::map<exchange, okx::feed_config> feeds;
+        std::map<exchange, raw_config> feeds;
 
         template <exchange Exchange> bool has_config() const noexcept
         {
             return feeds.contains(Exchange);
         }
 
-        template <exchange Exchange> const auto& get_config() const
+        template <exchange Exchange> const raw_config& get_config() const
         {
             return feeds.at(Exchange);
         }
@@ -79,7 +60,7 @@ export namespace nom
                 const auto exchange = to_exchange(name);
                 if (exchange == nom::exchange::invalid)
                     throw std::invalid_argument("Unknown feed exchange: " + name);
-                parsed.feeds.emplace(exchange, value.get<okx::feed_config>());
+                parsed.feeds.emplace(exchange, value.get<raw_config>());
             }
             config = std::move(parsed);
         }

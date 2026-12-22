@@ -5,7 +5,9 @@ export module nom.feed_handler:feed_handler_bridge;
 
 import std;
 import nom.core;
+import nom.market;
 import :order_book;
+import :raw_config;
 
 export namespace nom::detail
 {
@@ -17,8 +19,11 @@ export namespace nom::detail
         class context_mixin
         {
         public:
-            context_mixin(parent* owner, const feed_config& config) : parent_(owner), config_(config)
+            context_mixin(parent* owner, const raw_config& config) : parent_(owner), config_(parse_config(config))
             {
+                if (const auto result = config_.validate(); !result)
+                    throw std::invalid_argument(
+                        std::format("/feed_handler/{}{}", enum_to_string(ChildTraits::exchange), result.error()));
             }
 
             const feed_config& cfg() const noexcept
@@ -48,8 +53,26 @@ export namespace nom::detail
 
         private:
             friend feed_handler_bridge;
+
+            static feed_config parse_config(const raw_config& config)
+            {
+                try
+                {
+                    return config.get<feed_config>();
+                }
+                catch (const std::bad_alloc&)
+                {
+                    throw;
+                }
+                catch (const std::exception& error)
+                {
+                    throw std::invalid_argument(
+                        std::format("/feed_handler/{}: {}", enum_to_string(ChildTraits::exchange), error.what()));
+                }
+            }
+
             parent* parent_;
-            const feed_config& config_;
+            feed_config config_;
         };
 
         template <typename Event> void on_response(const Event& event)

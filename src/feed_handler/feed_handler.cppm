@@ -18,6 +18,7 @@ import nom.core;
 import nom.market;
 
 export import :traits;
+export import :raw_config;
 export import :feed_handler_config;
 export import :feed_handler_bridge;
 export import :feeds_holder;
@@ -31,6 +32,7 @@ export import :sim_ob_validator;
 export import :okx_feed_events;
 export import :okx_feed_parser;
 export import :okx_ob_builder;
+export import :okx_feed_config;
 export import :okx_feed_handler;
 
 export namespace nom

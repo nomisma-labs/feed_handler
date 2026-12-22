@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 #include <json_config/config.h>
 
 import std;
@@ -87,7 +88,7 @@ namespace
     template <typename ParentTraits, exchange Exchange>
     struct alignas(Exchange == exchange::okx_spot ? 64 : alignof(void*)) probe_feed
     {
-        probe_feed(feed_handler<ParentTraits>* parent, const okx::feed_config& config) : log(ctx(parent).cfg().log)
+        probe_feed(feed_handler<ParentTraits>* parent, const raw_config& config) : log(ctx(parent).cfg().log)
         {
             CHECK(&config == &ctx(parent).cfg().feed_handler.feeds.at(Exchange));
             if (log.fail_on == Exchange)
@@ -248,7 +249,9 @@ namespace
         CHECK_THROWS_AS(relay<spot_only>{config}, std::invalid_argument);
 
         config.instruments.push_back({{}, symbol{"binance_spot.BTC-USDT"}, {0.1}, {0.01}, {0.01}});
-        config.feed_handler.feeds[exchange::binance_spot] = {};
+        // A disabled feed's section is never mapped to OKX settings.
+        config.feed_handler.feeds[exchange::binance_spot].config = {{"channels", "custom"}};
+        config.feed_handler.feeds[exchange::okx_perp].config = {{"channels", {"duplicate", "duplicate"}}};
         config.feed_handler.feeds[exchange::okx_spot] = {};
         REQUIRE(config.validate());
         relay<spot_only> app(config);
@@ -261,38 +264,40 @@ namespace
         CHECK(app.ctx().stops == 1);
     }
 
-    TEST_CASE("Feed configuration uses exact exchange keys and round-trips the effective settings")
+    TEST_CASE("Feed configuration preserves each raw section and requires exact exchange keys")
     {
-        const auto document = nlohmann::json::parse(R"({"okx_spot":{},"okx_perp":{"channels":["books"]}})");
+        const auto document =
+            nlohmann::json::parse(R"({"okx_spot":{},"okx_perp":{"channels":["books"],"extra":{"value":42}}})");
         const auto config = document.get<feed_handler_config>();
         REQUIRE(config.validate(settings{}.instruments));
-        const nlohmann::json effective = config;
-        CHECK(effective.at("okx_spot").at("connection").at("heartbeat_sec") == 20);
-        CHECK(effective.at("okx_spot").at("channels") == nlohmann::json::array({"books", "tickers", "trades"}));
-        CHECK(effective.at("okx_perp").at("channels") == nlohmann::json::array({"books"}));
-        CHECK(nlohmann::json(effective.get<feed_handler_config>()) == effective);
+        CHECK(nlohmann::json(config) == document);
         CHECK_THROWS_AS(nlohmann::json::parse(R"({"OKX_SPOT":{}})").get<feed_handler_config>(), std::invalid_argument);
     }
 
-    TEST_CASE("OKX accepts custom channels and optional heartbeats")
+    TEST_CASE("The OKX bridge owns its typed defaults and overrides")
     {
-        settings config;
-        auto& spot = config.feed_handler.feeds[exchange::okx_spot];
-        *spot.channels = {"books5", "custom"};
-        *spot.connection->heartbeat_sec = {0};
-        CHECK(config.validate());
-        *spot.connection->heartbeat_sec = {29};
-        CHECK(config.validate());
+        using bridge = detail::feed_handler_bridge<spot_feed::assembly>::context_mixin;
+        raw_config raw;
+        const bridge defaults(nullptr, raw);
+        CHECK(*defaults.cfg().connection->heartbeat_sec == 20);
+        CHECK(*defaults.cfg().channels == std::vector<std::string>{"books", "tickers", "trades"});
+
+        raw.config = {{"channels", {"books5", "custom"}}, {"connection", {{"heartbeat_sec", 0}}}};
+        const bridge custom(nullptr, raw);
+        raw.config["connection"]["heartbeat_sec"] = 29;
+        CHECK(*custom.cfg().connection->heartbeat_sec == 0);
+        CHECK(*custom.cfg().channels == std::vector<std::string>{"books5", "custom"});
+        const bridge updated(nullptr, raw);
+        CHECK(*updated.cfg().connection->heartbeat_sec == 29);
     }
 
     TEST_CASE("The transport checks the endpoint during feed construction")
     {
         init_logger(main_logger);
         settings config;
-        auto& endpoint = *config.feed_handler.feeds[exchange::okx_spot].connection->endpoint;
         for (const auto* address : {"invalid", "ws://localhost/public", "https://localhost/public"})
         {
-            endpoint = address;
+            config.feed_handler.feeds[exchange::okx_spot].config = {{"connection", {{"endpoint", address}}}};
             REQUIRE(config.validate());
             CHECK_THROWS_AS(relay<spot_only>{config}, std::invalid_argument);
         }
@@ -306,27 +311,42 @@ namespace
         REQUIRE(config.validate());
     }
 
-    TEST_CASE("An invalid OKX feed fails validation before opening a socket")
+    TEST_CASE("A configured exchange requires matching instruments before the assembly is built")
     {
         settings config;
-        auto& spot = config.feed_handler.feeds[exchange::okx_spot];
+        config.feed_handler.feeds[exchange::okx_spot] = {};
+        config.instruments.pop_back();
+        REQUIRE_FALSE(config.validate());
+    }
 
-        SECTION("no matching instrument")
-        {
-            config.instruments.pop_back();
-        }
+    TEST_CASE("Only the selected feed maps and validates its own settings during construction")
+    {
+        init_logger(main_logger);
+        settings config;
+        auto& spot = config.feed_handler.feeds[exchange::okx_spot].config;
+        std::string expected;
+
         SECTION("duplicate channel")
         {
-            *spot.channels = {"custom", "books", "custom"};
+            spot = {{"channels", {"custom", "books", "custom"}}};
+            expected = "/channels: duplicate channel custom";
         }
         SECTION("empty subscription")
         {
-            spot.channels->clear();
+            spot = {{"channels", nlohmann::json::array()}};
+            expected = "/channels must be nonempty";
         }
         SECTION("late heartbeat")
         {
-            *spot.connection->heartbeat_sec = {30};
+            spot = {{"connection", {{"heartbeat_sec", 30}}}};
+            expected = "/connection/heartbeat_sec";
         }
-        REQUIRE_FALSE(config.validate());
+        SECTION("wrong field type")
+        {
+            spot = {{"channels", 42}};
+            expected = ": ";
+        }
+        REQUIRE(config.validate());
+        CHECK_THROWS_WITH(relay<spot_only>{config}, Catch::Matchers::StartsWith("/feed_handler/okx_spot" + expected));
     }
 } // namespace
