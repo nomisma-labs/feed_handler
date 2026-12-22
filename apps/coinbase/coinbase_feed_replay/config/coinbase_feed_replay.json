@@ -1,0 +1,41 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/coinbase_feed_replay.log"
+        }
+    },
+    "instruments": [
+        {
+            "symbol": "coinbase_spot.BTC-USD",
+            "tick_size": 0.01,
+            "lot_size": 0.00000001,
+            "min_ord_size": 0.00000001
+        },
+        {
+            "symbol": "coinbase_spot.ETH-USD",
+            "tick_size": 0.01,
+            "lot_size": 0.00000001,
+            "min_ord_size": 0.00000001
+        },
+        {
+            "symbol": "coinbase_perp.BTC_USDC-PERPETUAL",
+            "tick_size": 0.1,
+            "lot_size": 0.0001,
+            "min_ord_size": 0.0001
+        },
+        {
+            "symbol": "coinbase_perp.ETH_USDC-PERPETUAL",
+            "tick_size": 0.01,
+            "lot_size": 0.0001,
+            "min_ord_size": 0.0001
+        }
+    ],
+    "file_feeder": {
+        "max_events": 20,
+        "coinbase_spot.BTC-USD": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-spot-20261210-055336-903",
+        "coinbase_spot.ETH-USD": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-spot-20261210-055336-903",
+        "coinbase_perp.BTC_USDC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-perp-20261210-055336-903",
+        "coinbase_perp.ETH_USDC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-perp-20261210-055336-903"
+    }
+}

@@ -32,3 +32,14 @@ Perpetual book and trade quantities are both measured in contracts.
 Spot receives a full book followed by batches that can change both sides.
 Match messages report the maker side. Invert it for the platform trade event.
 The perpetual endpoint uses the Deribit protocol and separate instrument names.
+
+## Replay applications
+
+The new replay apps share configuration, raw printing and simulation context
+in the apps directory. Each main keeps the assembly and startup sequence visible.
+Each default config merges BTC and ETH spot and perpetual feeds from
+`NOM_MD_DATA_DIR` and limits output to 20 input records. Set
+`/file_feeder/max_events=null` for a full replay.
+
+- `coinbase_feed_replay` processed all 48,506 records. The four final best
+  bids and asks matched an independent reconstruction.
