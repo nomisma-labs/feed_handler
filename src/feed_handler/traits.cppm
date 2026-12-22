@@ -30,7 +30,9 @@ export namespace nom
                                                        exchange::coinbase_spot,
                                                        exchange::coinbase_perp,
                                                        exchange::crypto_com_spot,
-                                                       exchange::crypto_com_perp>;
+                                                       exchange::crypto_com_perp,
+                                                       exchange::htx_spot,
+                                                       exchange::htx_perp>;
     };
 
     // Marks the first notification of a logical feed event.

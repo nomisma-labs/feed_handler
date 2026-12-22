@@ -62,6 +62,7 @@ namespace
     static_assert(default_feeds::contains(exchange::coinbase_spot) && default_feeds::contains(exchange::coinbase_perp));
     static_assert(default_feeds::contains(exchange::crypto_com_spot) &&
                   default_feeds::contains(exchange::crypto_com_perp));
+    static_assert(default_feeds::contains(exchange::htx_spot) && default_feeds::contains(exchange::htx_perp));
     static_assert(!std::same_as<spot_feed, perp_feed>);
     static_assert(spot_feed::assembly::exchange == exchange::okx_spot);
     static_assert(perp_feed::assembly::exchange == exchange::okx_perp);

@@ -56,3 +56,4 @@ markets for BTC and ETH.
 - `coinbase` connects to Coinbase Exchange for spot and uses the separate
   perpetual endpoint for JSON-RPC subscriptions.
 - `crypto_com` opens separate spot and perpetual subscriptions at the same endpoint.
+- `htx` uses lowercase spot names and uppercase linear swap names on distinct endpoints.

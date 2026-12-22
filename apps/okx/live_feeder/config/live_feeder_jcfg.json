@@ -143,5 +143,49 @@
                 }
             }
         }
+    },
+    {
+        "jcfg": {
+            "name": "htx",
+            "extend": "dev"
+        },
+        "instruments": [
+            {
+                "symbol": "htx_spot.btcusdt",
+                "tick_size": 0.01,
+                "lot_size": 0.000001,
+                "min_ord_size": 0.00001
+            },
+            {
+                "symbol": "htx_spot.ethusdt",
+                "tick_size": 0.01,
+                "lot_size": 0.0001,
+                "min_ord_size": 0.0001
+            },
+            {
+                "symbol": "htx_perp.BTC-USDT",
+                "tick_size": 0.1,
+                "lot_size": 1,
+                "min_ord_size": 1
+            },
+            {
+                "symbol": "htx_perp.ETH-USDT",
+                "tick_size": 0.01,
+                "lot_size": 1,
+                "min_ord_size": 1
+            }
+        ],
+        "feed_handler": {
+            "jcfg:override": {
+                "htx_spot": {
+                    "connection": { "endpoint": "wss://api.huobi.pro/ws" },
+                    "channels": ["bbo", "trade.detail", "depth.step0"]
+                },
+                "htx_perp": {
+                    "connection": { "endpoint": "wss://api.hbdm.com/linear-swap-ws" },
+                    "channels": ["bbo", "trade.detail", "depth.step0"]
+                }
+            }
+        }
     }
 ]
