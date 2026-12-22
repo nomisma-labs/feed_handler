@@ -26,3 +26,9 @@ The live subscriber decompresses gzip messages with zlib, answers pings and
 paces topic subscriptions. The parser receives the same JSON in replay and
 live mode. Spot trades use `tradeId` because the composite ID can exceed 64 bits.
 Perpetual book and trade quantities are both measured in contracts.
+
+## Coinbase
+
+Spot receives a full book followed by batches that can change both sides.
+Match messages report the maker side. Invert it for the platform trade event.
+The perpetual endpoint uses the Deribit protocol and separate instrument names.

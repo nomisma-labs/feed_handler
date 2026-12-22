@@ -10,6 +10,7 @@ nom_lib(feed_handler IMPORT_STD
         detail/native_feed.cppm detail/subscription.cppm
         crypto_com/crypto_com_feed_parser.cppm crypto_com/crypto_com_feed_config.cppm crypto_com/crypto_com_feed_handler.cppm
         htx/htx_feed_parser.cppm htx/htx_feed_config.cppm htx/htx_feed_handler.cppm
+        coinbase/coinbase_feed_parser.cppm coinbase/coinbase_feed_config.cppm coinbase/coinbase_feed_handler.cppm
         deribit/deribit_feed_events.cppm deribit/deribit_feed_parser.cppm
         deribit/deribit_feed_config.cppm deribit/deribit_feed_handler.cppm
         okx/okx_feed_events.cppm okx/okx_feed_parser.cppm okx/okx_ob_builder.cppm
