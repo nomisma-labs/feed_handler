@@ -74,6 +74,15 @@ namespace consumer
         };
     };
 
+    template <template <typename> class Builder, typename Event>
+    concept accepts = requires(Builder<store_assembly>& builder, const Event& event) { builder.on_response(event); };
+
+    // Sharing a wire protocol or a snapshot format must not make native events interchangeable.
+    static_assert(!accepts<nom::coinbase::ob_builder, nom::deribit::event::start_depth_update>);
+    static_assert(!accepts<nom::deribit::ob_builder, nom::coinbase::event::level<nom::side::buy>>);
+    static_assert(!accepts<nom::htx::ob_builder, nom::crypto_com::event::start_snapshot>);
+    static_assert(!accepts<nom::crypto_com::ob_builder, nom::htx::event::level<nom::side::sell>>);
+
     template <typename Traits> struct sim_observer
     {
         struct context_mixin

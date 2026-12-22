@@ -58,8 +58,11 @@ def crypto_com():
     return {
         f"crypto_com_spot.{spot}": [
             (10000, json.dumps({"id": 1, "method": "subscribe", "code": 0, "channel": f"book.{spot}.10"})),
-            (11000, result(spot, "book", {"t": 10, "bids": [["100.5", "2", "1"], ["99", "1", "1"]],
-                                          "asks": [["101.5", "3", "1"]]})),
+            # Exercise insertions before the last level and replacement of a repeated price.
+            (11000, result(spot, "book", {
+                "t": 10, "bids": [["99", "1", "1"], ["100.5", "4", "1"], ["100.5", "2", "1"]],
+                "asks": [["101.5", "3", "1"]],
+            })),
             (13000, result(spot, "ticker", {"t": 12, "b": "100.5", "bs": "2", "k": "101.5", "ks": "3"})),
             (15000, result(spot, "trade", {"t": 13, "d": "41", "s": "BUY", "p": "101.5", "q": "0.125"},
                            {"t": 14, "d": "42", "s": "SELL", "p": "100.5", "q": "0.25"})),
@@ -83,7 +86,8 @@ def htx():
     return {
         f"htx_spot.{spot}": [
             (10000, json.dumps({"ping": 9})),
-            (11000, message(spot, "depth.step0", ts=10, bids=[[100.5, 2], [99, 1]], asks=[[101.5, 3]])),
+            (11000, message(spot, "depth.step0", ts=10, bids=[[99, 1], [100.5, 4], [100.5, 2]],
+                            asks=[[102, 1], [101.5, 3], [102, 0]])),
             (13000, message(spot, "bbo", quoteTime=12, bid=100.5, bidSize=2, ask=101.5, askSize=3)),
             (15000, message(spot, "trade.detail", data=[
                 {"id": 1964210697411742140263007387, "tradeId": 41, "ts": 13,
@@ -146,6 +150,14 @@ def check_replay(binary, session):
         *expected_book(18000, perp, 2, asks=[(201, 12)], bids=[(199, 5)]),
         expected_finish(18000),
     ], result.stdout
+
+    if exchange == "coinbase":
+        gap = book(perp.split(".", 1)[1], 18, 104, [], [], previous=103)
+        with (session / f"{perp}.dat").open("a") as file:
+            file.write(f"19000 {gap}\n")
+        result = subprocess.run([binary, "--config", config_file], capture_output=True, text=True)
+        assert result.returncode != 0 and "book gap before change 104" in result.stderr, result.stderr
+        assert "finish_ob_update 19000" not in result.stdout
 
 
 if __name__ == "__main__":

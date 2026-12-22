@@ -24,7 +24,7 @@ import nom.md;
 import :feed_handler_bridge;
 import :htx_feed_config;
 import :htx_feed_parser;
-import :native_feed;
+import :htx_ob_builder;
 import :subscription;
 import :traits;
 

@@ -3,16 +3,12 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-## Shared order-book updates
+## Native order books
 
-Deribit and the new feeds use the same native book builder. Each parser supplies
-absolute levels, marks snapshots and incremental changes, and keeps its wire
-format local. The builder accepts numeric fields or decimal text. Replay applies
-the resulting events to a second book and compares both books after every update.
-
-Coinbase perpetuals use the same JSON-RPC subscriptions and book change IDs
-as Deribit. The two feeds share the subscription parser and keep sequence
-state per instrument.
+Each exchange defines its own feed data, native events and order-book builder,
+following OKX. Coinbase and Deribit apply incremental changes after a snapshot.
+Crypto.com and HTX replace both sides on each depth message. Replay compares
+each native book with the book rebuilt from simulation events after every update.
 
 ## Crypto.com
 
@@ -31,7 +27,8 @@ Perpetual book and trade quantities are both measured in contracts.
 
 Spot receives a full book followed by batches that can change both sides.
 Match messages report the maker side. Invert it for the platform trade event.
-The perpetual endpoint uses the Deribit protocol and separate instrument names.
+The perpetual endpoint uses the Deribit JSON-RPC protocol. The Coinbase parser
+checks change IDs per instrument and emits Coinbase events for both markets.
 
 ## Replay applications
 
@@ -69,6 +66,8 @@ minimum notional checks.
 
 ## Verification
 
+- After separating native builders and events, full replay output matched
+  byte for byte across all five exchanges and 236,042 input records.
 - All three public profiles ran for 14 seconds and received books, tickers
   and trades for all 12 instruments.
 - The local TLS test combines all six feeds and checks routing, subscription

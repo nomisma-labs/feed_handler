@@ -22,6 +22,7 @@ import nom.market;
 import nom.md;
 import :coinbase_feed_config;
 import :coinbase_feed_parser;
+import :coinbase_ob_builder;
 import :deribit_feed_handler;
 import :feed_handler_bridge;
 import :subscription;

@@ -22,7 +22,7 @@ import nom.market;
 import nom.md;
 import :deribit_feed_config;
 import :deribit_feed_parser;
-import :deribit_feed_events;
+import :deribit_ob_builder;
 import :feed_handler_bridge;
 import :traits;
 

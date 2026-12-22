@@ -22,8 +22,8 @@ import nom.market;
 import nom.md;
 import :crypto_com_feed_config;
 import :crypto_com_feed_parser;
+import :crypto_com_ob_builder;
 import :feed_handler_bridge;
-import :native_feed;
 import :subscription;
 import :traits;
 

@@ -13,14 +13,10 @@ import std;
 import nom.core;
 import nom.market;
 import nom.md;
-import :native_feed;
+import :htx_feed_events;
 
 export namespace nom::htx
 {
-    using feed_data = nom::detail::native_feed_data<double>;
-    namespace event = nom::detail::native_event;
-    template <typename Traits> using ob_builder = nom::detail::native_ob_builder<Traits>;
-
     template <typename Traits> class feed_parser
     {
         using relay = nom::relay<Traits>;
