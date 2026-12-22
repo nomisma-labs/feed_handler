@@ -1,0 +1,45 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/deribit_feed_replay.log"
+        }
+    },
+    "instruments": [
+        {
+            "symbol": "deribit_spot.BTC_USDT",
+            "tick_size": 1,
+            "lot_size": 0.0001,
+            "min_ord_size": 0.0001
+        },
+        {
+            "symbol": "deribit_spot.ETH_USDT",
+            "tick_size": 0.1,
+            "lot_size": 0.0001,
+            "min_ord_size": 0.0001
+        },
+        {
+            "symbol": "deribit_perp.BTC-PERPETUAL",
+            "tick_size": 0.5,
+            "lot_size": 10,
+            "min_ord_size": 10
+        },
+        {
+            "symbol": "deribit_perp.ETH-PERPETUAL",
+            "tick_size": 0.05,
+            "lot_size": 1,
+            "min_ord_size": 1
+        }
+    ],
+    "file_feeder": {
+        "max_events": 20,
+        "deribit_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261210-055336-903"
+    },
+    "file_feeder_example": {
+        "max_events": null,
+        "deribit_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261210-055336-903",
+        "deribit_spot.ETH_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261210-055336-903",
+        "deribit_perp.BTC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-perp-20261210-055336-903",
+        "deribit_perp.ETH-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-perp-20261210-055336-903"
+    }
+}

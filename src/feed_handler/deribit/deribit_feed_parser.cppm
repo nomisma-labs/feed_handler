@@ -1,0 +1,156 @@
+// SPDX-FileCopyrightText: 2026 Alexey Tkachenko
+// SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
+
+module;
+
+#include <simdjson/implementation.h>
+
+#include <simdjson/dom.h>
+
+export module nom.feed_handler.deribit:feed_parser;
+
+import std;
+import nom.core;
+import nom.feed_handler;
+import nom.market;
+import nom.md;
+import :feed_events;
+
+export namespace nom::deribit
+{
+    template <typename Traits> class feed_parser
+    {
+        using relay = nom::relay<Traits>;
+        using object = simdjson::dom::object;
+        using array = simdjson::dom::array;
+
+    public:
+        class context_mixin
+        {
+        public:
+            const deribit::feed_data& feed_data() const noexcept
+            {
+                return feed_data_;
+            }
+
+        private:
+            friend feed_parser;
+            deribit::feed_data feed_data_{};
+        };
+
+        feed_parser() : last_change_(nom::ctx(this).instruments().size())
+        {
+        }
+
+        // The source selects the instrument. Subscription replies have no market data.
+        void on_response(const nom::event::market_data& record)
+        {
+            const auto message = parser_.parse_unpadded(record.payload).value();
+            auto method = message["method"].get_string();
+            if (method.error() == simdjson::NO_SUCH_FIELD || method.value() != "subscription")
+                return;
+
+            const auto params = message["params"].get_object().value();
+            const auto channel = params["channel"].get_string().value();
+            auto& data = nom::ctx(this).feed_data_;
+            data.recv_ts = record.recv_ts;
+            if (channel.starts_with("book."))
+                parse_book(params["data"].get_object().value(), data);
+            else if (channel.starts_with("ticker."))
+                parse_ticker(params["data"].get_object().value(), data);
+            else if (channel.starts_with("trades."))
+            {
+                const auto trades = params["data"].get_array().value();
+                for (const auto row : trades)
+                    parse_trade(row.get_object().value(), data);
+            }
+        }
+
+    private:
+        static clock::time_point timestamp(const object& row)
+        {
+            const auto ms = row["timestamp"].get_int64().value();
+            if (ms < 0 || ms > clock::unix_milliseconds(clock::time_point::max()))
+                throw std::invalid_argument("Invalid Deribit timestamp");
+            return clock::time_point{std::chrono::milliseconds{ms}};
+        }
+
+        void parse_book(object row, feed_data& data)
+        {
+            data.orig_ts = timestamp(row);
+            const auto type = row["type"].get_string().value();
+            const auto change_id = row["change_id"].get_uint64().value();
+            auto& previous = last_change_[nom::ctx(this).feed_instrument()->id.id];
+            if (type == "snapshot")
+                relay::pass_response(this, event::start_snapshot{});
+            else if (type == "change")
+            {
+                const auto expected = row["prev_change_id"].get_uint64().value();
+                if (previous != expected)
+                    throw std::runtime_error(
+                        std::format("Deribit {} book gap before change {}, expected predecessor {}",
+                                    nom::ctx(this).feed_instrument()->symbol.name,
+                                    change_id,
+                                    expected));
+                relay::pass_response(this, event::start_depth_update{});
+            }
+            else
+                throw std::invalid_argument("Unknown Deribit book update type");
+
+            auto& level = *std::construct_at(&data.level);
+            parse_levels<side::buy>(row["bids"].get_array().value(), level);
+            parse_levels<side::sell>(row["asks"].get_array().value(), level);
+            previous = change_id;
+            relay::pass_response(this, event::finish_depth_update{});
+        }
+
+        template <side Side> void parse_levels(array levels, feed_data::quote& level)
+        {
+            // Each row is [action, price, amount]. New and change both carry absolute amounts.
+            for (const auto entry : levels)
+            {
+                const auto fields = entry.get_array().value();
+                if (fields.size() != 3)
+                    throw std::invalid_argument("Expected Deribit [action, price, amount]");
+                auto field = fields.begin();
+                const auto action = (*field).get_string().value();
+                if (action != "new" && action != "change" && action != "delete")
+                    throw std::invalid_argument("Unknown Deribit book action");
+                level.price = (*++field).get_double().value();
+                level.qty = action == "delete" ? 0 : (*++field).get_double().value();
+                relay::pass_response(this, event::level<Side>{});
+            }
+        }
+
+        void parse_ticker(object row, feed_data& data)
+        {
+            data.orig_ts = timestamp(row);
+            auto& ticker = *std::construct_at(&data.ticker);
+            ticker.ask.price = row["best_ask_price"].get_double().value();
+            ticker.bid.price = row["best_bid_price"].get_double().value();
+            ticker.ask.qty = row["best_ask_amount"].get_double().value();
+            ticker.bid.qty = row["best_bid_amount"].get_double().value();
+            relay::pass_response(this, event::ticker{});
+        }
+
+        void parse_trade(object row, feed_data& data)
+        {
+            data.orig_ts = timestamp(row);
+            auto& trade = *std::construct_at(&data.trade);
+            trade.price = row["price"].get_double().value();
+            const auto direction = row["direction"].get_string().value();
+            if (direction == "buy")
+                trade.side = side::buy;
+            else if (direction == "sell")
+                trade.side = side::sell;
+            else
+                throw std::invalid_argument("Unknown Deribit trade direction");
+            trade.qty = row["amount"].get_double().value();
+            trade.trade_id = row["trade_id"].get_string().value();
+            relay::pass_response(this, event::trade{});
+        }
+
+        simdjson::dom::parser parser_;
+        std::vector<std::optional<std::uint64_t>> last_change_;
+    };
+} // namespace nom::deribit

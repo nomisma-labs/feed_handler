@@ -5,4 +5,5 @@
 
 add_subdirectory(market)
 add_subdirectory(file_feeder)
+add_subdirectory(deribit_feed)
 add_subdirectory(okx_feed)
