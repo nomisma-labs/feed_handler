@@ -28,7 +28,9 @@ export namespace nom
                                                        exchange::deribit_spot,
                                                        exchange::deribit_perp,
                                                        exchange::coinbase_spot,
-                                                       exchange::coinbase_perp>;
+                                                       exchange::coinbase_perp,
+                                                       exchange::crypto_com_spot,
+                                                       exchange::crypto_com_perp>;
     };
 
     // Marks the first notification of a logical feed event.
