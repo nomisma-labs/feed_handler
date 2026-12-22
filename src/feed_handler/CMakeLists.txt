@@ -5,7 +5,8 @@ nom_lib(feed_handler IMPORT_STD
     MODULES feed_handler.cppm traits.cppm events.cppm sim/file_feeder.cppm instrument_store.cppm
         feed_handler_config.cppm detail/feed_handler_bridge.cppm detail/feeds_holder.cppm
         ob/types.cppm ob/order_book.cppm ob/sim/sim_ob_builder.cppm ob/sim/sim_ob_validator.cppm
-        detail/native_feed.cppm
+        detail/native_feed.cppm detail/subscription.cppm
+        crypto_com/crypto_com_feed_parser.cppm crypto_com/crypto_com_feed_config.cppm crypto_com/crypto_com_feed_handler.cppm
         deribit/deribit_feed_events.cppm deribit/deribit_feed_parser.cppm
         deribit/deribit_feed_config.cppm deribit/deribit_feed_handler.cppm
         okx/okx_feed_events.cppm okx/okx_feed_parser.cppm okx/okx_ob_builder.cppm

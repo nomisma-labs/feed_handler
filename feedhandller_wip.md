@@ -13,3 +13,9 @@ the resulting events to a second book and compares both books after every update
 Coinbase perpetuals use the same JSON-RPC subscriptions and book change IDs
 as Deribit. The two feeds share the subscription parser and keep sequence
 state per instrument.
+
+## Crypto.com
+
+The first subscription reply can contain market data. Process its rows just
+like subsequent updates. The depth channel delivers complete snapshots.
+The subscriber delays the initial request and echoes heartbeat IDs.
