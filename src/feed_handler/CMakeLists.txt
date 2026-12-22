@@ -1,18 +1,21 @@
 # SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 # SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
+find_package(ZLIB REQUIRED)
+
 nom_lib(feed_handler IMPORT_STD
     MODULES feed_handler.cppm traits.cppm events.cppm sim/file_feeder.cppm instrument_store.cppm
         feed_handler_config.cppm detail/feed_handler_bridge.cppm detail/feeds_holder.cppm
         ob/types.cppm ob/order_book.cppm ob/sim/sim_ob_builder.cppm ob/sim/sim_ob_validator.cppm
         detail/native_feed.cppm detail/subscription.cppm
         crypto_com/crypto_com_feed_parser.cppm crypto_com/crypto_com_feed_config.cppm crypto_com/crypto_com_feed_handler.cppm
+        htx/htx_feed_parser.cppm htx/htx_feed_config.cppm htx/htx_feed_handler.cppm
         deribit/deribit_feed_events.cppm deribit/deribit_feed_parser.cppm
         deribit/deribit_feed_config.cppm deribit/deribit_feed_handler.cppm
         okx/okx_feed_events.cppm okx/okx_feed_parser.cppm okx/okx_ob_builder.cppm
         okx/okx_feed_config.cppm okx/okx_feed_handler.cppm
     SOURCES feed_handler_config.cpp sim/file_feeder.cpp ob/types.cpp ob/order_book.cpp
-    PUBLIC_DEPS nom::base_headers nom::market nom::md Boost::headers simdjson::simdjson)
+    PUBLIC_DEPS nom::base_headers nom::market nom::md Boost::headers simdjson::simdjson ZLIB::ZLIB)
 
 # The installed module interfaces also use the bundled Boost.Decimal headers.
 target_include_directories(feed_handler SYSTEM PUBLIC

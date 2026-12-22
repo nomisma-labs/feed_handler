@@ -19,3 +19,10 @@ state per instrument.
 The first subscription reply can contain market data. Process its rows just
 like subsequent updates. The depth channel delivers complete snapshots.
 The subscriber delays the initial request and echoes heartbeat IDs.
+
+## HTX
+
+The live subscriber decompresses gzip messages with zlib, answers pings and
+paces topic subscriptions. The parser receives the same JSON in replay and
+live mode. Spot trades use `tradeId` because the composite ID can exceed 64 bits.
+Perpetual book and trade quantities are both measured in contracts.
