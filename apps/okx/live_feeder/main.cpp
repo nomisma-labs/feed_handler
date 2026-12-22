@@ -58,9 +58,8 @@ int main(int argc, char** argv)
         const auto arguments = nom::jcfg::parse_config_arguments(argc, argv, NOM_CONFIG_KEY_VALUE);
         if (arguments.help)
         {
-            std::cout
-                << "Usage: live_feeder [options]\n"
-                   "Print the ten best levels per side, tickers and trades for live OKX and Deribit instruments.\n";
+            std::cout << "Usage: live_feeder [options]\n"
+                         "Print order books, tickers and trades for the configured instruments.\n";
             nom::jcfg::print_config_help(std::cout);
             return 0;
         }

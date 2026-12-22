@@ -55,5 +55,49 @@
                 }
             }
         }
+    },
+    {
+        "jcfg": {
+            "name": "coinbase",
+            "extend": "dev"
+        },
+        "instruments": [
+            {
+                "symbol": "coinbase_spot.BTC-USD",
+                "tick_size": 0.01,
+                "lot_size": 0.00000001,
+                "min_ord_size": 0.00000001
+            },
+            {
+                "symbol": "coinbase_spot.ETH-USD",
+                "tick_size": 0.01,
+                "lot_size": 0.00000001,
+                "min_ord_size": 0.00000001
+            },
+            {
+                "symbol": "coinbase_perp.BTC_USDC-PERPETUAL",
+                "tick_size": 0.1,
+                "lot_size": 0.0001,
+                "min_ord_size": 0.0001
+            },
+            {
+                "symbol": "coinbase_perp.ETH_USDC-PERPETUAL",
+                "tick_size": 0.01,
+                "lot_size": 0.0001,
+                "min_ord_size": 0.0001
+            }
+        ],
+        "feed_handler": {
+            "jcfg:override": {
+                "coinbase_spot": {
+                    "connection": { "endpoint": "wss://ws-feed.exchange.coinbase.com" },
+                    "channels": ["heartbeat", "ticker", "matches", "level2_batch"]
+                },
+                "coinbase_perp": {
+                    "connection": { "endpoint": "wss://streams.drb.coinbase.com/ws/api/v2" },
+                    "channels": ["book", "ticker", "trades"]
+                }
+            }
+        }
     }
 ]

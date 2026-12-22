@@ -47,3 +47,11 @@ Each default config merges BTC and ETH spot and perpetual feeds from
   in initial replies and multiple trades in a single message.
 - `htx_feed_replay` processed all 80,883 records. Subscription replies and
   pings produced no book, ticker or trade events.
+
+## Live profiles
+
+The standalone dev config is unchanged. The generated profiles include both
+markets for BTC and ETH.
+
+- `coinbase` connects to Coinbase Exchange for spot and uses the separate
+  perpetual endpoint for JSON-RPC subscriptions.
