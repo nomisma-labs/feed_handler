@@ -22,7 +22,7 @@ import nom.market;
 import nom.md;
 import :deribit_feed_config;
 import :deribit_feed_parser;
-import :deribit_ob_builder;
+import :deribit_feed_events;
 import :feed_handler_bridge;
 import :traits;
 
@@ -110,7 +110,8 @@ namespace nom::deribit::detail
                 const auto found = instruments_by_topic_.find(topic);
                 if (found == instruments_by_topic_.end())
                 {
-                    LERROR("Deribit received data for an unsubscribed channel '{}'", topic);
+                    LERROR(
+                        "{} received data for an unsubscribed channel '{}'", enum_to_string(Traits::exchange), topic);
                     return;
                 }
                 nom::ctx(this).source_ = found->second;
@@ -130,7 +131,7 @@ namespace nom::deribit::detail
 
     private:
         // GCC 16 loses the bridge's initialization order when it inlines this lookup into the constructor.
-        NOM_GCC16_NOINLINE const feed_config& cfg() noexcept
+        NOM_GCC16_NOINLINE const typename Traits::feed_config& cfg() noexcept
         {
             return nom::ctx(this).cfg();
         }

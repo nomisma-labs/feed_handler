@@ -1,0 +1,15 @@
+# Feed handler journal
+
+<!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
+<!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
+
+## Shared order-book updates
+
+Deribit and the new feeds use the same native book builder. Each parser supplies
+absolute levels, marks snapshots and incremental changes, and keeps its wire
+format local. The builder accepts numeric fields or decimal text. Replay applies
+the resulting events to a second book and compares both books after every update.
+
+Coinbase perpetuals use the same JSON-RPC subscriptions and book change IDs
+as Deribit. The two feeds share the subscription parser and keep sequence
+state per instrument.

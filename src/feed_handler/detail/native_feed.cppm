@@ -8,20 +8,76 @@ module;
 #include <cstdio>
 #endif
 
-export module nom.feed_handler:deribit_ob_builder;
+#include <boost/decimal/charconv.hpp>
+
+export module nom.feed_handler:native_feed;
 
 import std;
 import nom.core;
 import nom.market;
-import :deribit_feed_events;
 import :events;
 import :ob_types;
 import :order_book;
 import :traits;
 
-export namespace nom::deribit
+export namespace nom::detail
 {
-    template <typename Traits> struct ob_builder
+    template <typename Number> struct native_feed_data
+    {
+        clock::time_point recv_ts, orig_ts;
+
+        struct quote
+        {
+            Number price, qty;
+        };
+        struct ticker_quotes
+        {
+            quote bid, ask;
+        };
+        struct trade_fields
+        {
+            Number price, qty;
+            std::string_view trade_id;
+            nom::side side;
+        };
+
+        // Text fields borrow parser storage for the duration of the callback.
+        union
+        {
+            quote level{};
+            ticker_quotes ticker;
+            trade_fields trade;
+        };
+    };
+
+    namespace native_event
+    {
+        struct start_snapshot : distinct_event_tag
+        {
+        };
+
+        struct start_depth_update : distinct_event_tag
+        {
+        };
+
+        struct finish_depth_update
+        {
+        };
+
+        template <nom::side Side> struct level
+        {
+        };
+
+        struct ticker : distinct_event_tag
+        {
+        };
+
+        struct trade : distinct_event_tag
+        {
+        };
+    } // namespace native_event
+
+    template <typename Traits> struct native_ob_builder
     {
         using relay = ::nom::relay<Traits>;
         using options = nom::apply_custom_traits_t<Traits, ob::builder_traits>;
@@ -40,7 +96,7 @@ export namespace nom::deribit
             }
 
         private:
-            friend ob_builder;
+            friend native_ob_builder;
 
             // A nested feed writes directly to the parent assembly's books, indexed by the same instrument IDs.
             using storage = std::
@@ -55,7 +111,7 @@ export namespace nom::deribit
             }();
         };
 
-        void on_response(const event::start_snapshot&)
+        void on_response(const native_event::start_snapshot&)
         {
             auto& book = current_book();
             book.clear();
@@ -64,14 +120,14 @@ export namespace nom::deribit
                 relay::pass_response(this, nom::event::sim::start_ob_snapshot{});
         }
 
-        void on_response(const event::start_depth_update&)
+        void on_response(const native_event::start_depth_update&)
         {
             start_book_update(current_book());
             if constexpr (options::emit_sim_ob_update_events)
                 relay::pass_response(this, nom::event::sim::start_ob_update{});
         }
 
-        template <nom::side Side> void on_response(const event::level<Side>&)
+        template <nom::side Side> void on_response(const native_event::level<Side>&)
         {
             const auto& level = nom::ctx(this).feed_data().level;
             const auto update = parse_level(level.price, level.qty);
@@ -105,12 +161,12 @@ export namespace nom::deribit
                 relay::pass_response(this, nom::event::sim::ob_level_update<Side>{update});
         }
 
-        void on_response(const event::finish_depth_update&)
+        void on_response(const native_event::finish_depth_update&)
         {
             relay::pass_response(this, nom::event::finish_ob_update{});
         }
 
-        void on_response(const event::ticker&)
+        void on_response(const native_event::ticker&)
         {
             const auto& raw = nom::ctx(this).feed_data().ticker;
             ticker_.bid = parse_level(raw.bid.price, raw.bid.qty);
@@ -118,7 +174,7 @@ export namespace nom::deribit
             relay::pass_response(this, std::as_const(ticker_));
         }
 
-        void on_response(const event::trade&)
+        void on_response(const native_event::trade&)
         {
             const auto& raw = nom::ctx(this).feed_data().trade;
             const auto level = parse_level(raw.price, raw.qty);
@@ -146,8 +202,22 @@ export namespace nom::deribit
         static ob::level parse_level(double price, double amount)
         {
             if (amount < 0)
-                throw std::invalid_argument("Negative Deribit amount");
+                throw std::invalid_argument("Negative feed quantity");
             return {ob::price{price}, ob::qty{amount}};
+        }
+
+        static ob::level parse_level(std::string_view price, std::string_view qty)
+        {
+            const auto parse = [](std::string_view text, auto& value)
+            {
+                const auto end = text.data() + text.size();
+                const auto [ptr, ec] = boost::decimal::from_chars(text.data(), end, value);
+                return ec == std::errc{} && ptr == end && isfinite(value);
+            };
+            ob::level level;
+            if (!parse(price, level.price) || !parse(qty, level.qty) || level.qty < 0)
+                throw std::invalid_argument(std::format("Invalid price or quantity '{}' x '{}'", price, qty));
+            return level;
         }
 
         ob::order_book* book_{};
@@ -155,4 +225,4 @@ export namespace nom::deribit
         nom::event::ticker ticker_;
         nom::event::trade trade_;
     };
-} // namespace nom::deribit
+} // namespace nom::detail
