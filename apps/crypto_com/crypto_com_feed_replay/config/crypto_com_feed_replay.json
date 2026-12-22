@@ -1,0 +1,41 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/crypto_com_feed_replay.log"
+        }
+    },
+    "instruments": [
+        {
+            "symbol": "crypto_com_spot.BTC_USDT",
+            "tick_size": 0.01,
+            "lot_size": 0.00001,
+            "min_ord_size": 0.00001
+        },
+        {
+            "symbol": "crypto_com_spot.ETH_USDT",
+            "tick_size": 0.01,
+            "lot_size": 0.0001,
+            "min_ord_size": 0.0001
+        },
+        {
+            "symbol": "crypto_com_perp.BTCUSD-PERP",
+            "tick_size": 0.1,
+            "lot_size": 0.0001,
+            "min_ord_size": 0.0001
+        },
+        {
+            "symbol": "crypto_com_perp.ETHUSD-PERP",
+            "tick_size": 0.01,
+            "lot_size": 0.0001,
+            "min_ord_size": 0.0001
+        }
+    ],
+    "file_feeder": {
+        "max_events": 20,
+        "crypto_com_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-spot-20261210-055336-903",
+        "crypto_com_spot.ETH_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-spot-20261210-055336-903",
+        "crypto_com_perp.BTCUSD-PERP": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-perp-20261210-055336-903",
+        "crypto_com_perp.ETHUSD-PERP": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-perp-20261210-055336-903"
+    }
+}

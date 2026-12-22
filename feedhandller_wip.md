@@ -43,3 +43,5 @@ Each default config merges BTC and ETH spot and perpetual feeds from
 
 - `coinbase_feed_replay` processed all 48,506 records. The four final best
   bids and asks matched an independent reconstruction.
+- `crypto_com_feed_replay` processed all 13,207 records, including the data
+  in initial replies and multiple trades in a single message.
