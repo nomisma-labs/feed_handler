@@ -49,7 +49,7 @@ def check_replay(binary, session):
         ],
         "file_feeder": {symbol: str(session) for symbol in (btc, eth)},
     }
-    config_file = session / "feeder.json"
+    config_file = session / "okx_feed_replay.json"
     command = [binary, "--config", str(config_file)]
 
     # A zero limit finishes before the feeder opens any capture index.
@@ -196,7 +196,7 @@ def check_replay(binary, session):
 
     # The assembly selects the parser independently of the configured exchange.
     symbol = "coinbase_spot.BTC-USDT"
-    log_file = session / "okx_feeder.log"
+    log_file = session / "okx_feed_replay.log"
     routed_config = {
         "log": {"level": "error", "file": {"path": str(log_file)}},
         "instruments": [{"symbol": symbol, "tick_size": 0.1, "lot_size": 1, "min_ord_size": 1}],

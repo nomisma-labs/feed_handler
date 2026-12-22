@@ -6,34 +6,22 @@
 The feed handler turns raw market data into order books, tickers and trades
 that strategies can consume through a common interface. The key design
 decision is where to introduce that interface. The feed parser sends
-venue-specific notifications to the native order book builder. The builder
+exchange-specific notifications to the native order book builder. The builder
 applies each update and publishes the results as platform events.
+The [OKX workflow][workflow] shows where live data and replay enter this path.
 
-```mermaid
-flowchart LR
-    accTitle: OKX feed handler
-    accDescr: The instrument store connects to the OKX feed processing group. Inside the group, the feeder sends records to the parser, the parser notifies the native book builder, and a dashed branch carries optional updates to the simulation book builder.
-    store["instrument_store"]
+## Feed Selection
 
-    subgraph processing["OKX feed processing"]
-        direction TB
-        feeder["MD feeder"]
-        parser["okx::feed_parser"]
-        native["okx::ob_builder (native OB)"]
-        sim["ob::sim_ob_builder (sim OB)"]
+The assembly chooses which feeds it can run. Its `supported_feeds` trait maps
+each supported exchange to a feed type at compile time. The default family
+supports OKX spot and perpetuals. An application can change the set of exchanges
+or supply a different feed family while keeping the same consumer interface.
 
-        feeder -->|market_data| parser
-        parser -->|OKX feed notifications| native
-        native -.->|"snapshot or update header, then levels"| sim
-    end
-
-    store ---|"configured instruments"| processing
-    style sim stroke-width:2px,stroke-dasharray:6 4
-```
-
-In the [OKX example][example], the link to `instrument_store` represents
-shared access through the assembly context. Arrows show event delivery.
-The dashed arrow carries optional updates to the simulation order book.
+Configuration selects which of those feeds run. `nom::feed_handler` creates
+one feed per configured, supported exchange and requires at least one active
+feed. Each feed has its own connection and processing state. All feeds share
+the parent's instrument IDs and native books, so consumers can look up a book
+by ID regardless of which feed updated it.
 
 ## Instrument Store
 
@@ -43,13 +31,14 @@ instruments the application works with. At startup, it reads the configured
 `instruments` list and assigns each entry its zero-based position as a local
 instrument ID.
 
-The feeder resolves each stream's symbol once. Before delivering a record,
-it exposes the source through `ctx.feed_instrument()`. The parser and native
-builder use this selection. The strategy sees `ctx.current_instrument()` for
-the event being delivered, which can differ when delivery is delayed.
+The exchange in each instrument's qualified symbol determines which feed
+can subscribe to it. For example, `okx_spot.BTC-USDT` belongs to the spot
+feed because its exchange is `okx_spot`. The exchange-specific name
+`BTC-USDT` passes through unchanged. This keeps instrument classification
+in one place and avoids inferring a market from naming conventions.
 
 The current store loads every configured instrument. For example, the
-[default configuration][config] for `okx_feeder` defines four instruments
+[default configuration][config] for `okx_feed_replay` defines four instruments
 but replays only one. Both book builders allocate a book for each of the four.
 
 **Possible extensions.** A symbol provider could generate the configuration
@@ -61,12 +50,17 @@ the strategies that rely on them.
 
 ## Feed Sources
 
-A feed source selects the feed instrument and delivers a
-`nom::event::market_data` event containing the receive timestamp and the
-original payload. This interface allows a live market data subscriber to
-replace a replay source without changing the parser or the book builder.
+A source selects the instrument in `ctx.feed_instrument()` before delivering
+`nom::event::market_data` with the receive time and original payload. Live
+and replay sources can therefore use the same parser and native book builder.
 
-The [file_feeder][feeder] node replays captured market data. The storage format
+**Live subscriptions.** The [OKX subscriber][live] builds the exchange's
+subscription request and handles connection messages. A connection with one
+instrument already identifies the source of every update. A connection with
+several instruments uses `arg.instId` to select one within that subscription.
+
+**Replay.** The [file_feeder][feeder] node binds each capture stream to an
+instrument once. The storage format
 affects how efficiently the feeder can read records. The [md module][storage]
 defines the record format and [md_capture][capture] splits a session into
 per-symbol files. Only the feeder needs to understand this layout.
@@ -137,7 +131,7 @@ near the top of the book.
 
 The OKX order book builder works directly with the feed parser's native
 representation of market data. Each time the parser signals a level,
-the builder reads its price and quantity from `ctx.okx_feed_data()`,
+the builder reads its price and quantity from `ctx.feed_data()`,
 converts them to decimals and applies the update.
 
 **Depth updates.** The builder applies incremental depth updates using
@@ -169,11 +163,21 @@ followed by zero or more level updates for each book row.
 - `nom::event::sim::ob_level_update<Side>` supplies the price and new
   absolute quantity of a level. A zero quantity removes the level.
 
-The simulation builder uses the header to select the book for `ctx.current_instrument()`
-and set `book.ts` to `ctx.current_time()`, even if the row has no levels.
-The native builder sends `nom::event::finish_ob_update` in both modes.
+The simulation builder uses the header to select the book for `ctx.current_instrument()`,
+even if the row has no levels. The native builder sends one empty
+`nom::event::finish_ob_update` per completed row in both modes.
 
 ## Common Feed Representation
+
+The native builder updates the book for `ctx.feed_instrument()`. A strategy
+reads `ctx.current_instrument()` and `ctx.current_time()` for the event being
+delivered. In synchronous replay the two instruments coincide. With delayed
+delivery the feed may already be processing another instrument.
+
+Time belongs to the event. All rows in one message share its receive time
+(`recv_ts`), while each row carries its own exchange time (`orig_ts`).
+Delivery time can differ from both. Keeping timestamps out of the book lets
+replay compare native and simulated books by symbol and price levels alone.
 
 On `nom::event::finish_ob_update`, native consumers read `ctx.curr_native_ob()`
 and simulated strategies read `ctx.curr_sim_ob()`. Tickers and trades arrive as
@@ -198,10 +202,11 @@ runs to replay it directly into `sim_ob_builder`. For repeated backtests
 on the same data, raw message parsing and native order book construction
 would then run only once.
 
-[example]: ../../apps/okx/okx_feeder/README.md
+[workflow]: README.md#okx-feed-handler
+[live]: ../../apps/okx/live_feeder/README.md
 [market]: market/README.md
 [store]: ../../src/feed_handler/instrument_store.md
-[config]: ../../apps/okx/okx_feeder/config/okx_feeder.json
-[feeder]: ../../src/feed_handler/file_feeder.md
+[config]: ../../apps/okx/okx_feed_replay/config/okx_feed_replay.json
+[feeder]: ../../src/feed_handler/sim/file_feeder.md
 [storage]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_logger.md#text-and-file-handling
 [capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session

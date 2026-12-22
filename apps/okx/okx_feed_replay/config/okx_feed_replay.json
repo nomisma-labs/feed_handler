@@ -2,7 +2,7 @@
     "log": {
         "level": "info",
         "file": {
-            "path": "log/okx_feeder.log"
+            "path": "log/okx_feed_replay.log"
         }
     },
     "instruments": [

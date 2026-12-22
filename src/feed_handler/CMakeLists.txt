@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
 nom_lib(feed_handler IMPORT_STD
-    MODULES feed_handler.cppm traits.cppm events.cppm file_feeder.cppm instrument_store.cppm
-        ob/types.cppm ob/order_book.cppm ob/sim_ob_builder.cppm ob/sim_ob_validator.cppm
+    MODULES feed_handler.cppm traits.cppm events.cppm sim/file_feeder.cppm instrument_store.cppm
+        feed_handler_config.cppm detail/feed_handler_bridge.cppm detail/feeds_holder.cppm
+        ob/types.cppm ob/order_book.cppm ob/sim/sim_ob_builder.cppm ob/sim/sim_ob_validator.cppm
         okx/okx_feed_events.cppm okx/okx_feed_parser.cppm okx/okx_ob_builder.cppm
-    SOURCES file_feeder.cpp ob/types.cpp ob/order_book.cpp
+        okx/okx_feed_handler.cppm
+    SOURCES feed_handler_config.cpp sim/file_feeder.cpp ob/types.cpp ob/order_book.cpp
     PUBLIC_DEPS nom::base_headers nom::market nom::md Boost::headers simdjson::simdjson)
 
 # The installed module interfaces also use the bundled Boost.Decimal headers.

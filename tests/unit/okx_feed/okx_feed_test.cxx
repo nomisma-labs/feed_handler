@@ -40,9 +40,9 @@ namespace
         clock::time_point delivered_at;
     };
 
-    event_context capture_context(const auto& context)
+    event_context capture_context(const auto& ctx)
     {
-        return {context.current_instrument()->id, context.current_time()};
+        return {ctx.current_instrument()->id, ctx.current_time()};
     }
 
     template <typename Traits> struct observer
@@ -72,32 +72,30 @@ namespace
         }
         void on_response(const event::ticker& event)
         {
-            auto& context = ctx(this);
-            context.tickers.emplace_back(capture_context(context), event);
+            auto& ctx = nom::ctx(this);
+            ctx.tickers.emplace_back(capture_context(ctx), event);
         }
         void on_response(const event::trade& event)
         {
             if (last_trade_)
                 CHECK(last_trade_ == &event);
             last_trade_ = &event;
-            auto& context = ctx(this);
-            context.trades.emplace_back(capture_context(context), event);
+            auto& ctx = nom::ctx(this);
+            ctx.trades.emplace_back(capture_context(ctx), event);
         }
 
         void on_response(const event::finish_ob_update&)
         {
-            auto& context = ctx(this);
-            const auto instrument = context.current_instrument();
-            const auto& book = context.curr_native_ob();
-            CHECK(&book == &context.get_native_ob(instrument->id));
-            CHECK(&*book.instr_ptr == &context.get_instrument(instrument->symbol));
-            const auto& sim = context.curr_sim_ob();
-            CHECK(&sim == &context.get_sim_ob(instrument->id));
+            auto& ctx = nom::ctx(this);
+            const auto instrument = ctx.current_instrument();
+            const auto& book = ctx.curr_native_ob();
+            CHECK(&book == &ctx.get_native_ob(instrument->id));
+            CHECK(&*book.instr_ptr == &ctx.get_instrument(instrument->symbol));
+            const auto& sim = ctx.curr_sim_ob();
+            CHECK(&sim == &ctx.get_sim_ob(instrument->id));
             CHECK(&sim != &book);
             CHECK(sim == book);
-            CHECK(sim.ts == book.ts);
-            CHECK(sim.ts == context.current_time());
-            context.books.push_back(capture_context(context));
+            ctx.books.push_back(capture_context(ctx));
         }
 
     private:
@@ -114,14 +112,13 @@ namespace
 
         void on_response(const event::sim::start_ob_snapshot& start)
         {
-            auto& context = ctx(this);
-            context.snapshot_starts.push_back(context.current_instrument()->id);
-            CHECK(context.curr_native_ob().bids.empty());
-            CHECK(context.curr_native_ob().asks.empty());
-            CHECK(context.curr_native_ob().ts == context.feed_data().recv_ts);
+            auto& ctx = nom::ctx(this);
+            ctx.snapshot_starts.push_back(ctx.current_instrument()->id);
+            CHECK(ctx.curr_native_ob().bids.empty());
+            CHECK(ctx.curr_native_ob().asks.empty());
             start_update(start);
-            CHECK(context.curr_sim_ob().bids.empty());
-            CHECK(context.curr_sim_ob().asks.empty());
+            CHECK(ctx.curr_sim_ob().bids.empty());
+            CHECK(ctx.curr_sim_ob().asks.empty());
         }
 
         void on_response(const event::sim::start_ob_update& start)
@@ -146,11 +143,10 @@ namespace
     private:
         void start_update(const auto& start)
         {
-            auto& context = ctx(this);
+            auto& ctx = nom::ctx(this);
             REQUIRE_FALSE(updating_instrument_);
-            updating_instrument_ = context.current_instrument()->id;
+            updating_instrument_ = ctx.current_instrument()->id;
             relay<Traits>::pass_response(this, start);
-            CHECK(context.curr_sim_ob().ts == context.current_time());
         }
 
         std::optional<inst_id> updating_instrument_;
@@ -213,21 +209,18 @@ namespace
         template <typename Event> void observe(const Event& event, std::string description)
         {
             static_assert(std::is_empty_v<Event>);
-            auto& context = ctx(this);
-            static_assert(std::same_as<decltype(context.feed_data()), const okx::feed_data&>);
-            const auto& data = context.feed_data();
+            auto& ctx = nom::ctx(this);
+            static_assert(std::same_as<decltype(ctx.feed_data()), const okx::feed_data&>);
+            const auto& data = ctx.feed_data();
             if (storage_)
                 CHECK(storage_ == &data);
             storage_ = &data;
-            CHECK(data.recv_ts == context.current_time());
+            CHECK(data.recv_ts == ctx.current_time());
             if constexpr (std::same_as<Event, okx::event::finish_depth_update> ||
                           std::same_as<Event, okx::event::ticker> || std::same_as<Event, okx::event::trade>)
-                context.exchange_times.push_back(data.orig_ts);
-            context.wire_events.push_back(std::move(description));
+                ctx.exchange_times.push_back(data.orig_ts);
+            ctx.wire_events.push_back(std::move(description));
             relay<Traits>::pass_response(this, event);
-            if constexpr (std::same_as<Event, okx::event::start_snapshot> ||
-                          std::same_as<Event, okx::event::start_depth_update>)
-                CHECK(context.curr_native_ob().ts == data.recv_ts);
         }
     };
 
@@ -294,20 +287,20 @@ TEST_CASE_METHOD(logger_fixture, "Native and simulated books share the format pr
     config.instruments[0].lot_size.get() = 1e-8;
     config.instruments[1].lot_size.get() = 1;
     relay<feed> pipeline{config};
-    const auto& context = pipeline.ctx();
-    const auto& configured = context.cfg().instruments[0];
+    const auto& ctx = pipeline.ctx();
+    const auto& configured = ctx.cfg().instruments[0];
     CHECK_FALSE(configured.is_valid());
     CHECK(configured.format.price_places == 0);
     CHECK(configured.format.qty_places == 0);
 
-    const auto& stored = context.get_instrument(configured.symbol);
+    const auto& stored = ctx.get_instrument(configured.symbol);
     CHECK(stored.id == btc);
     CHECK(stored.format.price_places == 1);
     CHECK(stored.format.qty_places == 8);
-    CHECK(&context.get_native_ob(btc).instr_ptr->format == &stored.format);
-    CHECK(&context.get_sim_ob(btc).instr_ptr->format == &stored.format);
-    CHECK(context.get_instrument(eth).format.price_places == 2);
-    CHECK(context.get_instrument(eth).format.qty_places == 0);
+    CHECK(&ctx.get_native_ob(btc).instr_ptr->format == &stored.format);
+    CHECK(&ctx.get_sim_ob(btc).instr_ptr->format == &stored.format);
+    CHECK(ctx.get_instrument(eth).format.price_places == 2);
+    CHECK(ctx.get_instrument(eth).format.qty_places == 0);
 }
 
 TEST_CASE("Moving a populated book preserves its pooled levels")
@@ -393,9 +386,9 @@ TEST_CASE_METHOD(logger_fixture, "A depth message updates only the book for its 
                                                           "finish_depth_update"});
     REQUIRE(results.books.size() == 3);
     CHECK(results.books[1].instrument == eth);
+    CHECK(results.books[1].delivered_at == received_at);
     CHECK(results.books.back().instrument == btc);
-    CHECK(btc_book.ts == received_at);
-    CHECK(eth_book.ts == received_at);
+    CHECK(results.books.back().delivered_at == received_at);
     REQUIRE(btc_book.bids.size() == 2);
     CHECK(&btc_book.bids.back() == resting_bid);
     check_levels(btc_book.bids, {level(101, 2), level(100, 8)});
@@ -419,7 +412,6 @@ TEST_CASE_METHOD(logger_fixture, "A depth message updates only the book for its 
     CHECK(results.books[3].delivered_at == batch_received_at);
     CHECK(results.books[4].delivered_at == batch_received_at);
     CHECK(results.books[5].delivered_at == batch_received_at);
-    CHECK(eth_book.ts == received_at);
     CHECK(btc_book.bids.empty());
     check_levels(btc_book.asks, {level(103, 2), level(104, 3)});
 
@@ -452,31 +444,34 @@ TEST_CASE_METHOD(logger_fixture, "A simulated update selects its instrument inde
     deliver(pipeline, eth, R"({"arg":{"channel":"books"},"action":"snapshot",
         "data":[{"ts":"1","bids":[["50","2"]],"asks":[]}]})");
 
-    auto& context = pipeline.ctx();
-    context.active = instrument_ptr{context.get_instrument(btc)};
+    auto& ctx = pipeline.ctx();
+    ctx.active = instrument_ptr{ctx.get_instrument(btc)};
+    ctx.now += std::chrono::microseconds{5};
     pipeline.respond(event::sim::start_ob_update{});
     pipeline.respond(event::sim::ob_level_update<side::buy>{level(100, 1)});
-    CHECK(&context.curr_native_ob() == &context.get_native_ob(eth));
-    CHECK(&context.curr_sim_ob() == &context.get_sim_ob(btc));
-    check_levels(context.curr_sim_ob().bids, {level(100, 1)});
-    check_levels(context.get_sim_ob(eth).bids, {level(50, 2)});
-    REQUIRE_THROWS_WITH(pipeline.respond(event::finish_ob_update{}),
-                        Catch::Matchers::ContainsSubstring("Order book mismatch"));
+    CHECK(&ctx.curr_native_ob() == &ctx.get_native_ob(eth));
+    CHECK(&ctx.curr_sim_ob() == &ctx.get_sim_ob(btc));
+    check_levels(ctx.curr_sim_ob().bids, {level(100, 1)});
+    check_levels(ctx.get_sim_ob(eth).bids, {level(50, 2)});
+    REQUIRE_THROWS_WITH(
+        pipeline.respond(event::finish_ob_update{}),
+        Catch::Matchers::ContainsSubstring(std::format("Order book mismatch at {}", clock::ts(ctx.now))));
 }
 
-TEST_CASE_METHOD(logger_fixture, "A simulated update uses the clock even when the last feed row is older")
+TEST_CASE_METHOD(logger_fixture, "Matching books pass validation when simulated delivery is delayed")
 {
     relay<feed> pipeline{feed::config{}};
     deliver(pipeline, btc, R"({"arg":{"channel":"books"},"action":"snapshot",
         "data":[{"ts":"1","bids":[],"asks":[]}]})");
 
-    auto& context = pipeline.ctx();
-    context.now += std::chrono::microseconds{5};
+    auto& ctx = pipeline.ctx();
+    ctx.now += std::chrono::microseconds{5};
     pipeline.respond(event::sim::start_ob_update{});
-    CHECK(context.curr_native_ob().ts == received_at);
-    CHECK(context.curr_sim_ob().ts == received_at + std::chrono::microseconds{5});
-    REQUIRE_THROWS_WITH(pipeline.respond(event::finish_ob_update{}),
-                        Catch::Matchers::ContainsSubstring("Order book mismatch"));
+    pipeline.respond(event::finish_ob_update{});
+    REQUIRE(ctx.books.size() == 2);
+    CHECK(ctx.books.front().delivered_at == received_at);
+    CHECK(ctx.books.back().delivered_at == received_at + std::chrono::microseconds{5});
+    CHECK(ctx.feed_data().recv_ts == received_at);
 }
 
 TEST_CASE_METHOD(logger_fixture, "A replacement snapshot resets both books before publishing its levels")
@@ -550,7 +545,7 @@ TEST_CASE_METHOD(logger_fixture, "A replacement snapshot resets both books befor
     CHECK(results.level_updates.empty());
     CHECK(sim.bids.empty());
     CHECK(sim.asks.empty());
-    CHECK(sim.ts == replacement_time);
+    CHECK(results.books.back().delivered_at == replacement_time);
 }
 
 TEST_CASE_METHOD(logger_fixture, "OKX accepts signed prices and nonnegative quantities")
@@ -619,8 +614,8 @@ TEST_CASE_METHOD(logger_fixture, "OKX exchange timestamps fit the platform clock
     CHECK(results.books.back().instrument == eth);
     REQUIRE(results.exchange_times.size() == 2);
     CHECK(results.exchange_times.back() == clock::from_ts(100'000));
-    CHECK(results.get_sim_ob(btc).ts == received_at);
-    CHECK(results.get_sim_ob(eth).ts == eth_received_at);
+    CHECK(results.books.front().delivered_at == received_at);
+    CHECK(results.books.back().delivered_at == eth_received_at);
 }
 
 TEST_CASE_METHOD(logger_fixture, "Tickers and batched trades reach consumers without repricing the book")
@@ -650,6 +645,7 @@ TEST_CASE_METHOD(logger_fixture, "Tickers and batched trades reach consumers wit
     message.assign(message.size(), 'x');
 
     deliver(pipeline, eth, R"({"event":"subscribe","arg":{"channel":"books","instId":"ETH-USDT"}})");
+    deliver(pipeline, eth, R"({"event":"error","msg":"rejected"})");
     deliver(pipeline, eth, "{");
     deliver(pipeline, eth, R"({"arg":{"channel":"orders","instType":"ANY"},"data":[{"ordId":"1"}]})");
     const auto next_receive_time = received_at + std::chrono::milliseconds{1};
@@ -690,8 +686,8 @@ TEST_CASE_METHOD(logger_fixture, "Tickers and batched trades reach consumers wit
     CHECK(trade.side == side::sell);
     CHECK(trade.price == ob::price{1025, -2});
     CHECK(trade.qty == ob::qty{75, -1});
-    CHECK(results.books.size() == 1);
-    CHECK(results.get_native_ob(eth).ts == book_received_at);
+    REQUIRE(results.books.size() == 1);
+    CHECK(results.books.front().delivered_at == book_received_at);
     check_levels(results.get_native_ob(eth).bids, {level(10, 7)});
     check_levels(results.get_native_ob(eth).asks, {level(12, 4)});
 }

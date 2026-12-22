@@ -1,0 +1,28 @@
+{
+    "log": { "level": "info" },
+    "app_control": { "exit_after_sec": null },
+    "instruments": [
+        {
+            "symbol": "okx_spot.BTC-USDT",
+            "tick_size": 0.1,
+            "lot_size": 0.00000001,
+            "min_ord_size": 0.00001
+        },
+        {
+            "symbol": "okx_perp.BTC-USDT-SWAP",
+            "tick_size": 0.1,
+            "lot_size": 0.01,
+            "min_ord_size": 0.01
+        }
+    ],
+    "feed_handler": {
+        "okx_spot": {
+            "connection": { "endpoint": "wss://ws.okx.com/ws/v5/public", "heartbeat_sec": 20 },
+            "channels": ["books"]
+        },
+        "okx_perp": {
+            "connection": { "endpoint": "wss://ws.okx.com/ws/v5/public", "heartbeat_sec": 20 },
+            "channels": ["books"]
+        }
+    }
+}

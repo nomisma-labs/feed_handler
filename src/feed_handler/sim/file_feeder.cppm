@@ -111,8 +111,8 @@ export namespace nom
     private:
         void run()
         {
-            auto& context = nom::ctx(this);
-            const auto& config = context.cfg().file_feeder;
+            auto& ctx = nom::ctx(this);
+            const auto& config = ctx.cfg().file_feeder;
             if (const auto valid = config.validate(); !valid)
                 throw std::invalid_argument("/file_feeder" + valid.error());
             if (config.max_events == 0u)
@@ -129,7 +129,7 @@ export namespace nom
             std::priority_queue<stream*, std::vector<stream*>, decltype(later)> pending;
             for (const auto& [symbol, folder] : config.feeds)
             {
-                auto& input = streams.emplace_back(context.get_instrument(symbol), folder.path);
+                auto& input = streams.emplace_back(ctx.get_instrument(symbol), folder.path);
                 if (input.read_next())
                     pending.push(&input);
             }
@@ -146,7 +146,7 @@ export namespace nom
             {
                 input = pending.top();
                 pending.pop();
-                context.feed_instrument_ = input->source;
+                ctx.feed_instrument_ = input->source;
                 relay<Traits>::pass_response(this, std::as_const(input->record));
                 if (config.max_events && ++replayed == *config.max_events)
                     break;

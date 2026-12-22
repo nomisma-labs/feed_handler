@@ -5,10 +5,19 @@
 
 nom_library_usage_tests(library_usage)
 
-if(nom_build_tests AND TARGET okx_feeder)
+if(nom_build_tests AND TARGET okx_feed_replay)
     find_package(Python 3.10 REQUIRED COMPONENTS Interpreter)
-    add_test(NAME ${PROJECT_NAME}_okx_feeder_replay
-        COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/okx_feeder_test.py
-            $<TARGET_FILE:okx_feeder>)
-    set_tests_properties(${PROJECT_NAME}_okx_feeder_replay PROPERTIES LABELS integration)
+    add_test(NAME ${PROJECT_NAME}_okx_feed_replay
+        COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/okx_feed_replay_test.py
+            $<TARGET_FILE:okx_feed_replay>)
+    set_tests_properties(${PROJECT_NAME}_okx_feed_replay PROPERTIES LABELS integration)
+endif()
+
+if(nom_build_tests AND TARGET live_feeder)
+    find_package(Python 3.10 REQUIRED COMPONENTS Interpreter)
+    find_program(openssl_executable openssl REQUIRED)
+    add_test(NAME ${PROJECT_NAME}_live_feeder
+        COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/live_feeder_test.py
+            $<TARGET_FILE:live_feeder> ${openssl_executable})
+    set_tests_properties(${PROJECT_NAME}_live_feeder PROPERTIES LABELS integration TIMEOUT 30)
 endif()

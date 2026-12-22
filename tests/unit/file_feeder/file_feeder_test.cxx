@@ -27,26 +27,26 @@ namespace
 
         void on_response(const event::sim::feed_started& start)
         {
-            auto& context = ctx(this);
-            REQUIRE_FALSE(context.start_time);
-            context.start_time = start.start_time;
+            auto& ctx = nom::ctx(this);
+            REQUIRE_FALSE(ctx.start_time);
+            ctx.start_time = start.start_time;
         }
 
         void on_response(const event::market_data& record)
         {
-            auto& context = ctx(this);
-            REQUIRE(context.start_time);
-            REQUIRE_FALSE(context.last_recv_ts);
-            context.records.push_back(record.recv_ts);
+            auto& ctx = nom::ctx(this);
+            REQUIRE(ctx.start_time);
+            REQUIRE_FALSE(ctx.last_recv_ts);
+            ctx.records.push_back(record.recv_ts);
         }
 
         void on_response(const event::sim::feed_finished& finish)
         {
-            auto& context = ctx(this);
-            REQUIRE_FALSE(context.last_recv_ts);
-            REQUIRE_FALSE(context.records.empty());
-            CHECK(finish.last_recv_ts == context.records.back());
-            context.last_recv_ts = finish.last_recv_ts;
+            auto& ctx = nom::ctx(this);
+            REQUIRE_FALSE(ctx.last_recv_ts);
+            REQUIRE_FALSE(ctx.records.empty());
+            CHECK(finish.last_recv_ts == ctx.records.back());
+            ctx.last_recv_ts = finish.last_recv_ts;
         }
     };
 

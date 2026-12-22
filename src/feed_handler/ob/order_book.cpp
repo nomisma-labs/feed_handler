@@ -45,7 +45,6 @@ namespace nom::ob
         bids.swap(other.bids);
         asks.swap(other.asks);
         std::swap(instr_ptr, other.instr_ptr);
-        std::swap(ts, other.ts);
         return *this;
     }
 

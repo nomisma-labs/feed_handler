@@ -74,9 +74,10 @@ template <typename Traits> struct ob_printer
 {
     void on_response(const nom::event::finish_ob_update&) const
     {
-        const auto& book = nom::ctx(this).curr_sim_ob();
+        const auto& ctx = nom::ctx(this);
+        const auto& book = ctx.curr_sim_ob();
         const auto& format = book.instr_ptr->format;
-        print_header("finish_ob_update", book.ts, book.instr_ptr->symbol) << " spread:";
+        print_header("finish_ob_update", ctx.current_time(), book.instr_ptr->symbol) << " spread:";
         if (book.asks.empty() || book.bids.empty())
             std::cout << "none\n";
         else
@@ -163,7 +164,7 @@ int main(int argc, char** argv)
         const auto arguments = nom::jcfg::parse_config_arguments(argc, argv, NOM_CONFIG_KEY_VALUE);
         if (arguments.help)
         {
-            std::cout << "Usage: okx_feeder [options]\n"
+            std::cout << "Usage: okx_feed_replay [options]\n"
                          "Print raw OKX records, the ten best levels per side, tickers, and trades.\n";
             nom::jcfg::print_config_help(std::cout);
             return 0;

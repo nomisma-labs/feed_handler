@@ -11,8 +11,9 @@ rows change resting levels.
 
 ## Configuration
 
-The builder creates one empty native book for every entry in `ctx.instruments()` during
-assembly construction. It has no JSON settings of its own.
+The standalone builder creates one empty native book for every entry in `ctx.instruments()`
+during assembly construction. Inside `nom::feed_handler`, each child builder works on a view
+of the parent’s books. It has no JSON settings of its own.
 
 To drive a simulation book, derive the assembly's `custom_traits` from `nom::ob::builder_traits`
 and set `emit_sim_ob_update_events` to `true`. The default is `false`. This compile-time switch
@@ -21,9 +22,9 @@ controls the three `nom::event::sim` responses. [Example assembly][example]
 ## Exposed context
 
 `ctx.curr_native_ob()` returns the book for `ctx.feed_instrument()` as a `const nom::ob::order_book&`.
-Read it during `nom::event::finish_ob_update` to see both sides after the whole row has been
-applied. `book.ts` holds the capture receive time and `book.instr_ptr->symbol` identifies the
-instrument. Use `ctx.get_native_ob(id)` to inspect another book by its store-issued ID.
+During `nom::event::finish_ob_update`, read the completed bids and asks from that book
+and the delivery time from `ctx.current_time()`. The symbol is `book.instr_ptr->symbol`.
+Use `ctx.get_native_ob(id)` to inspect another book by its store-issued ID.
 
 ## Emitted events
 
@@ -34,12 +35,12 @@ The platform events below belong to `nom::event`.
 | `finish_ob_update` | Once per completed book row, including an empty row, with either setting of the simulation switch. This empty event tells consumers to read the book from context. |
 | `ticker` | One valid two-sided quote. Carries numeric `bid` and `ask` levels. |
 | `trade` | One valid trade. Carries numeric `price` and `qty`, taker `side` and an owning `std::string trade_id`. |
-| `sim::start_ob_snapshot` | One empty header per snapshot when simulation is enabled, after clearing both sides and setting the timestamp. |
-| `sim::start_ob_update` | One empty header per incremental row when simulation is enabled, after setting the timestamp. Existing levels stay in place. |
+| `sim::start_ob_snapshot` | One empty header per snapshot row when simulation is enabled, after clearing both sides. |
+| `sim::start_ob_update` | One empty header per incremental row when simulation is enabled. Existing levels stay in place. |
 | `sim::ob_level_update<Side>` | Simulation enabled, after applying one level. Carries the price and absolute resting quantity. A deletion carries zero. |
 
 The builder reuses its platform ticker and trade objects. Copy values that must survive their
-synchronous callbacks. Consumers use `ctx.current_time()` for delivery time.
+synchronous callbacks.
 
 ## Processed events
 
@@ -47,7 +48,7 @@ The inputs are empty `nom::okx::event` notifications. The builder reads their fi
 `ctx.feed_data()` during each callback.
 
 - `start_snapshot` selects and clears the native book for `ctx.feed_instrument()`.
-  `start_depth_update` selects the existing book. Both set `book.ts` to `ctx.feed_data().recv_ts`.
+  `start_depth_update` selects the existing book and keeps its levels.
 - `level<Side>` supplies one bid or ask through `level.price` and `level.qty`.
   `finish_depth_update` closes either kind of book row.
 - `ticker` requires a valid price and quantity on both sides. `trade` takes the price, quantity,
@@ -67,7 +68,7 @@ snapshot invalidates references to all previous levels, even when a price reappe
 
 [Feed handler module][feed] · [Native builder][builder] · [Platform event types][events]
 
-[example]: ../../../apps/okx/okx_feeder/main.cpp
+[example]: ../../../apps/okx/okx_feed_replay/main.cpp
 [feed]: ../../../docs/feed_handler/README.md
 [builder]: okx_ob_builder.cppm
 [events]: ../events.cppm

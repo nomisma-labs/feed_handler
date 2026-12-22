@@ -13,10 +13,12 @@ Feed handler relies on the market instrument model defined in the
 
 ## Examples
 
-The [okx_feeder example][replay] runs the nodes on OKX spot and perpetual
-captures and prints raw records, order books, tickers, and trades. The
-[instrument_db example][instruments] shows how to load and print the instrument
-definitions used by the feed handler.
+- [live_feeder][live] subscribes to OKX spot and perpetual markets and prints
+  the five best levels on each side of each book.
+- [okx_feed_replay][replay] replays captured OKX messages and prints raw records,
+  order books, tickers, and trades.
+- [instrument_db][instruments] loads and prints the instrument definitions
+  used by the feed handler.
 
 ## Licensing
 
@@ -43,7 +45,8 @@ See the [documentation index][docs], [development guide][guide],
 
 [feed]: docs/feed_handler/README.md
 [market]: docs/feed_handler/market/README.md
-[replay]: apps/okx/okx_feeder/README.md
+[live]: apps/okx/live_feeder/README.md
+[replay]: apps/okx/okx_feed_replay/README.md
 [instruments]: apps/instrument_db/README.md
 [license]: LICENSE
 [policy]: project_license.json

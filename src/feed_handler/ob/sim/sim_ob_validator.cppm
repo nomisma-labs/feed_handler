@@ -11,11 +11,11 @@ import :order_book;
 
 namespace nom::ob::detail
 {
-    [[noreturn]] void report_book_mismatch(const order_book& native, const order_book& sim)
+    [[noreturn]] void report_book_mismatch(const order_book& native, const order_book& sim, clock::time_point now)
     {
         std::ostringstream error;
-        error << "Order book mismatch: native " << native.instr_ptr->symbol << " at " << clock::ts(native.ts)
-              << ", sim " << sim.instr_ptr->symbol << " at " << clock::ts(sim.ts);
+        error << "Order book mismatch at " << clock::ts(now) << ": native " << native.instr_ptr->symbol << ", sim "
+              << sim.instr_ptr->symbol;
 
         for (const auto book_side : {side::buy, side::sell})
         {
@@ -48,11 +48,11 @@ export namespace nom::ob
     {
         void on_response(const event::finish_ob_update& finish)
         {
-            const auto& context = nom::ctx(this);
-            const auto& native = context.curr_native_ob();
-            const auto& sim = context.curr_sim_ob();
-            if (native.ts != sim.ts || native != sim)
-                detail::report_book_mismatch(native, sim);
+            const auto& ctx = nom::ctx(this);
+            const auto& native = ctx.curr_native_ob();
+            const auto& sim = ctx.curr_sim_ob();
+            if (native != sim)
+                detail::report_book_mismatch(native, sim, ctx.current_time());
             nom::relay<Traits>::pass_response(this, finish);
         }
     };

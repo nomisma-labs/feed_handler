@@ -11,8 +11,7 @@ updates. The producer supplies the numeric price and quantity needed to reconstr
 ## Configuration
 
 The node has no JSON settings. It constructs its own vector of books from `ctx.instruments()`,
-including instruments without a replay stream. The assembly supplies the instrument and
-delivery time seen by the strategy through `ctx.current_instrument()` and `ctx.current_time()`.
+including instruments without a replay stream.
 With the OKX native builder, enable
 `emit_sim_ob_update_events` in the assembly's `custom_traits`. Place the simulation builder
 before the native builder in the assembly declaration so it receives the native responses.
@@ -20,10 +19,10 @@ before the native builder in the assembly declaration so it receives the native 
 
 ## Exposed context
 
-`ctx.curr_sim_ob()` returns the active instrument's book as a `const nom::ob::order_book&`.
-A downstream consumer handles `nom::event::finish_ob_update` and reads `book.bids`,
-`book.asks`, and `book.ts` there. `ctx.get_sim_ob(id)` looks up any configured instrument's
-book by its store-issued ID. Both accessors refer to live state that later updates can change.
+`ctx.curr_sim_ob()` returns the book for `ctx.current_instrument()` as a `const nom::ob::order_book&`.
+During `nom::event::finish_ob_update`, read `book.bids` and `book.asks` from that book
+and the delivery time from `ctx.current_time()`. `ctx.get_sim_ob(id)` looks up another
+book by its store-issued ID. Later updates can change the books returned by either accessor.
 
 ## Printing a book
 
@@ -62,23 +61,25 @@ both Boost.Decimal `decimal_fast64_t` values in market units.
 
 ## Internal logic
 
-Each row starts with one empty header. Both headers select the book for `ctx.current_instrument()`,
-set `book.ts` to `ctx.current_time()` and initialize both side cursors. For a snapshot the builder
-clears the book before initializing the cursors. An empty row still updates the timestamp.
+Each row starts with one empty header. Both headers select the book for `ctx.current_instrument()`
+and initialize both side cursors. Only a snapshot clears the book. An empty snapshot therefore
+leaves both sides empty, while an empty incremental row preserves the entire book.
 
 Each side maintains a cursor over prices, ordered from best to worst. A positive quantity
 inserts or updates one level in place, so applying the same price and quantity twice leaves
 the same resting quantity.
 
-For synchronous replay, `okx_feeder` uses the feed instrument and capture receive time. This lets
-`nom::ob::sim_ob_validator` compare the symbol, timestamp and every bid and ask with the native
-book on each `finish_ob_update`. With delayed delivery the two books can legitimately differ.
+In [synchronous replay][example], both builders finish the same row before the validator
+runs. On each `finish_ob_update`, `nom::ob::sim_ob_validator` compares the symbol and all
+bid and ask levels with the native book. With delayed delivery the native book may already
+include updates that the strategy has yet to receive.
 [Validator implementation][validator]
 
 [Feed handler module][feed] · [Simulation builder][builder] · [Update event types][events]
 
-[config]: ../okx/okx_ob_builder.md#configuration
+[config]: ../../okx/okx_ob_builder.md#configuration
+[example]: ../../../../apps/okx/okx_feed_replay/README.md
 [validator]: sim_ob_validator.cppm
-[feed]: ../../../docs/feed_handler/README.md
+[feed]: ../../../../docs/feed_handler/README.md
 [builder]: sim_ob_builder.cppm
-[events]: ../events.cppm
+[events]: ../../events.cppm

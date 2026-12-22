@@ -40,8 +40,17 @@ export namespace nom::okx
         private:
             friend ob_builder;
 
-            std::vector<ob::order_book> native_books_ =
-                ob::detail::make_order_books(nom::ctx<Traits>(this).instruments());
+            // A nested feed writes directly to the parent assembly's books, indexed by the same instrument IDs.
+            using storage = std::
+                conditional_t<options::shared_native_books, std::span<ob::order_book>, std::vector<ob::order_book>>;
+            storage native_books_ = [this]
+            {
+                auto& ctx = nom::ctx<Traits>(this);
+                if constexpr (options::shared_native_books)
+                    return ctx.shared_native_books();
+                else
+                    return ob::detail::make_order_books(ctx.instruments());
+            }();
         };
 
         void on_response(const event::start_snapshot&)
@@ -138,14 +147,13 @@ export namespace nom::okx
     private:
         ob::order_book& current_book()
         {
-            auto& context = nom::ctx(this);
-            return context.native_books_[context.feed_instrument()->id.id];
+            auto& ctx = nom::ctx(this);
+            return ctx.native_books_[ctx.feed_instrument()->id.id];
         }
 
         void start_book_update(ob::order_book& book)
         {
             book_ = &book;
-            book_->ts = nom::ctx(this).feed_data().recv_ts;
             bid_pos_ = book_->bids.begin();
             ask_pos_ = book_->asks.begin();
         }

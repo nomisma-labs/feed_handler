@@ -5,8 +5,9 @@
 
 ## Purpose
 
-Owns the instrument definitions for the lifetime of the assembly. The feeder and the book
-builders use the same instrument ID to identify a stream and its books.
+Owns the instrument definitions for the lifetime of the assembly. Live subscribers,
+replay streams and book builders share the same instrument IDs. The exchange in each
+qualified symbol determines which live feed subscribes to the instrument.
 
 ## Configuration
 
@@ -25,7 +26,7 @@ supplies a qualified symbol, tick size, lot size, and minimum order size.
 
 | Accessor | Expected use |
 | --- | --- |
-| `ctx.instruments()` | Enumerate all instruments in configuration order. Both book builders use this read-only vector to create one book per instrument. |
+| `ctx.instruments()` | Enumerate all instruments in configuration order. The read-only vector defines the ID space for native and simulated books. |
 | `ctx.get_instrument(symbol)` | Resolve a qualified `nom::symbol` to a `const nom::instrument&`. An unknown symbol throws `std::out_of_range`. |
 | `ctx.get_instrument(id)` | Look up a record by a `nom::inst_id` issued by this store. This overload indexes the vector directly and requires a valid ID. |
 
@@ -44,8 +45,8 @@ None. The store is ready when assembly construction finishes, before `nom::event
 
 An instrument's ID is its zero-based position in the configured `instruments` list. Moving
 an entry changes its ID. Use `ctx.get_instrument(symbol).id` to find the ID for a qualified
-symbol in the current assembly. Both book builders allocate one book per entry, including
-instruments without a replay stream.
+symbol in the current assembly. In `nom::feed_handler`, all exchange feeds update the
+parent's native books using these IDs.
 
 `validate_instruments()` checks the count, calls `instrument::validate()` on each
 entry and rejects duplicate qualified symbols. The 16-bit ID reserves `65535` as

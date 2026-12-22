@@ -10,7 +10,6 @@ module;
 export module nom.feed_handler:order_book;
 
 import std;
-import nom.core;
 import nom.market;
 import :ob_types;
 
@@ -26,7 +25,6 @@ export namespace nom::ob
 
     class order_book
     {
-        // Destroy the lists first so every hook is unlinked before the pool destroys its nodes.
         using level_pool = boost::object_pool<level_node>;
         std::unique_ptr<level_pool> levels_;
 
@@ -44,7 +42,6 @@ export namespace nom::ob
         order_book& operator=(order_book&& other) noexcept;
 
         instrument_ptr instr_ptr;
-        clock::time_point ts{};
         side_list bids, asks;
 
         inline level* construct(const ob::price& price, const ob::qty& qty)

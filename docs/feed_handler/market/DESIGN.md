@@ -78,5 +78,7 @@ A shared index provides a compromise between efficient data access and
 component independence. Each node retains ownership of its data and
 control over its internal representation.
 
-In `okx_feeder`, for example, `instrument_store` assigns IDs at startup
-according to the order of instruments in the configuration.
+In [live_feeder](../../../apps/okx/live_feeder/README.md) and
+[okx_feed_replay](../../../apps/okx/okx_feed_replay/README.md), `instrument_store`
+assigns IDs in configuration order. Spot and perpetual instruments share one ID
+space even when their updates arrive over separate connections.

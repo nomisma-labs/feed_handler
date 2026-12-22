@@ -1,9 +1,9 @@
-# okx_feeder
+# okx_feed_replay
 
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-`okx_feeder` shows how each captured record moves through the feed handler. The following
+`okx_feed_replay` shows how each captured record moves through the feed handler. The following
 nodes print to stdout in response order.
 
 | Printer | Output |
@@ -14,8 +14,9 @@ nodes print to stdout in response order.
 
 The assembly enables `emit_sim_ob_update_events` on the OKX builder. The simulation builder
 clears the active book on `start_ob_snapshot` and applies each level update. On every
-`finish_ob_update`, `sim_ob_validator` compares the full native and simulated books before
-the printer reads the result. A mismatch stops replay and the app exits with an error.
+`finish_ob_update`, `sim_ob_validator` compares the symbol and all bid and ask levels
+of the native and simulated books before the printer reads the result. A mismatch
+stops replay and the app exits with an error.
 
 The app calls `app.ctx().run_feeder()` between `app_start` and `app_stop`.
 For a nonempty replay, `proxy_sim_service` prints the start time before the first record
@@ -36,14 +37,16 @@ Prices and the spread use the decimal places of the instrument's `tick_size`. Si
 of its `lot_size`. For BTC spot, a tick of `0.1` and a lot of `0.00000001` give one and eight places.
 An empty side shows dashes and the spread reads `none`.
 
+Here are the two best levels on each side of the [sample snapshot](#follow-one-snapshot).
+
 ```text
-2026-12-08 01:36:46.123456Z okx_spot.BTC-USDT finish_ob_update 1796693806123456 spread:1.0
+2026-12-08 01:36:46.389946Z okx_spot.BTC-USDT finish_ob_update 1796693806389946 spread:0.1
                Ask price |                     Size
-                   102.0 |               0.00002153
-                   101.0 |               4.00000000
+                 46815.8 |               0.00001501
+                 46814.7 |               0.23528830
                Bid price |                     Size
-                   100.0 |               2.00000000
-                    99.0 |               1.00000000
+                 46814.6 |               0.24599941
+                 46814.4 |               0.06000000
 ```
 
 ## Run the sample captures
@@ -53,9 +56,9 @@ containing the spot and perpetual capture folders.
 
 ```bash
 cmake --preset dev
-cmake --build --preset dev --target okx_feeder
+cmake --build --preset dev --target okx_feed_replay
 export NOM_MD_DATA_DIR="$PWD/external/example_data"
-build/dev/bin/okx_feeder --config build/dev/config/okx_feeder/okx_feeder.json
+build/dev/bin/okx_feed_replay --config build/dev/config/okx_feed_replay/okx_feed_replay.json
 ```
 
 The [example configuration][config] uses the same `instruments` list as
@@ -71,39 +74,38 @@ symbol to a split capture folder. This entry selects the BTC spot session.
 `json_config` expands `{jcfg:run-var NOM_MD_DATA_DIR}` from the environment at startup.
 Append `--check-config=view` to the run command to print the resolved configuration and exit.
 
-The sample writes diagnostics at `info` and above to `log/okx_feeder.log`, relative to the working
+The sample writes diagnostics at `info` and above to `log/okx_feed_replay.log`, relative to the working
 directory. Set `log.level` to change the threshold, or omit `log.file` to send diagnostics to stdout.
 The market-data printers always write to stdout.
 
-To replay the first 100 market data records across all instruments, set `"max_events": 100`
+The sample replays 20 BTC spot records. To replay 100 records across the configured streams, set `"max_events": 100`
 inside `file_feeder` or append `--set /file_feeder/max_events=100` to the sample command.
 Omitting the field or setting it to `null` replays the whole capture. A value of `0` replays
 nothing. A snapshot or a batch of trades counts as one record and produces all its usual output.
 
 ### Follow one snapshot
 
-With just `okx_spot.BTC-USDT` mapped to the `okx-spot-20261208-013645-781` capture, append
-`--set /file_feeder/max_events=6` to the run command above. The sixth record is a snapshot
-received at `1796693806389946` Unix microseconds.
+Append `--set /file_feeder/max_events=6` to the sample command. The sixth record
+is a snapshot received at `1796693806389946` Unix microseconds.
 
 1. `instrument_store` assigns IDs in the configured `instruments` order. `file_feeder`
-   resolves BTC by symbol, selects its ID in context, and sends the raw record. `md_printer`
-   prints it and forwards it to the parser.
-2. `nom::okx::feed_parser` emits `start_snapshot`, one notification for each of the 400 bids
-   and 400 asks, then `finish_depth_update`. During each level callback, the native builder
-   reads the price and quantity as text from `ctx.feed_data()`.
-3. `nom::okx::ob_builder` clears the selected native book, sets its timestamp and sends
-   `nom::event::sim::start_ob_snapshot`. `nom::ob::sim_ob_builder` clears and timestamps its
-   book for the same instrument. The native builder then applies each level and publishes
-   its decimal price and quantity to the simulation builder.
-4. On `finish_ob_update`, the validator compares both books. The printer reads `curr_sim_ob()`
-   and shows a best bid of `46814.6` and a best ask of `46814.7`.
+   binds the stream to `okx_spot.BTC-USDT` and selects that instrument in context.
+   `md_printer` prints the raw record and forwards it to the parser.
+2. On `start_snapshot`, the native builder clears both sides and sends one empty
+   `nom::event::sim::start_ob_snapshot`. The simulation builder clears its book for
+   the same instrument.
+3. The parser emits one notification for each of the 400 bids and 400 asks. The native
+   builder reads each level from `ctx.feed_data()`, converts the price and quantity
+   to decimals, updates its book and sends the level to the simulation builder.
+4. On `finish_depth_update`, the native builder sends an empty `finish_ob_update`.
+   The validator compares the two books. The printer reads `ctx.current_time()` and
+   `ctx.curr_sim_ob()` and shows a best bid of `46814.6` and a best ask of `46814.7`.
 
-The [feed handler workflow diagram][workflow] shows how the five module nodes connect.
+The [feed handler workflow diagram][workflow] shows which stages replay shares with live feeds.
 Build prerequisites are in the [repository README][repo].
 
 [main]: main.cpp
-[config]: config/okx_feeder.json
+[config]: config/okx_feed_replay.json
 [instruments]: ../../instrument_db/README.md
 [workflow]: ../../../docs/feed_handler/README.md#okx-feed-handler
 [repo]: ../../../README.md

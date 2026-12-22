@@ -43,8 +43,8 @@ namespace consumer
 
         void on_response(const nom::event::finish_ob_update&)
         {
-            auto& context = nom::ctx(this);
-            context.updated_book = &context.curr_native_ob();
+            auto& ctx = nom::ctx(this);
+            ctx.updated_book = &ctx.curr_native_ob();
         }
 
         void on_response(const nom::event::ticker&) const
@@ -80,6 +80,7 @@ namespace consumer
         {
             const nom::ob::order_book* updated_book{};
             nom::clock::time_point now{};
+            nom::clock::time_point delivered_at{};
 
             nom::instrument_ptr current_instrument() const
             {
@@ -94,8 +95,9 @@ namespace consumer
 
         void on_response(const nom::event::finish_ob_update&)
         {
-            auto& context = nom::ctx(this);
-            context.updated_book = &context.curr_sim_ob();
+            auto& ctx = nom::ctx(this);
+            ctx.updated_book = &ctx.curr_sim_ob();
+            ctx.delivered_at = ctx.current_time();
         }
     };
 
@@ -136,12 +138,10 @@ int main(int argc, char** argv)
     const auto updated_at = nom::clock::from_ts(123'456);
     sim.ctx().now = updated_at;
     sim.respond(nom::event::sim::start_ob_update{});
-    if (sim.ctx().curr_sim_ob().ts != updated_at)
-        return 1;
     sim.respond(nom::event::sim::ob_level_update<nom::side::sell>{{nom::ob::price{165}, nom::ob::qty{2}}});
     sim.respond(nom::event::finish_ob_update{});
     const auto& sim_book = sim.ctx().get_sim_ob(stored.id);
-    if (sim.ctx().updated_book != &sim_book || sim_book.asks.size() != 1)
+    if (sim.ctx().updated_book != &sim_book || sim_book.asks.size() != 1 || sim.ctx().delivered_at != updated_at)
         return 1;
     std::ostringstream ask_price;
     ask_price << nom::ob::fmt_decimal{sim_book.asks.front().price, sim_book.instr_ptr->format.price_places};
@@ -149,10 +149,10 @@ int main(int argc, char** argv)
         return 1;
     sim.ctx().now += std::chrono::microseconds{1};
     sim.respond(nom::event::sim::start_ob_snapshot{});
-    if (!sim_book.asks.empty() || sim_book.ts != sim.ctx().now)
+    if (!sim_book.asks.empty())
         return 1;
     sim.respond(nom::event::finish_ob_update{});
-    if (sim.ctx().curr_sim_ob().ts != sim.ctx().now)
+    if (sim.ctx().delivered_at != sim.ctx().now)
         return 1;
 
     const nom::instrument_ptr contract{loaded.value.instrument};

@@ -72,14 +72,13 @@ export namespace nom::ob
     private:
         order_book& current_book()
         {
-            auto& context = nom::ctx(this);
-            return context.sim_books_[context.current_instrument()->id.id];
+            auto& ctx = nom::ctx(this);
+            return ctx.sim_books_[ctx.current_instrument()->id.id];
         }
 
         void start_book_update(order_book& book)
         {
             book_ = &book;
-            book_->ts = nom::ctx(this).current_time();
             bid_pos_ = book_->bids.begin();
             ask_pos_ = book_->asks.begin();
         }

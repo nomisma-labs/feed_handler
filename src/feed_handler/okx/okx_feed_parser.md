@@ -10,14 +10,13 @@ or trade at a time so the native builder can apply each update as it arrives.
 
 ## Configuration
 
-The parser has no JSON settings. Its source supplies one OKX JSON object per record and
-selects the instrument in the assembly context. The parser trusts that selection and ignores
-the wire `instId`. Initialize `nom::main_logger` before replay for parse diagnostics.
+The parser has no JSON settings. Initialize `nom::main_logger` before starting a feed for
+parse diagnostics.
 
 ## Exposed context
 
 `ctx.feed_data()` returns a `const nom::okx::feed_data&`. Its `recv_ts` comes from
-the capture record. Its `orig_ts` comes from the current row's `ts` in Unix milliseconds.
+the socket or capture record. Its `orig_ts` comes from the current row's `ts` in Unix milliseconds.
 Both are `nom::clock::time_point` values. All levels in a row share both timestamps.
 
 The notification type tells the consumer which union member to read. Only the timestamps
@@ -42,8 +41,10 @@ This is `start_snapshot` or `start_depth_update` for books, and `ticker` or `tra
 
 ## Processed events
 
-Consumes `nom::event::market_data` and parses its `payload` with simdjson. Subscription
-acknowledgements and other objects with an `event` field are ignored, as are unsupported channels.
+The parser receives `nom::event::market_data` from either [source][sources]. The source
+has already selected `ctx.feed_instrument()` for the whole message. The parser ignores
+wire instrument IDs, messages with an `event` field and channels other than `books`,
+`tickers` and `trades`.
 
 ## Internal logic
 
@@ -73,5 +74,6 @@ price or quantity logs an error and skips just that level, so later levels still
 [Feed handler module][feed] · [Parser implementation][parser] · [Feed data and event types][events]
 
 [feed]: ../../../docs/feed_handler/README.md
+[sources]: ../../../docs/feed_handler/DESIGN.md#feed-sources
 [parser]: okx_feed_parser.cppm
 [events]: okx_feed_events.cppm

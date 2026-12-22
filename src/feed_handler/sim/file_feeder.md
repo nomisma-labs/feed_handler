@@ -68,8 +68,9 @@ None. The application controls when replay begins through `ctx.run_feeder()`.
 
 ### Capture input
 
-Split a multi-symbol capture before replay. The feeder attributes every line in a selected
-file to the same instrument. It selects that instrument's files from `meta/index.json` in
+Split a multi-symbol capture before replay. The feeder resolves each configured symbol
+once and uses that instrument for every record in its stream, regardless of IDs in
+the payload. It selects that instrument's files from `meta/index.json` in
 index order. For `okx_spot.BTC-USDT`, the exchange instrument name in the index is `BTC-USDT`.
 Before replay, the feeder checks that every selected file exists in the capture folder.
 It opens each file when needed. `read_fstream` decompresses files whose names end in `.gz`
@@ -92,10 +93,10 @@ within a symbol, including across files, stops replay with an error.
 
 [Feed handler module][feed] · [Replay loop][loop] · [Capture index reader][index]
 
-[example]: ../../apps/okx/okx_feeder/README.md#run-the-sample-captures
+[example]: ../../../apps/okx/okx_feed_replay/README.md#run-the-sample-captures
 [format]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_logger.md#text-and-file-handling
 [storage]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_session_store.md#session-metadata-and-processing
 [capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session
-[feed]: ../../docs/feed_handler/README.md
+[feed]: ../../../docs/feed_handler/README.md
 [loop]: file_feeder.cppm
 [index]: file_feeder.cpp
