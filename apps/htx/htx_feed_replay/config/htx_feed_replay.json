@@ -1,0 +1,41 @@
+{
+    "log": {
+        "level": "info",
+        "file": {
+            "path": "log/htx_feed_replay.log"
+        }
+    },
+    "instruments": [
+        {
+            "symbol": "htx_spot.btcusdt",
+            "tick_size": 0.01,
+            "lot_size": 0.000001,
+            "min_ord_size": 0.00001
+        },
+        {
+            "symbol": "htx_spot.ethusdt",
+            "tick_size": 0.01,
+            "lot_size": 0.0001,
+            "min_ord_size": 0.0001
+        },
+        {
+            "symbol": "htx_perp.BTC-USDT",
+            "tick_size": 0.1,
+            "lot_size": 1,
+            "min_ord_size": 1
+        },
+        {
+            "symbol": "htx_perp.ETH-USDT",
+            "tick_size": 0.01,
+            "lot_size": 1,
+            "min_ord_size": 1
+        }
+    ],
+    "file_feeder": {
+        "max_events": 20,
+        "htx_spot.btcusdt": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-spot-20261210-055336-905",
+        "htx_spot.ethusdt": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-spot-20261210-055336-905",
+        "htx_perp.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-perp-20261210-055336-904",
+        "htx_perp.ETH-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-perp-20261210-055336-904"
+    }
+}

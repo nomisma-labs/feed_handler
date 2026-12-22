@@ -45,3 +45,5 @@ Each default config merges BTC and ETH spot and perpetual feeds from
   bids and asks matched an independent reconstruction.
 - `crypto_com_feed_replay` processed all 13,207 records, including the data
   in initial replies and multiple trades in a single message.
+- `htx_feed_replay` processed all 80,883 records. Subscription replies and
+  pings produced no book, ticker or trade events.

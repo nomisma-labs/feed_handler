@@ -4,6 +4,7 @@
 # One subdirectory per app (docs/kit/howto.md#an-app). The sandbox holds experiments.
 
 add_subdirectory(instrument_db)
+add_subdirectory(htx/htx_feed_replay)
 add_subdirectory(crypto_com/crypto_com_feed_replay)
 add_subdirectory(coinbase/coinbase_feed_replay)
 add_subdirectory(deribit/deribit_feed_replay)
