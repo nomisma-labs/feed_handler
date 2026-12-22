@@ -8,22 +8,22 @@ module;
 export module nom.feed_handler:feed_handler_config;
 
 import std;
+import nom.json_config;
 import nom.market;
-import :raw_config;
 
 export namespace nom
 {
     struct feed_handler_config
     {
         // Exchange names such as "okx_spot" and "okx_perp" are direct keys under "feed_handler".
-        std::map<exchange, raw_config> feeds;
+        std::map<exchange, jcfg::raw_config> feeds;
 
         template <exchange Exchange> bool has_config() const noexcept
         {
             return feeds.contains(Exchange);
         }
 
-        template <exchange Exchange> const raw_config& get_config() const
+        template <exchange Exchange> const jcfg::raw_config& get_config() const
         {
             return feeds.at(Exchange);
         }
@@ -60,7 +60,7 @@ export namespace nom
                 const auto exchange = to_exchange(name);
                 if (exchange == nom::exchange::invalid)
                     throw std::invalid_argument("Unknown feed exchange: " + name);
-                parsed.feeds.emplace(exchange, value.get<raw_config>());
+                parsed.feeds.emplace(exchange, value.get<jcfg::raw_config>());
             }
             config = std::move(parsed);
         }

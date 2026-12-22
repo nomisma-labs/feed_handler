@@ -8,13 +8,16 @@ module;
 #include <cstdio>
 #endif
 
-export module nom.feed_handler.deribit:ob_builder;
+export module nom.feed_handler:deribit_ob_builder;
 
 import std;
 import nom.core;
 import nom.market;
-import nom.feed_handler;
-import :feed_events;
+import :deribit_feed_events;
+import :events;
+import :ob_types;
+import :order_book;
+import :traits;
 
 export namespace nom::deribit
 {

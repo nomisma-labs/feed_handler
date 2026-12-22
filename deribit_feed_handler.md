@@ -8,7 +8,7 @@
 Applying OKX defaults to every exchange gave an empty Deribit section the OKX
 endpoint and channels. Each child assembly now selects its own configuration type.
 
-1. `feed_handler_config` maps exchange names to `std::map<exchange, raw_config>`.
+1. `feed_handler_config` maps exchange names to `std::map<exchange, jcfg::raw_config>`.
    It preserves each JSON section and checks that every configured exchange has
    at least one matching instrument.
 2. During construction, `feeds_holder` skips unsupported exchanges and requires
@@ -18,8 +18,22 @@ endpoint and channels. Each child assembly now selects its own configuration typ
 
 OKX defines its defaults and checks in `okx/okx_feed_config.cppm`. It validates
 the heartbeat interval and channels before the WebSocket checks the endpoint.
-The live Deribit feed will supply its own configuration type. The JSON wrapper
-can move to `json_config` after the refactoring is complete.
+Deribit defines its own endpoint and channels in `deribit/deribit_feed_config.cppm`.
+Both use `nom::jcfg::raw_config` from `nom.json_config`.
+
+## Live and replay
+
+`nom.feed_handler` exports the Deribit parser and native book builder for both
+paths. The file feeder selects the instrument on replay. For live data each
+subscriber selects instruments from the store by exchange and subscribes to
+`book`, `ticker` and `trades` topics at 100 ms by default. It caches the sole
+instrument or looks up the notification's channel when several are subscribed.
+A JSON-RPC error or incomplete acknowledgement fails the feed.
+
+`live_feeder.json` keeps its OKX settings. Use `live_feeder_deribit.json` for
+Deribit spot and perpetual feeds. The two profiles can be combined by merging
+their instrument lists and exchange sections. All three applications use
+`apps/ob_printer.h` to print the ten best levels per side.
 
 ## Open issues
 

@@ -23,7 +23,8 @@ export namespace nom
 
     struct feed_handler_traits
     {
-        using supported_feeds = ::nom::supported_feeds<exchange::okx_spot, exchange::okx_perp>;
+        using supported_feeds = ::nom::
+            supported_feeds<exchange::okx_spot, exchange::okx_perp, exchange::deribit_spot, exchange::deribit_perp>;
     };
 
     // Marks the first notification of a logical feed event.

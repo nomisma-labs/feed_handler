@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
 #include <catch2/catch_test_macros.hpp>
+#include <json_config/config.h>
 
 import std;
 import nom.app;
 import nom.core;
 import nom.feed_handler;
-import nom.feed_handler.deribit;
 import nom.market;
 import nom.md;
 
@@ -89,6 +89,20 @@ namespace
             channel,
             data);
         pipeline.respond(event::market_data{clock::from_ts(123456), message});
+    }
+
+    TEST_CASE("Deribit maps an empty section to its own endpoint and channels")
+    {
+        const jcfg::raw_config raw;
+        auto config = raw.get<deribit::feed_config>();
+        CHECK(*config.connection->endpoint == "wss://www.deribit.com/ws/api/v2");
+        CHECK(*config.channels == std::vector<std::string>{"book", "ticker", "trades"});
+        REQUIRE(config.validate());
+
+        config.channels->push_back("ticker");
+        CHECK_FALSE(config.validate());
+        config.channels->clear();
+        CHECK_FALSE(config.validate());
     }
 
     TEST_CASE("Deribit checks the previous change before opening a book row")

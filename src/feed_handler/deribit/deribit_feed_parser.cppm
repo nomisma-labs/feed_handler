@@ -3,18 +3,18 @@
 
 module;
 
+#include <base/util/compiler_workarounds.h>
 #include <simdjson/implementation.h>
 
 #include <simdjson/dom.h>
 
-export module nom.feed_handler.deribit:feed_parser;
+export module nom.feed_handler:deribit_feed_parser;
 
 import std;
 import nom.core;
-import nom.feed_handler;
 import nom.market;
 import nom.md;
-import :feed_events;
+import :deribit_feed_events;
 
 export namespace nom::deribit
 {
@@ -38,7 +38,7 @@ export namespace nom::deribit
             deribit::feed_data feed_data_{};
         };
 
-        feed_parser() : last_change_(nom::ctx(this).instruments().size())
+        feed_parser() : last_change_(instrument_count())
         {
         }
 
@@ -67,6 +67,12 @@ export namespace nom::deribit
         }
 
     private:
+        // GCC 16 loses the bridge's initialization order when it inlines this lookup into the constructor.
+        NOM_GCC16_NOINLINE std::size_t instrument_count() const noexcept
+        {
+            return nom::ctx(this).instruments().size();
+        }
+
         static clock::time_point timestamp(const object& row)
         {
             const auto ms = row["timestamp"].get_int64().value();

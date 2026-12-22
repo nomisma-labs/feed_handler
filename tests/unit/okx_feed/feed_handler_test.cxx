@@ -57,7 +57,10 @@ namespace
     using default_feeds = feed_handler<default_app>::supported_feeds;
     using spot_feed = default_feeds::feed<default_app, exchange::okx_spot>;
     using perp_feed = default_feeds::feed<default_app, exchange::okx_perp>;
-    static_assert(std::same_as<default_feeds, supported_feeds<exchange::okx_spot, exchange::okx_perp>>);
+    static_assert(
+        std::same_as<
+            default_feeds,
+            supported_feeds<exchange::okx_spot, exchange::okx_perp, exchange::deribit_spot, exchange::deribit_perp>>);
     static_assert(!std::same_as<spot_feed, perp_feed>);
     static_assert(spot_feed::assembly::exchange == exchange::okx_spot);
     static_assert(perp_feed::assembly::exchange == exchange::okx_perp);
@@ -88,7 +91,7 @@ namespace
     template <typename ParentTraits, exchange Exchange>
     struct alignas(Exchange == exchange::okx_spot ? 64 : alignof(void*)) probe_feed
     {
-        probe_feed(feed_handler<ParentTraits>* parent, const raw_config& config) : log(ctx(parent).cfg().log)
+        probe_feed(feed_handler<ParentTraits>* parent, const jcfg::raw_config& config) : log(ctx(parent).cfg().log)
         {
             CHECK(&config == &ctx(parent).cfg().feed_handler.feeds.at(Exchange));
             if (log.fail_on == Exchange)
@@ -277,7 +280,7 @@ namespace
     TEST_CASE("The OKX bridge owns its typed defaults and overrides")
     {
         using bridge = detail::feed_handler_bridge<spot_feed::assembly>::context_mixin;
-        raw_config raw;
+        jcfg::raw_config raw;
         const bridge defaults(nullptr, raw);
         CHECK(*defaults.cfg().connection->heartbeat_sec == 20);
         CHECK(*defaults.cfg().channels == std::vector<std::string>{"books", "tickers", "trades"});

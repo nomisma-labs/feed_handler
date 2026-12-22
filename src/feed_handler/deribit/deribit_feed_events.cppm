@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
-export module nom.feed_handler.deribit:feed_events;
+export module nom.feed_handler:deribit_feed_events;
 
 import std;
 import nom.core;
-import nom.feed_handler;
 import nom.market;
+import :traits;
 
 export namespace nom::deribit
 {

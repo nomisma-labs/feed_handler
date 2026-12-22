@@ -6,6 +6,18 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
+- Add `nom::feed_handler` for live OKX and Deribit spot and perpetual feeds.
+  Each feed maps its own section of `feed_handler` from `nom::jcfg::raw_config`
+  during assembly construction and writes to the parent order books.
+- Add `deribit_feed_replay` and the Deribit book, ticker and trade pipeline shared
+  by replay and live subscriptions. Rename `okx_feeder` to `okx_feed_replay`.
+- Use `live_feeder_deribit.json` for Deribit spot and perpetual subscriptions.
+  Both replay apps and `live_feeder` print the ten best levels per side.
+- Read delivery time from `ctx.current_time()`. Order books no longer carry `ts`.
+- Use `md` v0.2.3 and `json_config` v0.11.0 in source and installed builds.
+
 ## [0.7.1] - 2026-12-20
 
 - Use `md` v0.2.2 and `json_config` v0.10.0. `instrument_db` and `okx_feeder`

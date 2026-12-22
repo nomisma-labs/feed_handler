@@ -3,6 +3,8 @@
 
 #include <json_config/config.h>
 
+#include "../../ob_printer.h"
+
 import std;
 import nom.app;
 import nom.asio_comm;
@@ -32,33 +34,6 @@ struct app_config
 };
 NOM_JCONFIG(app_config, log, app_control, instruments, feed_handler)
 
-template <typename Traits> struct ob_printer
-{
-    void on_response(const nom::event::finish_ob_update&) const
-    {
-        const auto& ctx = nom::ctx(this);
-        std::cout << nom::clock::format_utc(ctx.current_time()) << ' ' << ctx.curr_native_ob() << std::endl;
-    }
-
-    void on_response(const nom::event::ticker& event) const
-    {
-        header() << " ticker bid=" << event.bid << " ask=" << event.ask << std::endl;
-    }
-
-    void on_response(const nom::event::trade& event) const
-    {
-        header() << " trade id=" << event.trade_id << " side=" << event.side
-                 << " level=" << nom::ob::level{event.price, event.qty} << std::endl;
-    }
-
-private:
-    std::ostream& header() const
-    {
-        const auto& ctx = nom::ctx(this);
-        return std::cout << nom::clock::format_utc(ctx.current_time()) << ' ' << ctx.current_instrument()->symbol;
-    }
-};
-
 struct assembly : nom::assembly<assembly,
                                 nom::config_owner,
                                 nom::asio_service,
@@ -83,8 +58,9 @@ int main(int argc, char** argv)
         const auto arguments = nom::jcfg::parse_config_arguments(argc, argv, NOM_CONFIG_KEY_VALUE);
         if (arguments.help)
         {
-            std::cout << "Usage: live_feeder [options]\n"
-                         "Print the five best levels per side for live OKX instruments.\n";
+            std::cout
+                << "Usage: live_feeder [options]\n"
+                   "Print the ten best levels per side, tickers and trades for live OKX and Deribit instruments.\n";
             nom::jcfg::print_config_help(std::cout);
             return 0;
         }

@@ -7,7 +7,6 @@ import std;
 import nom.core;
 import nom.market;
 import :order_book;
-import :raw_config;
 
 export namespace nom::detail
 {
@@ -19,7 +18,7 @@ export namespace nom::detail
         class context_mixin
         {
         public:
-            context_mixin(parent* owner, const raw_config& config) : parent_(owner), config_(parse_config(config))
+            context_mixin(parent* owner, const jcfg::raw_config& config) : parent_(owner), config_(parse_config(config))
             {
                 if (const auto result = config_.validate(); !result)
                     throw std::invalid_argument(
@@ -54,7 +53,7 @@ export namespace nom::detail
         private:
             friend feed_handler_bridge;
 
-            static feed_config parse_config(const raw_config& config)
+            static feed_config parse_config(const jcfg::raw_config& config)
             {
                 try
                 {
