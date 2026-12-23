@@ -6,6 +6,14 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-24
+
+- Move the `sim_feeder` app and `nom.sim_feed_handler` module to the simulator
+  repository. Consumers of `nom::sim_feed_handler` now get that target from
+  `find_package(simulator CONFIG REQUIRED)`.
+- `nom.feed_handler` still provides `file_feeder`, the exchange parsers and
+  order book builders. The live and single-exchange replay apps remain here.
+
 ## [0.9.0] - 2026-12-24
 
 - Add Coinbase, Crypto.com and HTX spot and perpetual feeds to `live_feeder`,
