@@ -11,6 +11,7 @@ import nom.app;
 import nom.core;
 import nom.feed_handler;
 import nom.market;
+import nom.sim_feed_handler;
 
 struct sim_config
 {

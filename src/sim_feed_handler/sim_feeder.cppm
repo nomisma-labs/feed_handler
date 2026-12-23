@@ -11,15 +11,14 @@ module;
 #include <json_config/nlohmann_json.h>
 #include <spd_logger/logging.h>
 
-export module nom.feed_handler:sim_feeder;
+export module nom.sim_feed_handler:sim_feeder;
 
 import std;
 import nom.app;
 import nom.core;
+import nom.feed_handler;
 import nom.market;
 import nom.md;
-import :events;
-import :file_feed_stream;
 
 namespace nom::detail
 {

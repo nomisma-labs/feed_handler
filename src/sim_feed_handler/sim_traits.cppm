@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
-export module nom.feed_handler:sim_traits;
+export module nom.sim_feed_handler:sim_traits;
 
+import nom.feed_handler;
 import nom.market;
-import :traits;
 
 export namespace nom
 {

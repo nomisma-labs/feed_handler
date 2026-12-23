@@ -8,7 +8,7 @@ import nom.core;
 import nom.market;
 import nom.md;
 
-namespace nom::detail
+export namespace nom::detail
 {
     // Each stream keeps one record buffered while the other symbols advance.
     struct file_feed_stream

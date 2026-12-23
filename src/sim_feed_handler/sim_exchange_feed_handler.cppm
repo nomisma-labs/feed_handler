@@ -5,25 +5,14 @@ module;
 
 #include <json_config/config.h>
 
-export module nom.feed_handler:sim_exchange_feed_handler;
+export module nom.sim_feed_handler:sim_exchange_feed_handler;
 
 import std;
 import nom.core;
+import nom.feed_handler;
 import nom.market;
 import nom.md;
-import :traits;
 import :sim_traits;
-import :feed_handler_bridge;
-import :okx_feed_parser;
-import :okx_ob_builder;
-import :deribit_feed_parser;
-import :deribit_ob_builder;
-import :coinbase_feed_parser;
-import :coinbase_ob_builder;
-import :crypto_com_feed_parser;
-import :crypto_com_ob_builder;
-import :htx_feed_parser;
-import :htx_ob_builder;
 
 export namespace nom
 {

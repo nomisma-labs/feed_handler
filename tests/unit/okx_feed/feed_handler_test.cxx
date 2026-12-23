@@ -5,6 +5,8 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <json_config/config.h>
 
+#include "../feed_handler_fixture.h"
+
 import std;
 import nom.app;
 import nom.asio_comm;
@@ -15,20 +17,6 @@ import nom.market;
 namespace
 {
     using namespace nom;
-
-    struct settings
-    {
-        cfg_vector<instrument> instruments{
-            {{}, symbol{"okx_perp.BTC-USDT-SWAP"}, {0.1}, {0.01}, {0.01}},
-            {{}, symbol{"okx_spot.BTC-USDT"}, {0.1}, {1e-8}, {1e-5}},
-        };
-        feed_handler_config feed_handler;
-
-        std::expected<void, std::string> validate() const
-        {
-            return feed_handler.validate(instruments);
-        }
-    };
 
     template <typename Traits> struct lifecycle_observer
     {
@@ -80,15 +68,6 @@ namespace
         };
     };
 
-    // The log outlives the assembly, including when a feed constructor throws.
-    struct feed_log
-    {
-        std::vector<exchange> initialized, started, checked, stopped, destroyed;
-        std::vector<std::uintptr_t> addresses;
-        std::optional<exchange> fail_on;
-        std::function<void()> on_start;
-    };
-
     // Observe construction and fan-out without opening sockets.
     template <typename ParentTraits, exchange Exchange>
     struct alignas(Exchange == exchange::okx_spot ? 64 : alignof(void*)) probe_feed
@@ -137,10 +116,7 @@ namespace
 
     struct probe_app : assembly<probe_app, config_owner, instrument_store, feed_handler>
     {
-        struct config : settings
-        {
-            feed_log& log;
-        };
+        using config = probe_config;
 
         struct custom_traits : event_suppressors, feed_handler_traits
         {
@@ -148,60 +124,6 @@ namespace
             using suppressed_requests = type_list<event::app_start, event::app_stop, event::app_health_check>;
         };
     };
-
-    // A parent can provide registration without a file reader or a particular router type.
-    template <typename Traits> struct registration_probe
-    {
-        struct context_mixin
-        {
-            void register_feed(exchange target, const auto&)
-            {
-                auto& log = nom::ctx<Traits>(this).cfg().log;
-                if (log.fail_on == target)
-                    throw std::runtime_error("registration failed");
-                log.initialized.push_back(target);
-            }
-        };
-
-        void on_response(const auto&)
-        {
-        }
-    };
-
-    struct sim_probe_app : assembly<sim_probe_app, config_owner, instrument_store, registration_probe, feed_handler>
-    {
-        using config = probe_app::config;
-
-        struct custom_traits : event_suppressors, feed_handler_traits
-        {
-            using supported_feeds = sim_supported_feeds<exchange::okx_spot, exchange::okx_perp>;
-            using suppressed_requests = type_list<event::app_start, event::app_stop>;
-        };
-    };
-
-    TEST_CASE("Simulated children register once with the parent during construction")
-    {
-        feed_log log;
-        sim_probe_app::config config{{}, log};
-        config.feed_handler.feeds[exchange::okx_spot] = {};
-        config.feed_handler.feeds[exchange::okx_perp] = {};
-
-        SECTION("starting the same assembly again keeps its registrations")
-        {
-            relay<sim_probe_app> app(config);
-            CHECK(log.initialized == std::vector{exchange::okx_spot, exchange::okx_perp});
-            app.request(event::app_start{});
-            app.request(event::app_stop{});
-            app.request(event::app_start{});
-            CHECK(log.initialized == std::vector{exchange::okx_spot, exchange::okx_perp});
-        }
-        SECTION("the second registration fails")
-        {
-            log.fail_on = exchange::okx_perp;
-            CHECK_THROWS_WITH(relay<sim_probe_app>{config}, "registration failed");
-            CHECK(log.initialized == std::vector{exchange::okx_spot});
-        }
-    }
 
     TEST_CASE("Configured feeds are constructed with the assembly and reused on restart")
     {
