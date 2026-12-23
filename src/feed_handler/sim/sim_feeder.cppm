@@ -21,6 +21,36 @@ import nom.md;
 import :events;
 import :file_feed_stream;
 
+namespace nom::detail
+{
+    clock::time_point stop_time(clock::time_point first, std::string_view duration)
+    {
+        using namespace std::chrono_literals;
+        const clock::duration unit = duration.back() == 'h' ? 1h : 1min;
+        std::uint64_t count{};
+        const auto result = std::from_chars(duration.data(), duration.data() + duration.size() - 1, count);
+
+        // A cutoff beyond the last representable timestamp includes every record.
+        const auto last = clock::time_point::max();
+        const auto remaining = static_cast<std::uint64_t>(clock::ts(last)) - clock::ts(first);
+        if (result.ec != std::errc{} || count > remaining / unit.count())
+            return last;
+        return clock::from_ts(clock::ts(first) + count * unit.count());
+    }
+
+    struct later_stream
+    {
+        bool operator()(const file_feed_stream* left, const file_feed_stream* right) const noexcept
+        {
+            if (left->record.recv_ts != right->record.recv_ts)
+                return left->record.recv_ts > right->record.recv_ts;
+            return left->source->id > right->source->id;
+        }
+    };
+
+    using stream_queue = std::priority_queue<file_feed_stream*, std::vector<file_feed_stream*>, later_stream>;
+} // namespace nom::detail
+
 export namespace nom
 {
     struct sim_feeder_config
@@ -130,40 +160,11 @@ export namespace nom
         }
 
     private:
-        using stream = detail::file_feed_stream;
-
-        static clock::time_point stop_time(clock::time_point first, std::string_view duration)
-        {
-            using namespace std::chrono_literals;
-            const clock::duration unit = duration.back() == 'h' ? 1h : 1min;
-            std::uint64_t count{};
-            const auto result = std::from_chars(duration.data(), duration.data() + duration.size() - 1, count);
-
-            // A cutoff beyond the last representable timestamp includes every record.
-            const auto last = clock::time_point::max();
-            const auto remaining = static_cast<std::uint64_t>(clock::ts(last)) - clock::ts(first);
-            if (result.ec != std::errc{} || count > remaining / unit.count())
-                return last;
-            return clock::from_ts(clock::ts(first) + count * unit.count());
-        }
-
-        struct later
-        {
-            bool operator()(const stream* left, const stream* right) const noexcept
-            {
-                if (left->record.recv_ts != right->record.recv_ts)
-                    return left->record.recv_ts > right->record.recv_ts;
-                return left->source->id > right->source->id;
-            }
-        };
-
-        using stream_queue = std::priority_queue<stream*, std::vector<stream*>, later>;
-
-        stream_queue prepare_replay()
+        detail::stream_queue prepare_replay()
         {
             auto& ctx = nom::ctx(this);
             const auto& config = ctx.cfg().sim_feeder;
-            stream_queue pending;
+            detail::stream_queue pending;
             for (const auto& [symbol, folder] : config.feeds)
             {
                 const auto index = std::to_underlying(symbol.exchange);
@@ -177,14 +178,11 @@ export namespace nom
             }
 
             if (pending.empty())
-            {
-                streams_.clear();
-                return pending;
-            }
+                throw std::runtime_error("sim_feeder: all configured streams are empty");
 
             const auto first = pending.top()->record.recv_ts;
             if (config.stop_after)
-                stop_at_ = stop_time(first, *config.stop_after);
+                stop_at_ = detail::stop_time(first, *config.stop_after);
 
             // Only the simulation clock origin includes the allowance for feed latency.
             start_time_ = clock::hour_start(first - std::chrono::seconds{10});
@@ -217,8 +215,8 @@ export namespace nom
             streams_.clear();
         }
 
-        std::deque<stream> streams_;
-        stream_queue pending_;
+        std::deque<detail::file_feed_stream> streams_;
+        detail::stream_queue pending_;
         clock::hour_point start_time_{};
         clock::time_point stop_at_ = clock::time_point::max();
     };

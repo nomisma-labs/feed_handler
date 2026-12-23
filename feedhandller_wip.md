@@ -53,7 +53,8 @@ loop. The standalone replay apps still accept `file_feeder.max_events`.
 Each `sim_feed_input` registers its exchange callback through the bridge's
 `parent()` context during construction. The callback stays registered for the
 assembly's lifetime. At `app_start`, `sim_feeder` closes registration, checks the
-routes, opens the streams and calculates the replay window.
+routes, opens the streams and calculates the replay window. Startup fails if
+all configured streams are empty.
 
 After startup the application calls `ctx.run_feeder()` once. The feeder sends
 `feed_started` just before the first delivery and `feed_finished` just after

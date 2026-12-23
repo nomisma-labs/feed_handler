@@ -250,16 +250,14 @@ TEST_CASE_METHOD(capture, "The earliest stream sets the simulation cutoff even w
     CHECK(ctx.last_recv_ts == first);
 }
 
-TEST_CASE_METHOD(capture, "Empty simulation streams emit no feed events with a duration limit")
+TEST_CASE_METHOD(capture, "Simulation startup fails when all configured streams are empty")
 {
     std::ofstream{folder / "btc.dat"};
     std::ofstream{folder / "eth.dat"};
     simulation.sim_feeder.stop_after = "1m";
     relay<sim_replay> app(simulation);
     app.ctx().register_feed(exchange::okx_spot, [](instrument_ptr, const event::market_data&) { FAIL("Empty feed"); });
-    app.request(event::app_start{});
-    app.ctx().run_feeder();
-    app.ctx().run_feeder();
+    CHECK_THROWS_WITH(app.request(event::app_start{}), "sim_feeder: all configured streams are empty");
     CHECK_FALSE(app.ctx().start_time);
     CHECK_FALSE(app.ctx().last_recv_ts);
 }
