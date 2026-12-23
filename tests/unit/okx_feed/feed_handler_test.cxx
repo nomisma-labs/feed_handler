@@ -149,6 +149,62 @@ namespace
         };
     };
 
+    // A parent can provide registration without a file reader or a particular router type.
+    template <typename Traits> struct registration_probe
+    {
+        struct context_mixin
+        {
+            void register_feed(exchange target, const auto&)
+            {
+                auto& log = nom::ctx<Traits>(this).cfg().log;
+                if (log.fail_on == target)
+                    throw std::runtime_error("registration failed");
+                log.initialized.push_back(target);
+            }
+
+            void unregister_feed(exchange target) noexcept
+            {
+                nom::ctx<Traits>(this).cfg().log.destroyed.push_back(target);
+            }
+        };
+
+        void on_response(const auto&)
+        {
+        }
+    };
+
+    struct sim_probe_app : assembly<sim_probe_app, config_owner, instrument_store, registration_probe, feed_handler>
+    {
+        using config = probe_app::config;
+
+        struct custom_traits : event_suppressors, feed_handler_traits
+        {
+            using supported_feeds = sim_supported_feeds<exchange::okx_spot, exchange::okx_perp>;
+        };
+    };
+
+    TEST_CASE("Simulated children release their registrations through the parent context")
+    {
+        feed_log log;
+        sim_probe_app::config config{{}, log};
+        config.feed_handler.feeds[exchange::okx_spot] = {};
+        config.feed_handler.feeds[exchange::okx_perp] = {};
+
+        SECTION("normal teardown")
+        {
+            relay<sim_probe_app> app(config);
+            CHECK(log.initialized == std::vector{exchange::okx_spot, exchange::okx_perp});
+            CHECK(log.destroyed.empty());
+        }
+        SECTION("the second registration fails")
+        {
+            log.fail_on = exchange::okx_perp;
+            CHECK_THROWS_WITH(relay<sim_probe_app>{config}, "registration failed");
+            CHECK(log.initialized == std::vector{exchange::okx_spot});
+        }
+        CHECK(log.destroyed == log.initialized);
+    }
+
     TEST_CASE("Configured feeds are constructed with the assembly and reused on restart")
     {
         init_logger(main_logger);

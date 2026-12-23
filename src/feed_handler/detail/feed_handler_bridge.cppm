@@ -12,17 +12,23 @@ export namespace nom::detail
 {
     template <typename ChildTraits> struct feed_handler_bridge
     {
-        using parent = typename ChildTraits::parent;
+        using parent_type = typename ChildTraits::parent;
         using feed_config = typename ChildTraits::feed_config;
 
         class context_mixin
         {
         public:
-            context_mixin(parent* owner, const jcfg::raw_config& config) : parent_(owner), config_(parse_config(config))
+            context_mixin(parent_type* owner, const jcfg::raw_config& config)
+                : parent_(owner), config_(parse_config(config))
             {
                 if (const auto result = config_.validate(); !result)
                     throw std::invalid_argument(
                         std::format("/feed_handler/{}{}", enum_to_string(ChildTraits::exchange), result.error()));
+            }
+
+            auto& parent() const noexcept
+            {
+                return nom::ctx(parent_);
             }
 
             const feed_config& cfg() const noexcept
@@ -32,22 +38,22 @@ export namespace nom::detail
 
             const auto& instruments() const noexcept
             {
-                return nom::ctx(parent_).instruments();
+                return parent().instruments();
             }
 
             std::span<ob::order_book> shared_native_books() const noexcept
             {
-                return nom::ctx(parent_).books_;
+                return parent().books_;
             }
 
             auto& get_io() const noexcept
             {
-                return nom::ctx(parent_).io;
+                return parent().io;
             }
 
             auto create_timer(std::string name) const
             {
-                return nom::ctx(parent_).create_timer(std::move(name));
+                return parent().create_timer(std::move(name));
             }
 
         private:
@@ -70,7 +76,7 @@ export namespace nom::detail
                 }
             }
 
-            parent* parent_;
+            parent_type* parent_;
             feed_config config_;
         };
 

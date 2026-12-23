@@ -70,6 +70,16 @@ namespace
         };
     };
 
+    struct sim_replay : assembly<sim_replay, config_owner, instrument_store, sim_feeder>
+    {
+        using config = replay::config;
+
+        struct custom_traits : event_suppressors
+        {
+            using suppressed_responses = type_list<event::sim::feed_started, event::sim::feed_finished>;
+        };
+    };
+
     struct capture
     {
         std::filesystem::path folder =
@@ -94,30 +104,25 @@ namespace
     };
 } // namespace
 
-TEST_CASE("The simulation router delivers the original record only to a registered exchange")
+TEST_CASE_METHOD(capture, "The simulation feeder delivers records only to the registered exchange")
 {
-    sim_md_router router;
-    const replay::config config;
-    const instrument_ptr btc{config.instruments[0]};
-    const instrument_ptr eth{config.instruments[1]};
-    const event::market_data record{clock::from_ts(42), "payload"};
-    std::vector<std::string_view> seen;
+    std::ofstream(folder / "btc.dat") << "42 btc\n";
+    std::ofstream(folder / "eth.dat") << "43 eth\n";
+    relay<sim_replay> app(config);
+    auto& ctx = app.ctx();
+    std::vector<std::string> seen;
     const auto receive = [&](instrument_ptr source, const event::market_data& data)
-    {
-        CHECK(&data == &record);
-        seen.push_back(source->symbol.name);
-    };
+    { seen.push_back(std::format("{} {} {}", source->symbol.name, clock::ts(data.recv_ts), data.payload)); };
 
-    router.register_feed(exchange::deribit_perp, receive);
-    CHECK_THROWS_AS(router.route(btc, record), std::invalid_argument);
-    CHECK_THROWS_AS(router.register_feed(exchange::okx_spot, {}), std::invalid_argument);
-    router.register_feed(exchange::okx_spot, receive);
-    CHECK_THROWS_AS(router.register_feed(exchange::okx_spot, receive), std::logic_error);
-    router.route(btc, record);
-    router.route(eth, record);
-    router.unregister_feed(exchange::okx_spot);
-    CHECK_THROWS_AS(router.route(eth, record), std::invalid_argument);
-    CHECK(seen == std::vector<std::string_view>{"BTC-USDT", "ETH-USDT"});
+    ctx.register_feed(exchange::deribit_perp, receive);
+    CHECK_THROWS_WITH(ctx.run_feeder(), "No simulated feed for okx_spot");
+    CHECK_THROWS_AS(ctx.register_feed(exchange::okx_spot, {}), std::invalid_argument);
+    ctx.register_feed(exchange::okx_spot, receive);
+    CHECK_THROWS_AS(ctx.register_feed(exchange::okx_spot, receive), std::logic_error);
+    ctx.run_feeder();
+    ctx.unregister_feed(exchange::okx_spot);
+    CHECK_THROWS_WITH(ctx.run_feeder(), "No simulated feed for okx_spot");
+    CHECK(seen == std::vector<std::string>{"BTC-USDT 42 btc", "ETH-USDT 43 eth"});
 }
 
 TEST_CASE("The store reports instrument validation errors before preparing its instruments")

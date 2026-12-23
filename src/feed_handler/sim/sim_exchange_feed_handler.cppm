@@ -14,7 +14,6 @@ import nom.md;
 import :traits;
 import :sim_traits;
 import :feed_handler_bridge;
-import :sim_md_router;
 import :okx_feed_parser;
 import :okx_ob_builder;
 import :deribit_feed_parser;
@@ -62,14 +61,14 @@ namespace nom::detail
             instrument_ptr source_;
         };
 
-        sim_feed_input(typename Traits::parent* owner, const jcfg::raw_config&) : router_(nom::ctx(owner))
+        sim_feed_input()
         {
-            router_.register_feed(Traits::exchange,
-                                  [this](instrument_ptr source, const event::market_data& record)
-                                  {
-                                      nom::ctx(this).source_ = source;
-                                      relay<Traits>::pass_response(this, record);
-                                  });
+            const auto deliver = [this](instrument_ptr source, const event::market_data& record)
+            {
+                nom::ctx(this).source_ = source;
+                relay<Traits>::pass_response(this, record);
+            };
+            nom::ctx(this).parent().register_feed(Traits::exchange, deliver);
         }
 
         sim_feed_input(const sim_feed_input&) = delete;
@@ -77,11 +76,8 @@ namespace nom::detail
 
         ~sim_feed_input()
         {
-            router_.unregister_feed(Traits::exchange);
+            nom::ctx(this).parent().unregister_feed(Traits::exchange);
         }
-
-    private:
-        sim_md_router& router_;
     };
 
     template <exchange Exchange> struct sim_feed_assembly_traits;

@@ -47,8 +47,8 @@ Each default config merges BTC and ETH spot and perpetual feeds from
 
 ## Multi-exchange simulation
 
-`sim_feeder` shares the file merge loop with `file_feeder`. Its context exposes
-`sim_md_router` so each simulated child can register for one exchange. The child
+`sim_feeder` shares the file merge loop with `file_feeder`. Each simulated child
+registers for one exchange through the bridge's `parent()` context. The child
 receives the instrument with the record and uses the same parser, native builder
 and parent books as the live feed. The parent forwards platform events to one
 simulation book builder and validator.

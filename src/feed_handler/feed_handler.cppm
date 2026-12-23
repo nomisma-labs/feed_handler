@@ -23,7 +23,7 @@ export import :feed_handler_bridge;
 export import :feeds_holder;
 export import :file_feeder;
 export import :sim_traits;
-export import :sim_md_router;
+export import :sim_feeder;
 export import :sim_exchange_feed_handler;
 export import :instrument_store;
 export import :ob_types;
