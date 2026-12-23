@@ -45,6 +45,23 @@ Each default config merges BTC and ETH spot and perpetual feeds from
 - `htx_feed_replay` processed all 80,883 records. Subscription replies and
   pings produced no book, ticker or trade events.
 
+## Multi-exchange simulation
+
+`sim_feeder` shares the file merge loop with `file_feeder`. Its context exposes
+`sim_md_router` so each simulated child can register for one exchange. The child
+receives the instrument with the record and uses the same parser, native builder
+and parent books as the live feed. The parent forwards platform events to one
+simulation book builder and validator.
+
+An empty object in `feed_handler` enables a branch. Each input symbol must
+exist in `instruments`, and the input exchanges must match the enabled
+branches. Extra instruments are allowed. Several symbols can share a folder.
+
+The sample uses the eight spot and perpetual feeds captured together.
+The earlier OKX session would fill the entire sample limit before the other
+feeds start. A full replay covering all ten branches and 20 instruments
+produced the same market events as merging the standalone replay outputs.
+
 ## Live profiles
 
 The standalone dev config is unchanged. The generated profiles include both

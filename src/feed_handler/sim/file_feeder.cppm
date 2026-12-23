@@ -67,6 +67,52 @@ namespace nom::detail
         std::size_t line_number_{};
         std::string line_;
     };
+
+    template <typename Traits> void replay_files(auto* node, auto deliver)
+    {
+        auto& ctx = nom::ctx(node);
+        const auto& config = ctx.cfg().file_feeder;
+        if (const auto valid = config.validate(); !valid)
+            throw std::invalid_argument("/file_feeder" + valid.error());
+        if (config.max_events == 0u)
+            return;
+
+        using stream = file_feed_stream;
+        const auto later = [](const stream* left, const stream* right)
+        {
+            if (left->record.recv_ts != right->record.recv_ts)
+                return left->record.recv_ts > right->record.recv_ts;
+            return left->source->id > right->source->id;
+        };
+        std::deque<stream> streams;
+        std::priority_queue<stream*, std::vector<stream*>, decltype(later)> pending;
+        for (const auto& [symbol, folder] : config.feeds)
+        {
+            auto& input = streams.emplace_back(ctx.get_instrument(symbol), folder.path);
+            if (input.read_next())
+                pending.push(&input);
+        }
+
+        if (pending.empty())
+            return;
+
+        // Allow for feed latency before the parser exposes the first exchange timestamp.
+        const auto start_time = clock::hour_start(pending.top()->record.recv_ts - std::chrono::seconds{10});
+        relay<Traits>::pass_response(node, event::sim::feed_started{start_time});
+        std::uint64_t replayed = 0;
+        stream* input = nullptr;
+        do
+        {
+            input = pending.top();
+            pending.pop();
+            deliver(input->source, std::as_const(input->record));
+            if (config.max_events && ++replayed == *config.max_events)
+                break;
+            if (input->read_next())
+                pending.push(input);
+        } while (!pending.empty());
+        relay<Traits>::pass_response(node, event::sim::feed_finished{input->record.recv_ts});
+    }
 } // namespace nom::detail
 
 export namespace nom
@@ -94,7 +140,13 @@ export namespace nom
             void run_feeder()
             {
                 auto& body = static_cast<typename Traits::body&>(*this);
-                static_cast<file_feeder&>(body).run();
+                auto& node = static_cast<file_feeder&>(body);
+                const auto deliver = [&](instrument_ptr source, const event::market_data& record)
+                {
+                    feed_instrument_ = source;
+                    relay<Traits>::pass_response(&node, record);
+                };
+                detail::replay_files<Traits>(&node, deliver);
             }
 
             // Identifies the source of the market_data response during synchronous delivery.
@@ -104,56 +156,7 @@ export namespace nom
             }
 
         private:
-            friend file_feeder;
             instrument_ptr feed_instrument_;
         };
-
-    private:
-        void run()
-        {
-            auto& ctx = nom::ctx(this);
-            const auto& config = ctx.cfg().file_feeder;
-            if (const auto valid = config.validate(); !valid)
-                throw std::invalid_argument("/file_feeder" + valid.error());
-            if (config.max_events == 0u)
-                return;
-
-            using stream = detail::file_feed_stream;
-            const auto later = [](const stream* left, const stream* right)
-            {
-                if (left->record.recv_ts != right->record.recv_ts)
-                    return left->record.recv_ts > right->record.recv_ts;
-                return left->source->id > right->source->id;
-            };
-            std::deque<stream> streams;
-            std::priority_queue<stream*, std::vector<stream*>, decltype(later)> pending;
-            for (const auto& [symbol, folder] : config.feeds)
-            {
-                auto& input = streams.emplace_back(ctx.get_instrument(symbol), folder.path);
-                if (input.read_next())
-                    pending.push(&input);
-            }
-
-            if (pending.empty())
-                return;
-
-            // Allow for feed latency before the parser exposes the first exchange timestamp.
-            const auto start_time = clock::hour_start(pending.top()->record.recv_ts - std::chrono::seconds{10});
-            relay<Traits>::pass_response(this, event::sim::feed_started{start_time});
-            std::uint64_t replayed = 0;
-            stream* input = nullptr;
-            do
-            {
-                input = pending.top();
-                pending.pop();
-                ctx.feed_instrument_ = input->source;
-                relay<Traits>::pass_response(this, std::as_const(input->record));
-                if (config.max_events && ++replayed == *config.max_events)
-                    break;
-                if (input->read_next())
-                    pending.push(input);
-            } while (!pending.empty());
-            relay<Traits>::pass_response(this, event::sim::feed_finished{input->record.recv_ts});
-        }
     };
 } // namespace nom

@@ -31,6 +31,14 @@ foreach(market IN ITEMS coinbase crypto_com htx)
     endif()
 endforeach()
 
+if(nom_build_tests AND TARGET sim_feeder)
+    find_package(Python 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME ${PROJECT_NAME}_sim_feeder
+        COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/sim_feeder_test.py
+            $<TARGET_FILE:sim_feeder>)
+    set_tests_properties(${PROJECT_NAME}_sim_feeder PROPERTIES LABELS integration)
+endif()
+
 if(nom_build_tests AND TARGET live_feeder)
     find_package(Python 3.10 REQUIRED COMPONENTS Interpreter)
     find_program(openssl_executable openssl REQUIRED)
