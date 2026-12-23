@@ -3,14 +3,13 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-`okx_feed_replay` shows how each captured record moves through the feed handler. The following
-nodes print to stdout in response order.
+`okx_feed_replay` shows how each captured record moves through the feed handler. Two
+assembly nodes print to stdout.
 
 | Printer | Output |
 | --- | --- |
-| `proxy_sim_service` | Prints `feed_started` and `feed_finished`, each with its timestamp in Unix microseconds and UTC. |
 | `md_printer` | Prints the receive timestamp, qualified symbol, and original payload for every record, then passes it to `nom::okx::feed_parser`. |
-| `ob_printer` | Prints the simulation book as a price-and-size table on each `finish_ob_update` and one line for each platform `ticker` or `trade`. |
+| `ob_printer` | Prints `feed_started` and `feed_finished`, the simulated book on each `finish_ob_update`, and one line per `ticker` or `trade`. |
 
 The assembly enables `emit_sim_ob_update_events` on the OKX builder. The simulation builder
 clears the active book on `start_ob_snapshot` and applies each level update. On every
@@ -19,9 +18,9 @@ of the native and simulated books before the printer reads the result. A mismatc
 stops replay and the app exits with an error.
 
 The app calls `app.ctx().run_feeder()` between `app_start` and `app_stop`.
-For a nonempty replay, `proxy_sim_service` prints the start time before the first record
+For a nonempty replay, `ob_printer` prints the start time before the first record
 and the last delivered record's receive time after all its events.
-Synchronous replay needs no separate clock. The proxy forwards `ctx.feed_instrument()` through
+Synchronous replay needs no separate clock. `proxy_sim_service` forwards `ctx.feed_instrument()` through
 `ctx.current_instrument()` and the record's `recv_ts` through `ctx.current_time()`.
 The simulation builder and the ticker and trade printers use these two accessors.
 Each platform output starts with the capture receive time in UTC (`YYYY-MM-DD HH:MM:SS.ffffffZ`),

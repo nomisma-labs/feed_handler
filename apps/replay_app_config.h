@@ -5,15 +5,10 @@
 
 #include <json_config/config.h>
 
-#include "ob_printer.h"
-#include "replay_observer.h"
-
 import std;
-import nom.app;
 import nom.core;
 import nom.feed_handler;
 import nom.market;
-import nom.md;
 
 struct app_config
 {
@@ -42,29 +37,3 @@ struct app_config
     }
 };
 NOM_JCONFIG(app_config, log, instruments, file_feeder)
-
-template <typename Traits> struct md_printer
-{
-    void on_response(const nom::event::market_data& event)
-    {
-        std::cout << nom::clock::ts(event.recv_ts) << ' ' << nom::ctx(this).feed_instrument()->symbol << ' '
-                  << event.payload << '\n';
-        nom::relay<Traits>::pass_response(this, event);
-    }
-};
-
-template <typename Traits> struct proxy_sim_service : replay_observer<Traits>
-{
-    struct context_mixin
-    {
-        inline nom::clock::time_point current_time() const noexcept
-        {
-            return nom::ctx<Traits>(this).feed_data().recv_ts;
-        }
-
-        inline nom::instrument_ptr current_instrument() const noexcept
-        {
-            return nom::ctx<Traits>(this).feed_instrument();
-        }
-    };
-};

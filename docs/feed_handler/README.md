@@ -79,7 +79,7 @@ For each record, the feeder delivers a synchronous `nom::event::market_data` res
 A receiving node can read `nom::ctx(this).feed_instrument()` to identify the source
 and copy `event.payload` if it needs the bytes after the handler returns.
 After the last record, `nom::event::sim::feed_finished` carries that record's receive
-time in `last_recv_ts`. In [okx_feed_replay][example], `proxy_sim_service` prints both feed events.
+time in `last_recv_ts`. In [okx_feed_replay][example], `ob_printer` prints both feed events.
 The application can then send `nom::event::app_stop`.
 
 ## Feed parser and OB builder workflow

@@ -1,7 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
-#include "../../feed_replay.h"
+#include "../../replay_app_config.h"
+
+#include "../../md_printer.h"
+#include "../../ob_printer.h"
+#include "../../proxy_sim_service.h"
+
+import std;
+import nom.app;
+import nom.core;
+import nom.feed_handler;
 
 struct assembly : nom::assembly<assembly,
                                 nom::config_owner,

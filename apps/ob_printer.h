@@ -10,6 +10,18 @@ import nom.market;
 
 template <typename Traits> struct ob_printer
 {
+    void on_response(const nom::event::sim::feed_started& event) const noexcept
+    {
+        std::cout << nom::clock::ts(event.start_time) << " feed_started " << nom::clock::format_utc(event.start_time)
+                  << std::endl;
+    }
+
+    void on_response(const nom::event::sim::feed_finished& event) const noexcept
+    {
+        std::cout << nom::clock::ts(event.last_recv_ts) << " feed_finished "
+                  << nom::clock::format_utc(event.last_recv_ts) << std::endl;
+    }
+
     void on_response(const nom::event::finish_ob_update&) const
     {
         const auto& ctx = nom::ctx(this);
