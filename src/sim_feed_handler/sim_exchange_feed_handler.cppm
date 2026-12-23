@@ -3,6 +3,7 @@
 
 module;
 
+#include <base/util/compiler_workarounds.h>
 #include <json_config/config.h>
 
 export module nom.sim_feed_handler:sim_exchange_feed_handler;
@@ -50,7 +51,8 @@ namespace nom::detail
             instrument_ptr instr_;
         };
 
-        sim_feed_input()
+        // GCC 16 loses the bridge's initialization order when it inlines this constructor.
+        NOM_GCC16_NOINLINE sim_feed_input()
         {
             const auto deliver = [this](instrument_ptr instr, const event::market_data& record)
             {

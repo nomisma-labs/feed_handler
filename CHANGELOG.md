@@ -6,6 +6,18 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-24
+
+- Add Coinbase, Crypto.com and HTX spot and perpetual feeds to `live_feeder`,
+  with a standalone replay app for each exchange. HTX uses zlib to decompress
+  WebSocket messages, so source and installed builds now require zlib.
+- Add the `nom.sim_feed_handler` module and `nom::sim_feed_handler` target.
+  The `sim_feeder` app merges captures by receive time and routes each record
+  to its exchange handler. The optional `stop_after` setting limits replay
+  to a duration in minutes or hours.
+  `file_feeder` remains in `nom.feed_handler` for single-exchange replay.
+- Refresh the example captures and replay configurations.
+
 ## [0.8.0] - 2026-12-22
 
 - Add `nom::feed_handler` for live OKX and Deribit spot and perpetual feeds.
