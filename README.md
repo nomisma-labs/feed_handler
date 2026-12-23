@@ -19,6 +19,10 @@ Feed handler relies on the market instrument model defined in the
 - [instrument_db][instruments] loads and prints the instrument definitions
   used by the feed handler.
 
+## Future work
+The [simulated feed handler proposal][sim-proposal] compares two ways to replay
+multiple exchanges in one simulation.
+
 ## Licensing
 
 Project code uses the [Sustainable Use License 1.0][license]. The shared build kit
@@ -52,6 +56,7 @@ See the [documentation index][docs], [development guide][guide],
 [mit]: cmake/kit/LICENSE
 [toolchain]: docs/kit/build.md#toolchain
 [build]: docs/kit/build.md
+[sim-proposal]: docs/sim_feed_handler_proposal.md
 [docs]: docs/README.md
 [guide]: docs/kit/howto.md
 [agents]: AGENTS.md
