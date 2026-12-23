@@ -14,7 +14,7 @@ import :file_feed_stream;
 
 namespace nom::detail
 {
-    file_feed_stream::file_feed_stream(const instrument& value, const std::filesystem::path& folder) : source(value)
+    file_feed_stream::file_feed_stream(const instrument& instr, const std::filesystem::path& folder) : instr_ptr(instr)
     {
         const auto index_path = folder / "meta" / "index.json";
         read_fstream index_file(index_path);
@@ -23,7 +23,7 @@ namespace nom::detail
             const auto index = nlohmann::json::parse(index_file.stream());
             for (const auto& entry : index.at("files").get_ref<const nlohmann::json::array_t&>())
             {
-                if (entry.at("symbol").get_ref<const std::string&>() != value.symbol.name)
+                if (entry.at("symbol").get_ref<const std::string&>() != instr.symbol.name)
                     continue;
                 const auto& name = entry.at("path").get_ref<const std::string&>();
                 if (std::filesystem::path(name).has_parent_path())
@@ -39,6 +39,6 @@ namespace nom::detail
             throw std::runtime_error("Invalid per-symbol index " + index_path.string() + ": " + error.what());
         }
         if (files_.empty())
-            throw std::runtime_error("No feed files for " + value.symbol.name + " in " + index_path.string());
+            throw std::runtime_error("No feed files for " + instr.symbol.name + " in " + index_path.string());
     }
 } // namespace nom::detail

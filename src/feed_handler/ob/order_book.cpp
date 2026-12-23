@@ -23,8 +23,8 @@ namespace nom::ob
         {
             std::vector<order_book> books;
             books.reserve(instruments.size());
-            for (const auto& instrument : instruments)
-                books.emplace_back(instrument);
+            for (const auto& instr : instruments)
+                books.emplace_back(instr);
             return books;
         }
     } // namespace detail

@@ -36,7 +36,7 @@ namespace nom::okx::detail
         public:
             instrument_ptr feed_instrument() const noexcept
             {
-                return source_;
+                return instr_;
             }
 
             clock::time_point current_time() const noexcept
@@ -46,7 +46,7 @@ namespace nom::okx::detail
 
         private:
             friend subscriber;
-            instrument_ptr source_;
+            instrument_ptr instr_;
         };
 
         subscriber()
@@ -55,22 +55,22 @@ namespace nom::okx::detail
         {
             auto& ctx = nom::ctx(this);
             auto subscribed = std::views::filter(
-                ctx.instruments(), [](const instrument& entry) { return entry.symbol.exchange == Traits::exchange; });
+                ctx.instruments(), [](const instrument& instr) { return instr.symbol.exchange == Traits::exchange; });
             const auto count = std::ranges::distance(subscribed);
             if (count > 1)
                 instruments_by_name_.reserve(static_cast<std::size_t>(count));
 
             const auto& channels = *cfg().channels;
             auto args = nlohmann::json::array();
-            for (const auto& entry : subscribed)
+            for (const auto& instr : subscribed)
             {
                 if (count == 1)
-                    ctx.source_ = instrument_ptr{entry};
+                    ctx.instr_ = instrument_ptr{instr};
                 else
-                    instruments_by_name_.emplace(entry.symbol.name, instrument_ptr{entry});
+                    instruments_by_name_.emplace(instr.symbol.name, instrument_ptr{instr});
 
                 for (const auto& channel : channels)
-                    args.push_back({{"channel", channel}, {"instId", entry.symbol.name}});
+                    args.push_back({{"channel", channel}, {"instId", instr.symbol.name}});
             }
             subscription_ = nlohmann::json{{"op", "subscribe"}, {"args", std::move(args)}}.dump();
 
@@ -184,7 +184,7 @@ namespace nom::okx::detail
                     LERROR("OKX received data for an unsubscribed instrument '{}'", name);
                     return;
                 }
-                nom::ctx(this).source_ = found->second;
+                nom::ctx(this).instr_ = found->second;
             }
             relay<Traits>::pass_response(this, record);
         }

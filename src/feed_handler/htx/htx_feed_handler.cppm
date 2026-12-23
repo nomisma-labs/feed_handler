@@ -86,10 +86,10 @@ namespace nom::htx::detail
             : socket_(nom::ctx(this).get_io().get_executor(), url(cfg().connection.endpoint)),
               subscribe_timer_(nom::ctx(this).create_timer("htx.subscribe"))
         {
-            for (const auto& entry : base::instruments(nom::ctx(this)))
+            for (const auto& instr : base::instruments(nom::ctx(this)))
                 for (const auto& channel : *cfg().channels)
                 {
-                    const nlohmann::json request = {{"sub", std::format("market.{}.{}", entry.symbol.name, channel)},
+                    const nlohmann::json request = {{"sub", std::format("market.{}.{}", instr.symbol.name, channel)},
                                                     {"id", std::to_string(requests_.size() + 1)}};
                     requests_.push_back(request.dump());
                 }

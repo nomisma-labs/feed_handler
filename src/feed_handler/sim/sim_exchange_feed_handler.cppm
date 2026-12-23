@@ -48,7 +48,7 @@ namespace nom::detail
         public:
             instrument_ptr feed_instrument() const noexcept
             {
-                return source_;
+                return instr_;
             }
 
             clock::time_point current_time() const noexcept
@@ -58,14 +58,14 @@ namespace nom::detail
 
         private:
             friend sim_feed_input;
-            instrument_ptr source_;
+            instrument_ptr instr_;
         };
 
         sim_feed_input()
         {
-            const auto deliver = [this](instrument_ptr source, const event::market_data& record)
+            const auto deliver = [this](instrument_ptr instr, const event::market_data& record)
             {
-                nom::ctx(this).source_ = source;
+                nom::ctx(this).instr_ = instr;
                 relay<Traits>::pass_response(this, record);
             };
             nom::ctx(this).parent().register_feed(Traits::exchange, deliver);

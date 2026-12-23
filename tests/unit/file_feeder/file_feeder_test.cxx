@@ -111,10 +111,10 @@ namespace
             std::filesystem::create_directory(folder / "meta");
             std::ofstream(folder / "meta/index.json")
                 << R"({"files":[{"symbol":"BTC-USDT","path":"btc.dat"},{"symbol":"ETH-USDT","path":"eth.dat"}]})";
-            for (const auto& entry : config.instruments)
+            for (const auto& instr : config.instruments)
             {
-                config.file_feeder.feeds.emplace(entry.symbol, folder.string());
-                simulation.sim_feeder.feeds.emplace(entry.symbol, folder.string());
+                config.file_feeder.feeds.emplace(instr.symbol, folder.string());
+                simulation.sim_feeder.feeds.emplace(instr.symbol, folder.string());
             }
         }
 
@@ -133,10 +133,10 @@ TEST_CASE_METHOD(capture, "The simulation feeder delivers records only to the re
     relay<sim_replay> app(simulation);
     auto& ctx = app.ctx();
     std::vector<std::string> seen;
-    const auto receive = [&](instrument_ptr source, const event::market_data& data)
+    const auto receive = [&](instrument_ptr instr, const event::market_data& data)
     {
         ctx.records.push_back(data.recv_ts);
-        seen.push_back(std::format("{} {} {}", source->symbol.name, clock::ts(data.recv_ts), data.payload));
+        seen.push_back(std::format("{} {} {}", instr->symbol.name, clock::ts(data.recv_ts), data.payload));
     };
 
     CHECK_THROWS_AS(ctx.register_feed(exchange::okx_spot, {}), std::invalid_argument);

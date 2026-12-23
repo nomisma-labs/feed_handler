@@ -36,7 +36,7 @@ namespace nom::deribit::detail
         public:
             instrument_ptr feed_instrument() const noexcept
             {
-                return source_;
+                return instr_;
             }
 
             clock::time_point current_time() const noexcept
@@ -46,7 +46,7 @@ namespace nom::deribit::detail
 
         private:
             friend subscriber;
-            instrument_ptr source_;
+            instrument_ptr instr_;
         };
 
         subscriber() : socket_(nom::ctx(this).get_io().get_executor(), url(*cfg().connection->endpoint))
@@ -57,7 +57,7 @@ namespace nom::deribit::detail
 
             auto& ctx = nom::ctx(this);
             auto subscribed = std::views::filter(
-                ctx.instruments(), [](const instrument& entry) { return entry.symbol.exchange == Traits::exchange; });
+                ctx.instruments(), [](const instrument& instr) { return instr.symbol.exchange == Traits::exchange; });
             const auto count = static_cast<std::size_t>(std::ranges::distance(subscribed));
             const auto& channels = *cfg().channels;
             // The lookup keys borrow the topic strings, so reserve all their storage before indexing them.
@@ -65,15 +65,15 @@ namespace nom::deribit::detail
             if (count > 1)
                 instruments_by_topic_.reserve(count * channels.size());
 
-            for (const auto& entry : subscribed)
+            for (const auto& instr : subscribed)
             {
                 if (count == 1)
-                    ctx.source_ = instrument_ptr{entry};
+                    ctx.instr_ = instrument_ptr{instr};
                 for (const auto& channel : channels)
                 {
-                    const auto& topic = topics_.emplace_back(std::format("{}.{}.100ms", channel, entry.symbol.name));
+                    const auto& topic = topics_.emplace_back(std::format("{}.{}.100ms", channel, instr.symbol.name));
                     if (count > 1)
-                        instruments_by_topic_.emplace(topic, instrument_ptr{entry});
+                        instruments_by_topic_.emplace(topic, instrument_ptr{instr});
                 }
             }
         }
@@ -114,7 +114,7 @@ namespace nom::deribit::detail
                         "{} received data for an unsubscribed channel '{}'", enum_to_string(Traits::exchange), topic);
                     return;
                 }
-                nom::ctx(this).source_ = found->second;
+                nom::ctx(this).instr_ = found->second;
             }
             relay<Traits>::pass_response(this, nom::event::market_data{frame.ts, payload});
         }

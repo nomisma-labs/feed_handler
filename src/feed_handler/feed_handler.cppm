@@ -71,12 +71,12 @@ export namespace nom
         public:
             instrument_ptr feed_instrument() const noexcept
             {
-                return source_;
+                return instr_;
             }
 
             instrument_ptr current_instrument() const noexcept
             {
-                return source_;
+                return instr_;
             }
 
             clock::time_point current_time() const noexcept
@@ -91,14 +91,14 @@ export namespace nom
 
             const ob::order_book& curr_native_ob() const noexcept
             {
-                return get_native_ob(source_->id);
+                return get_native_ob(instr_->id);
             }
 
         private:
             friend feed_handler;
             template <typename> friend struct detail::feed_handler_bridge;
             std::vector<ob::order_book> books_ = ob::detail::make_order_books(nom::ctx<Traits>(this).instruments());
-            instrument_ptr source_;
+            instrument_ptr instr_;
             clock::time_point received_{};
         };
 
@@ -122,7 +122,7 @@ export namespace nom
                 const auto* feed = feeds_.template get_feed<Exchange>();
                 assert(feed && "We can't get event from deleted feed");
                 auto& ctx = nom::ctx(this);
-                ctx.source_ = feed->ctx().feed_instrument();
+                ctx.instr_ = feed->ctx().feed_instrument();
                 ctx.received_ = feed->ctx().current_time();
             }
             relay::pass_response(this, event);

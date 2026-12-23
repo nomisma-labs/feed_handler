@@ -21,7 +21,7 @@ namespace nom
         for (const auto exchange : feeds | std::views::keys)
         {
             if (std::ranges::none_of(instruments,
-                                     [exchange](const instrument& entry) { return entry.symbol.exchange == exchange; }))
+                                     [exchange](const instrument& instr) { return instr.symbol.exchange == exchange; }))
                 return std::unexpected(std::format("/{}: no matching instruments", enum_to_string(exchange)));
         }
         return {};

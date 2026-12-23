@@ -96,9 +96,9 @@ namespace nom::crypto_com::detail
             if (!socket_.is_connected())
                 return;
             std::vector<std::string> topics;
-            for (const auto& entry : base::instruments(nom::ctx(this)))
+            for (const auto& instr : base::instruments(nom::ctx(this)))
             {
-                const auto& name = entry.symbol.name;
+                const auto& name = instr.symbol.name;
                 for (const auto& channel : *cfg().channels)
                     topics.push_back(channel == "depth" ? "book." + name + ".10" : channel + '.' + name);
             }

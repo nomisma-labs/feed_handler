@@ -30,11 +30,11 @@ export namespace nom
             return id;
         }
 
-        friend std::ostream& operator<<(std::ostream& os, const inst_id& instrument)
+        friend std::ostream& operator<<(std::ostream& os, const inst_id& value)
         {
-            if (instrument.id == invalid)
+            if (value.id == invalid)
                 return os << "INVALID";
-            return os << instrument.id;
+            return os << value.id;
         }
     };
 

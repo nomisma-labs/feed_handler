@@ -13,7 +13,7 @@ namespace nom::detail
     // Each stream keeps one record buffered while the other symbols advance.
     struct file_feed_stream
     {
-        file_feed_stream(const instrument& source, const std::filesystem::path& folder);
+        file_feed_stream(const instrument& instr, const std::filesystem::path& folder);
 
         inline bool read_next()
         {
@@ -52,7 +52,7 @@ namespace nom::detail
             return true;
         }
 
-        instrument_ptr source;
+        instrument_ptr instr_ptr;
         event::market_data record{clock::time_point::min(), {}};
 
     private:

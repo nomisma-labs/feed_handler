@@ -13,10 +13,10 @@ namespace
 {
     instrument prepared(inst_id id, std::string_view name, double tick, double lot, double minimum)
     {
-        instrument entry{{}, symbol{name}, {tick}, {lot}, {minimum}};
-        REQUIRE(entry.validate().has_value());
-        entry.init(id);
-        return entry;
+        instrument instr{{}, symbol{name}, {tick}, {lot}, {minimum}};
+        REQUIRE(instr.validate().has_value());
+        instr.init(id);
+        return instr;
     }
 } // namespace
 
@@ -61,9 +61,9 @@ TEST_CASE("Book output uses each instrument's price and quantity increments on t
 
 TEST_CASE("A moved one-sided book prints with its instrument's increments")
 {
-    const auto source = prepared(0_iid, "okx_spot.BTC-USDT", 0.005, 1e-18, 1);
-    const auto target = prepared(1_iid, "okx_spot.ETH-USDT", 1, 0.01, 1);
-    ob::order_book from{source}, to{target};
+    const auto btc_instr = prepared(0_iid, "okx_spot.BTC-USDT", 0.005, 1e-18, 1);
+    const auto eth_instr = prepared(1_iid, "okx_spot.ETH-USDT", 1, 0.01, 1);
+    ob::order_book from{btc_instr}, to{eth_instr};
     from.bids.push_back(*from.construct(ob::price{100}, ob::qty{1234567890123456LL, -16}));
     to = std::move(from);
 
@@ -74,8 +74,8 @@ TEST_CASE("A moved one-sided book prints with its instrument's increments")
 
 TEST_CASE("A standalone book uses the prepared instrument format and a single level prints without padding")
 {
-    const auto source = prepared(0_iid, "okx_spot.BTC-USDT", 1e-9, 0.001, 0.01);
-    ob::order_book book{source};
+    const auto instr = prepared(0_iid, "okx_spot.BTC-USDT", 1e-9, 0.001, 0.01);
+    ob::order_book book{instr};
     book.asks.push_back(*book.construct(ob::price{9912345678LL, -8}, ob::qty{25, -1}));
 
     std::ostringstream out;

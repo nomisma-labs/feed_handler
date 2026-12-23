@@ -34,17 +34,17 @@ export namespace nom::detail
         public:
             context_mixin()
             {
-                auto entries = subscription::instruments(nom::ctx<Traits>(this));
-                if (std::ranges::distance(entries) == 1)
-                    source_ = instrument_ptr{entries.front()};
+                auto subscribed = subscription::instruments(nom::ctx<Traits>(this));
+                if (std::ranges::distance(subscribed) == 1)
+                    instr_ = instrument_ptr{subscribed.front()};
                 else
-                    for (const auto& entry : entries)
-                        by_symbol_.emplace(entry.symbol.name, instrument_ptr{entry});
+                    for (const auto& instr : subscribed)
+                        by_symbol_.emplace(instr.symbol.name, instrument_ptr{instr});
             }
 
             instrument_ptr feed_instrument() const noexcept
             {
-                return source_;
+                return instr_;
             }
 
             clock::time_point current_time() const noexcept
@@ -54,7 +54,7 @@ export namespace nom::detail
 
         private:
             friend subscription;
-            instrument_ptr source_;
+            instrument_ptr instr_;
             std::unordered_map<std::string_view, instrument_ptr> by_symbol_;
         };
 
@@ -63,17 +63,17 @@ export namespace nom::detail
         NOM_GCC16_NOINLINE static auto instruments(const auto& ctx)
         {
             return std::views::filter(
-                ctx.instruments(), [](const instrument& entry) { return entry.symbol.exchange == Traits::exchange; });
+                ctx.instruments(), [](const instrument& instr) { return instr.symbol.exchange == Traits::exchange; });
         }
 
         static bool select(context_mixin& ctx, std::string_view name)
         {
             if (ctx.by_symbol_.empty())
-                return ctx.source_->is_valid();
+                return ctx.instr_->is_valid();
             const auto found = ctx.by_symbol_.find(name);
             if (found == ctx.by_symbol_.end())
                 return false;
-            ctx.source_ = found->second;
+            ctx.instr_ = found->second;
             return true;
         }
 

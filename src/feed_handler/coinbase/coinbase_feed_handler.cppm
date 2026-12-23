@@ -54,8 +54,8 @@ namespace nom::coinbase::detail
         void operator()(web_socket& socket, const nom::event::on_connected&)
         {
             std::vector<std::string_view> products;
-            for (const auto& entry : base::instruments(nom::ctx(this)))
-                products.push_back(entry.symbol.name);
+            for (const auto& instr : base::instruments(nom::ctx(this)))
+                products.push_back(instr.symbol.name);
             const nlohmann::json request = {
                 {"type", "subscribe"}, {"product_ids", products}, {"channels", *cfg().channels}};
             if (!socket.send(request.dump()))

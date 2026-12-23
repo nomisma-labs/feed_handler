@@ -42,15 +42,15 @@ export namespace nom
                 static_cast<file_feeder&>(body).run();
             }
 
-            // Identifies the source of the market_data response during synchronous delivery.
+            // Identifies the instrument during synchronous market_data delivery.
             instrument_ptr feed_instrument() const noexcept
             {
-                return feed_instrument_;
+                return instr_;
             }
 
         private:
             friend file_feeder;
-            instrument_ptr feed_instrument_;
+            instrument_ptr instr_;
         };
 
     private:
@@ -68,7 +68,7 @@ export namespace nom
             {
                 if (left->record.recv_ts != right->record.recv_ts)
                     return left->record.recv_ts > right->record.recv_ts;
-                return left->source->id > right->source->id;
+                return left->instr_ptr->id > right->instr_ptr->id;
             };
             std::deque<stream> streams;
             std::priority_queue<stream*, std::vector<stream*>, decltype(later)> pending;
@@ -91,7 +91,7 @@ export namespace nom
             {
                 input = pending.top();
                 pending.pop();
-                ctx.feed_instrument_ = input->source;
+                ctx.instr_ = input->instr_ptr;
                 relay<Traits>::pass_response(this, std::as_const(input->record));
                 if (config.max_events && ++replayed == *config.max_events)
                     break;

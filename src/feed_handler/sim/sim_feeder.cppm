@@ -44,7 +44,7 @@ namespace nom::detail
         {
             if (left->record.recv_ts != right->record.recv_ts)
                 return left->record.recv_ts > right->record.recv_ts;
-            return left->source->id > right->source->id;
+            return left->instr_ptr->id > right->instr_ptr->id;
         }
     };
 
@@ -204,9 +204,9 @@ export namespace nom
                 auto& input = *pending.top();
                 pending.pop();
                 last_recv_ts = input.record.recv_ts;
-                const auto& deliver = routes[std::to_underlying(input.source->symbol.exchange)];
+                const auto& deliver = routes[std::to_underlying(input.instr_ptr->symbol.exchange)];
                 // The payload borrows the stream's line buffer until this call returns.
-                deliver(input.source, input.record);
+                deliver(input.instr_ptr, input.record);
                 if (input.read_next())
                     pending.push(&input);
             } while (!pending.empty() && pending.top()->record.recv_ts <= stop_at_);

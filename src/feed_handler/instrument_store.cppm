@@ -20,12 +20,12 @@ export namespace nom
             return std::unexpected(fmt::format("At most {} instruments can be assigned IDs", inst_id::invalid));
 
         std::set<symbol> symbols;
-        for (const auto& entry : instruments)
+        for (const auto& instr : instruments)
         {
-            if (const auto result = entry.validate(); !result)
-                return std::unexpected(fmt::format("{}{}", entry.symbol, result.error()));
-            if (!symbols.insert(entry.symbol).second)
-                return std::unexpected(fmt::format("Duplicate instrument symbol {}", entry.symbol));
+            if (const auto result = instr.validate(); !result)
+                return std::unexpected(fmt::format("{}{}", instr.symbol, result.error()));
+            if (!symbols.insert(instr.symbol).second)
+                return std::unexpected(fmt::format("Duplicate instrument symbol {}", instr.symbol));
         }
         return {};
     }
@@ -71,11 +71,11 @@ export namespace nom
             void prepare_instruments(std::span<const instrument> configured)
             {
                 instruments_.reserve(configured.size());
-                for (const auto& entry : configured)
+                for (const auto& instr : configured)
                 {
                     const inst_id id{static_cast<std::uint16_t>(instruments_.size())};
-                    instruments_.emplace_back(entry).init(id);
-                    ids_by_symbol_.emplace(entry.symbol, id);
+                    instruments_.emplace_back(instr).init(id);
+                    ids_by_symbol_.emplace(instr.symbol, id);
                 }
             }
 

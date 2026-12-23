@@ -53,8 +53,8 @@ int main(int argc, char** argv)
             return std::move(loaded.value);
         };
         const auto config = load_config();
-        for (const auto& instrument : config.instruments)
-            std::cout << instrument << '\n';
+        for (const auto& instr : config.instruments)
+            std::cout << instr << '\n';
         return 0;
     }
     catch (const std::exception& error)

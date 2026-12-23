@@ -84,10 +84,10 @@ export namespace nom
             format = instrument_format{*this};
         }
 
-        friend std::ostream& operator<<(std::ostream& os, const instrument& value)
+        friend std::ostream& operator<<(std::ostream& os, const instrument& instr)
         {
-            return os << "instrument{id=" << value.id << " symbol=" << value.symbol << " tick_size=" << value.tick_size
-                      << " lot_size=" << value.lot_size << " min_ord_size=" << value.min_ord_size << '}';
+            return os << "instrument{id=" << instr.id << " symbol=" << instr.symbol << " tick_size=" << instr.tick_size
+                      << " lot_size=" << instr.lot_size << " min_ord_size=" << instr.min_ord_size << '}';
         }
     };
     inline constexpr instrument instrument::invalid{};
@@ -105,7 +105,7 @@ export namespace nom
         {
         }
 
-        constexpr explicit instrument_ptr(const instrument& value) noexcept : reference_wrapper(value)
+        constexpr explicit instrument_ptr(const instrument& instr) noexcept : reference_wrapper(instr)
         {
         }
 

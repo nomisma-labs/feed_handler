@@ -29,17 +29,17 @@ static_assert(!is_config_member<inst_id>);
 
 TEST_CASE("A default symbol carries the invalid exchange and name")
 {
-    const symbol instrument;
-    CHECK(instrument.exchange == exchange::invalid);
-    CHECK(instrument.name == "INVALID");
+    const symbol sym;
+    CHECK(sym.exchange == exchange::invalid);
+    CHECK(sym.name == "INVALID");
 }
 
 TEST_CASE("Symbols split at the first dot and preserve the instrument name")
 {
-    const symbol instrument{"okx_perp.BTC.USD"};
-    CHECK(instrument.exchange == exchange::okx_perp);
-    CHECK(instrument.name == "BTC.USD");
-    CHECK(instrument == symbol{exchange::okx_perp, "BTC.USD"});
+    const symbol sym{"okx_perp.BTC.USD"};
+    CHECK(sym.exchange == exchange::okx_perp);
+    CHECK(sym.name == "BTC.USD");
+    CHECK(sym == symbol{exchange::okx_perp, "BTC.USD"});
     CHECK_THROWS_AS(symbol{"bithumb_spot.BTC"}, std::invalid_argument);
     CHECK_THROWS_AS(symbol{"BTC"}, std::invalid_argument);
     CHECK_THROWS_AS(symbol{"okx_perp."}, std::invalid_argument);
@@ -48,9 +48,9 @@ TEST_CASE("Symbols split at the first dot and preserve the instrument name")
 
 TEST_CASE("Serializing a symbol requires a valid exchange and a nonempty name")
 {
-    symbol instrument{exchange::okx_perp, "BTC.USD"};
-    instrument.name.clear();
-    CHECK_THROWS_AS(nlohmann::json(instrument), std::invalid_argument);
+    symbol sym{exchange::okx_perp, "BTC.USD"};
+    sym.name.clear();
+    CHECK_THROWS_AS(nlohmann::json(sym), std::invalid_argument);
     CHECK_THROWS_AS(nlohmann::json(symbol{}), std::invalid_argument);
 
     const symbol unknown{static_cast<exchange>(65535), "BTC.USD"};
