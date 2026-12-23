@@ -67,13 +67,13 @@
     },
     "file_feeder": {
         "max_events": 500,
-        "deribit_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261210-055336-903",
-        "deribit_perp.BTC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-perp-20261210-055336-903",
-        "coinbase_spot.BTC-USD": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-spot-20261210-055336-903",
-        "coinbase_perp.BTC_USDC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-perp-20261210-055336-903",
-        "crypto_com_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-spot-20261210-055336-903",
-        "crypto_com_perp.BTCUSD-PERP": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-perp-20261210-055336-903",
-        "htx_spot.btcusdt": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-spot-20261210-055336-905",
-        "htx_perp.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-perp-20261210-055336-904"
+        "deribit_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261223-075401-846",
+        "deribit_perp.BTC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-perp-20261223-075401-844",
+        "coinbase_spot.BTC-USD": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-spot-20261223-075401-845",
+        "coinbase_perp.BTC_USDC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-perp-20261223-075401-847",
+        "crypto_com_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-spot-20261223-075401-845",
+        "crypto_com_perp.BTCUSD-PERP": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-perp-20261223-075401-845",
+        "htx_spot.btcusdt": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-spot-20261223-075401-848",
+        "htx_perp.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-perp-20261223-075401-848"
     }
 }

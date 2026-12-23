@@ -33,9 +33,9 @@
     ],
     "file_feeder": {
         "max_events": 20,
-        "coinbase_spot.BTC-USD": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-spot-20261210-055336-903",
-        "coinbase_spot.ETH-USD": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-spot-20261210-055336-903",
-        "coinbase_perp.BTC_USDC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-perp-20261210-055336-903",
-        "coinbase_perp.ETH_USDC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-perp-20261210-055336-903"
+        "coinbase_spot.BTC-USD": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-spot-20261223-075401-845",
+        "coinbase_spot.ETH-USD": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-spot-20261223-075401-845",
+        "coinbase_perp.BTC_USDC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-perp-20261223-075401-847",
+        "coinbase_perp.ETH_USDC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-perp-20261223-075401-847"
     }
 }

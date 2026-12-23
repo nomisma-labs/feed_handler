@@ -33,13 +33,13 @@
     ],
     "file_feeder": {
         "max_events": 20,
-        "deribit_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261210-055336-903"
+        "deribit_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261223-075401-846"
     },
     "file_feeder_example": {
         "max_events": null,
-        "deribit_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261210-055336-903",
-        "deribit_spot.ETH_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261210-055336-903",
-        "deribit_perp.BTC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-perp-20261210-055336-903",
-        "deribit_perp.ETH-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-perp-20261210-055336-903"
+        "deribit_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261223-075401-846",
+        "deribit_spot.ETH_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261223-075401-846",
+        "deribit_perp.BTC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-perp-20261223-075401-844",
+        "deribit_perp.ETH-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-perp-20261223-075401-844"
     }
 }

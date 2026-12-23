@@ -33,9 +33,9 @@
     ],
     "file_feeder": {
         "max_events": 20,
-        "crypto_com_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-spot-20261210-055336-903",
-        "crypto_com_spot.ETH_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-spot-20261210-055336-903",
-        "crypto_com_perp.BTCUSD-PERP": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-perp-20261210-055336-903",
-        "crypto_com_perp.ETHUSD-PERP": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-perp-20261210-055336-903"
+        "crypto_com_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-spot-20261223-075401-845",
+        "crypto_com_spot.ETH_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-spot-20261223-075401-845",
+        "crypto_com_perp.BTCUSD-PERP": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-perp-20261223-075401-845",
+        "crypto_com_perp.ETHUSD-PERP": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-perp-20261223-075401-845"
     }
 }
