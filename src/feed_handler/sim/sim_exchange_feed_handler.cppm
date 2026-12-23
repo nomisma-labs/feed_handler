@@ -27,7 +27,7 @@ import :htx_ob_builder;
 
 export namespace nom
 {
-    // The section enables this child. All capture paths belong to file_feeder.
+    // The section enables this child. All capture paths belong to sim_feeder.
     struct sim_feed_config
     {
         std::expected<void, std::string> validate() const noexcept
@@ -73,11 +73,6 @@ namespace nom::detail
 
         sim_feed_input(const sim_feed_input&) = delete;
         sim_feed_input& operator=(const sim_feed_input&) = delete;
-
-        ~sim_feed_input()
-        {
-            nom::ctx(this).parent().unregister_feed(Traits::exchange);
-        }
     };
 
     template <exchange Exchange> struct sim_feed_assembly_traits;

@@ -70,13 +70,31 @@ namespace
         };
     };
 
-    struct sim_replay : assembly<sim_replay, config_owner, instrument_store, sim_feeder>
+    template <typename Traits> struct startup_probe
     {
-        using config = replay::config;
-
-        struct custom_traits : event_suppressors
+        struct context_mixin
         {
-            using suppressed_responses = type_list<event::sim::feed_started, event::sim::feed_finished>;
+            std::function<void()> during_start;
+        };
+
+        void on_request(event::app_start)
+        {
+            if (const auto& probe = nom::ctx(this).during_start)
+                probe();
+        }
+    };
+
+    struct sim_replay : assembly<sim_replay, config_owner, instrument_store, observer, sim_feeder, startup_probe>
+    {
+        struct config
+        {
+            cfg_vector<instrument> instruments;
+            sim_feeder_config sim_feeder;
+
+            std::expected<void, std::string> validate() const
+            {
+                return sim_feeder.validate();
+            }
         };
     };
 
@@ -85,6 +103,7 @@ namespace
         std::filesystem::path folder =
             std::filesystem::temp_directory_path() / std::format("nom_feeder_{}", clock::ts());
         replay::config config;
+        sim_replay::config simulation{config.instruments, {}};
 
         capture()
         {
@@ -93,7 +112,10 @@ namespace
             std::ofstream(folder / "meta/index.json")
                 << R"({"files":[{"symbol":"BTC-USDT","path":"btc.dat"},{"symbol":"ETH-USDT","path":"eth.dat"}]})";
             for (const auto& entry : config.instruments)
+            {
                 config.file_feeder.feeds.emplace(entry.symbol, folder.string());
+                simulation.sim_feeder.feeds.emplace(entry.symbol, folder.string());
+            }
         }
 
         ~capture()
@@ -108,21 +130,138 @@ TEST_CASE_METHOD(capture, "The simulation feeder delivers records only to the re
 {
     std::ofstream(folder / "btc.dat") << "42 btc\n";
     std::ofstream(folder / "eth.dat") << "43 eth\n";
-    relay<sim_replay> app(config);
+    relay<sim_replay> app(simulation);
     auto& ctx = app.ctx();
     std::vector<std::string> seen;
     const auto receive = [&](instrument_ptr source, const event::market_data& data)
-    { seen.push_back(std::format("{} {} {}", source->symbol.name, clock::ts(data.recv_ts), data.payload)); };
+    {
+        ctx.records.push_back(data.recv_ts);
+        seen.push_back(std::format("{} {} {}", source->symbol.name, clock::ts(data.recv_ts), data.payload));
+    };
 
-    ctx.register_feed(exchange::deribit_perp, receive);
-    CHECK_THROWS_WITH(ctx.run_feeder(), "No simulated feed for okx_spot");
     CHECK_THROWS_AS(ctx.register_feed(exchange::okx_spot, {}), std::invalid_argument);
     ctx.register_feed(exchange::okx_spot, receive);
     CHECK_THROWS_AS(ctx.register_feed(exchange::okx_spot, receive), std::logic_error);
+    app.request(event::app_start{});
+    CHECK_FALSE(ctx.start_time);
+    CHECK(seen.empty());
     ctx.run_feeder();
-    ctx.unregister_feed(exchange::okx_spot);
-    CHECK_THROWS_WITH(ctx.run_feeder(), "No simulated feed for okx_spot");
+    CHECK(ctx.start_time);
+    app.request(event::app_start{});
+    ctx.run_feeder();
     CHECK(seen == std::vector<std::string>{"BTC-USDT 42 btc", "ETH-USDT 43 eth"});
+}
+
+TEST_CASE_METHOD(capture, "Simulation replay stays idle until downstream startup completes")
+{
+    std::ofstream(folder / "btc.dat") << "42 btc\n";
+    std::ofstream{folder / "eth.dat"};
+    relay<sim_replay> app(simulation);
+    auto& ctx = app.ctx();
+    ctx.register_feed(exchange::okx_spot,
+                      [&](instrument_ptr, const event::market_data& data) { ctx.records.push_back(data.recv_ts); });
+    bool reached = false;
+    ctx.during_start = [&]
+    {
+        reached = true;
+        ctx.run_feeder();
+        CHECK_FALSE(ctx.start_time);
+        CHECK(ctx.records.empty());
+    };
+
+    app.request(event::app_start{});
+    REQUIRE(reached);
+    CHECK_FALSE(ctx.start_time);
+    ctx.run_feeder();
+    CHECK(ctx.start_time);
+    CHECK(ctx.records == std::vector{clock::from_ts(42)});
+    CHECK(ctx.last_recv_ts == clock::from_ts(42));
+}
+
+TEST_CASE_METHOD(capture, "Simulation startup checks registrations and reads the first record of every stream")
+{
+    std::ofstream(folder / "btc.dat") << "42 btc\n";
+    std::ofstream(folder / "eth.dat") << "invalid timestamp\n";
+    relay<sim_replay> app(simulation);
+    auto& ctx = app.ctx();
+    const auto receive = [](instrument_ptr, const event::market_data&) { FAIL("Unexpected delivery"); };
+
+    SECTION("missing exchange")
+    {
+        ctx.register_feed(exchange::deribit_perp, receive);
+        CHECK_THROWS_WITH(app.request(event::app_start{}), "No simulated feed for okx_spot");
+    }
+    SECTION("invalid first record in the second stream")
+    {
+        ctx.register_feed(exchange::okx_spot, receive);
+        CHECK_THROWS_WITH(app.request(event::app_start{}), Catch::Matchers::ContainsSubstring("expected a timestamp"));
+    }
+    ctx.run_feeder();
+    CHECK_FALSE(ctx.start_time);
+}
+
+TEST_CASE_METHOD(capture, "Simulation replay preserves ties and includes records at the cutoff")
+{
+    simulation.sim_feeder.stop_after = "1m";
+    const auto cutoff = clock::from_ts(42) + 1min;
+    relay<sim_replay> app(simulation);
+    auto& ctx = app.ctx();
+    std::ofstream(folder / "btc.dat") << "42 btc\n42 btc2\n"
+                                      << clock::ts(cutoff) << " last\n"
+                                      << clock::ts(cutoff + 1us) << " after\n";
+    std::ofstream(folder / "eth.dat") << "42 eth\n48 next\n" << clock::ts(cutoff + 2us) << " after\n";
+    std::vector<std::string> seen;
+    ctx.register_feed(exchange::okx_spot,
+                      [&](instrument_ptr, const event::market_data& data)
+                      {
+                          REQUIRE(ctx.start_time);
+                          REQUIRE_FALSE(ctx.last_recv_ts);
+                          ctx.records.push_back(data.recv_ts);
+                          seen.emplace_back(data.payload);
+                      });
+
+    ctx.run_feeder();
+    CHECK_FALSE(ctx.start_time);
+    app.request(event::app_start{});
+    CHECK_FALSE(ctx.start_time);
+    CHECK(seen.empty());
+    ctx.run_feeder();
+    CHECK(ctx.last_recv_ts == cutoff);
+    ctx.run_feeder();
+    CHECK(seen == std::vector<std::string>{"btc", "btc2", "eth", "next", "last"});
+}
+
+TEST_CASE_METHOD(capture, "The earliest stream sets the simulation cutoff even when another stream opens first")
+{
+    const clock::time_point first{12h + 10s - 1us};
+    std::ofstream(folder / "btc.dat") << clock::ts(first + 2h + 1us) << " late\n";
+    std::ofstream(folder / "eth.dat") << clock::ts(first) << " first\n";
+    simulation.sim_feeder.stop_after = "2h";
+    relay<sim_replay> app(simulation);
+    auto& ctx = app.ctx();
+    ctx.register_feed(exchange::okx_spot,
+                      [&](instrument_ptr, const event::market_data& data) { ctx.records.push_back(data.recv_ts); });
+    app.request(event::app_start{});
+    CHECK_FALSE(ctx.start_time);
+    ctx.run_feeder();
+    CHECK(ctx.start_time == clock::hour_point{11h});
+    ctx.run_feeder();
+    CHECK(ctx.records == std::vector{first});
+    CHECK(ctx.last_recv_ts == first);
+}
+
+TEST_CASE_METHOD(capture, "Empty simulation streams emit no feed events with a duration limit")
+{
+    std::ofstream{folder / "btc.dat"};
+    std::ofstream{folder / "eth.dat"};
+    simulation.sim_feeder.stop_after = "1m";
+    relay<sim_replay> app(simulation);
+    app.ctx().register_feed(exchange::okx_spot, [](instrument_ptr, const event::market_data&) { FAIL("Empty feed"); });
+    app.request(event::app_start{});
+    app.ctx().run_feeder();
+    app.ctx().run_feeder();
+    CHECK_FALSE(app.ctx().start_time);
+    CHECK_FALSE(app.ctx().last_recv_ts);
 }
 
 TEST_CASE("The store reports instrument validation errors before preparing its instruments")

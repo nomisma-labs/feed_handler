@@ -6,6 +6,7 @@
 #include <json_config/config.h>
 
 #include "ob_printer.h"
+#include "replay_observer.h"
 
 import std;
 import nom.app;
@@ -49,21 +50,6 @@ template <typename Traits> struct md_printer
         std::cout << nom::clock::ts(event.recv_ts) << ' ' << nom::ctx(this).feed_instrument()->symbol << ' '
                   << event.payload << '\n';
         nom::relay<Traits>::pass_response(this, event);
-    }
-};
-
-template <typename Traits> struct replay_observer
-{
-    void on_response(const nom::event::sim::feed_started& event) const noexcept
-    {
-        std::cout << nom::clock::ts(event.start_time) << " feed_started " << nom::clock::format_utc(event.start_time)
-                  << std::endl;
-    }
-
-    void on_response(const nom::event::sim::feed_finished& event) const noexcept
-    {
-        std::cout << nom::clock::ts(event.last_recv_ts) << " feed_finished "
-                  << nom::clock::format_utc(event.last_recv_ts) << std::endl;
     }
 };
 

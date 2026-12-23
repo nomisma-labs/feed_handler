@@ -21,6 +21,7 @@ export import :traits;
 export import :feed_handler_config;
 export import :feed_handler_bridge;
 export import :feeds_holder;
+export import :file_feed_stream;
 export import :file_feeder;
 export import :sim_traits;
 export import :sim_feeder;

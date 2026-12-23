@@ -99,4 +99,4 @@ within a symbol, including across files, stops replay with an error.
 [capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session
 [feed]: ../../../docs/feed_handler/README.md
 [loop]: file_feeder.cppm
-[index]: file_feeder.cpp
+[index]: ../detail/file_feed_stream.cpp

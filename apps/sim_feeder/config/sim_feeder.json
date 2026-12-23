@@ -65,8 +65,8 @@
         "htx_spot": {},
         "htx_perp": {}
     },
-    "file_feeder": {
-        "max_events": 500,
+    "sim_feeder": {
+        "stop_after": "40m",
         "deribit_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261223-075401-846",
         "deribit_perp.BTC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-perp-20261223-075401-844",
         "coinbase_spot.BTC-USD": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-spot-20261223-075401-845",

@@ -161,11 +161,6 @@ namespace
                     throw std::runtime_error("registration failed");
                 log.initialized.push_back(target);
             }
-
-            void unregister_feed(exchange target) noexcept
-            {
-                nom::ctx<Traits>(this).cfg().log.destroyed.push_back(target);
-            }
         };
 
         void on_response(const auto&)
@@ -180,21 +175,25 @@ namespace
         struct custom_traits : event_suppressors, feed_handler_traits
         {
             using supported_feeds = sim_supported_feeds<exchange::okx_spot, exchange::okx_perp>;
+            using suppressed_requests = type_list<event::app_start, event::app_stop>;
         };
     };
 
-    TEST_CASE("Simulated children release their registrations through the parent context")
+    TEST_CASE("Simulated children register once with the parent during construction")
     {
         feed_log log;
         sim_probe_app::config config{{}, log};
         config.feed_handler.feeds[exchange::okx_spot] = {};
         config.feed_handler.feeds[exchange::okx_perp] = {};
 
-        SECTION("normal teardown")
+        SECTION("starting the same assembly again keeps its registrations")
         {
             relay<sim_probe_app> app(config);
             CHECK(log.initialized == std::vector{exchange::okx_spot, exchange::okx_perp});
-            CHECK(log.destroyed.empty());
+            app.request(event::app_start{});
+            app.request(event::app_stop{});
+            app.request(event::app_start{});
+            CHECK(log.initialized == std::vector{exchange::okx_spot, exchange::okx_perp});
         }
         SECTION("the second registration fails")
         {
@@ -202,7 +201,6 @@ namespace
             CHECK_THROWS_WITH(relay<sim_probe_app>{config}, "registration failed");
             CHECK(log.initialized == std::vector{exchange::okx_spot});
         }
-        CHECK(log.destroyed == log.initialized);
     }
 
     TEST_CASE("Configured feeds are constructed with the assembly and reused on restart")

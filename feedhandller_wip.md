@@ -47,20 +47,32 @@ Each default config merges BTC and ETH spot and perpetual feeds from
 
 ## Multi-exchange simulation
 
-`sim_feeder` shares the file merge loop with `file_feeder`. Each simulated child
-registers for one exchange through the bridge's `parent()` context. The child
-receives the instrument with the record and uses the same parser, native builder
-and parent books as the live feed. The parent forwards platform events to one
-simulation book builder and validator.
+`file_feeder` and `sim_feeder` share the per-symbol reader. Each owns its replay
+loop. The standalone replay apps still accept `file_feeder.max_events`.
+
+Each `sim_feed_input` registers its exchange callback through the bridge's
+`parent()` context during construction. The callback stays registered for the
+assembly's lifetime. At `app_start`, `sim_feeder` closes registration, checks the
+routes, opens the streams and calculates the replay window.
+
+After startup the application calls `ctx.run_feeder()` once. The feeder sends
+`feed_started` just before the first delivery and `feed_finished` just after
+the last.
+
+The `sim_feeder` section maps qualified symbols directly to capture folders.
+Replay begins with the first record so each book receives its initial snapshot.
+The optional `stop_after` sets a duration in whole minutes or hours, such as
+`5m` or `2h`. All streams share one cutoff measured from the earliest receive
+timestamp, including records at the cutoff. Omit it or set it to `null` to
+replay through the end of the files.
+
+Each simulated child receives the instrument with the record and uses the same
+parser, native builder and parent books as the live feed. The parent forwards
+platform events to one simulation book builder and validator.
 
 An empty object in `feed_handler` enables a branch. Each input symbol must
 exist in `instruments`, and the input exchanges must match the enabled
 branches. Extra instruments are allowed. Several symbols can share a folder.
-
-The sample uses the eight spot and perpetual feeds captured together.
-The earlier OKX session would fill the entire sample limit before the other
-feeds start. A full replay covering all ten branches and 20 instruments
-produced the same market events as merging the standalone replay outputs.
 
 ## Live profiles
 
