@@ -32,14 +32,14 @@ cover release history, development and build instructions.
   which feeds an application can run and how configuration selects the active ones.
 - Introduce the parent and child assemblies once in the module guide. Then
   follow the data through [live_feeder](apps/okx/live_feeder/main.cpp), where
-  each child subscribes to its exchange, and [sim_feeder](apps/sim_feeder/main.cpp),
+  each child subscribes to its exchange, and the simulator repository's `sim_feeder`,
   where one source merges capture streams and routes each record to a child.
   Keep commands and sample settings in the application guides.
 - Give multi-exchange replay a place alongside the live workflow. The root
   README still lists it under [Future work](README.md#future-work).
   The [proposal](docs/sim_feed_handler_proposal.md) explains the alternatives,
   and the [journal](feedhandller_wip.md#multi-exchange-simulation) describes
-  the implementation. There is no dedicated guide to `sim_feeder` on `master`.
+  the implementation.
 
 ## Current table of contents
 
@@ -222,8 +222,8 @@ native book is meaningful.
 #### [Proposal for replaying multiple exchanges in one simulation](docs/sim_feed_handler_proposal.md)
 
 Compares routing by type in one assembly with registering child feeds.
-It explains the reasoning behind the second approach, used in
-[sim_feeder](apps/sim_feeder/main.cpp).
+It explains the reasoning behind the second approach, used by `sim_feeder`
+in the simulator repository.
 
 - [Option 1 — Route by type in one assembly](docs/sim_feed_handler_proposal.md#option-1--route-by-type-in-one-assembly)
 - [Option 2 — Register child feeds with one replay source](docs/sim_feed_handler_proposal.md#option-2--register-child-feeds-with-one-replay-source)
