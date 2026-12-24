@@ -6,6 +6,15 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-24
+
+- Read the receive timestamp from `feed_recv_ts()` on the subscriber or
+  `feed_handler`. Remove `recv_ts` from exchange `feed_data` and keep it on
+  raw `market_data` events.
+- Replace `feed_handler_context` with independent bridge contexts. A bridge
+  uses `shared_native_books()` and `set_feed_context()` on the parent
+  `feed_handler` to share books and publish the incoming instrument and receive time.
+
 ## [0.11.0] - 2026-12-24
 
 - `feed_handler` provides the native instrument and books. Add `current_instrument_accessor`
