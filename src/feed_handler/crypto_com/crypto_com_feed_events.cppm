@@ -12,7 +12,7 @@ export namespace nom::crypto_com
 {
     struct feed_data
     {
-        clock::time_point recv_ts, orig_ts;
+        clock::time_point orig_ts;
 
         struct quote
         {
@@ -28,7 +28,7 @@ export namespace nom::crypto_com
             nom::side side;
         };
 
-        // The notification selects the fields to read. Book boundaries expose only the timestamps.
+        // The notification selects the fields to read. Book boundaries expose only orig_ts.
         union
         {
             quote level{};

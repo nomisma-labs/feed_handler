@@ -141,6 +141,7 @@ def normalize_output(output):
     # Check both timestamps, then normalize them for comparison with the replay printer.
     def normalize_header(match):
         utc, symbol, event, micros = match.groups()
+        assert int(micros) > 0, match.group()
         assert utc == utc_timestamp(int(micros)), match.group()
         return f"{utc_timestamp(0)} {symbol} {event} 0 "
 

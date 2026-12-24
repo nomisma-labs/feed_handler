@@ -71,7 +71,7 @@ namespace nom::coinbase::detail
             if (type == "subscriptions" || type == "heartbeat")
                 return;
             const auto product = base::field(payload, R"("product_id")");
-            if (!base::select(nom::ctx(this), product))
+            if (!base::select(nom::ctx(this), product, frame.ts))
             {
                 LERROR("Coinbase received data for an unsubscribed product '{}'", product);
                 return;

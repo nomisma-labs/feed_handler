@@ -39,9 +39,15 @@ namespace nom::deribit::detail
                 return instr_;
             }
 
+            clock::time_point feed_recv_ts() const noexcept
+            {
+                return recv_ts_;
+            }
+
         private:
             friend subscriber;
             instrument_ptr instr_;
+            clock::time_point recv_ts_{};
         };
 
         subscriber() : socket_(nom::ctx(this).get_io().get_executor(), url(*cfg().connection->endpoint))
@@ -99,6 +105,7 @@ namespace nom::deribit::detail
             if (field(payload, R"("method")") != "subscription")
                 return on_reply(payload);
 
+            auto& ctx = nom::ctx(this);
             if (!instruments_by_topic_.empty())
             {
                 const auto topic = field(payload, R"("channel")");
@@ -109,8 +116,9 @@ namespace nom::deribit::detail
                         "{} received data for an unsubscribed channel '{}'", enum_to_string(Traits::exchange), topic);
                     return;
                 }
-                nom::ctx(this).instr_ = found->second;
+                ctx.instr_ = found->second;
             }
+            ctx.recv_ts_ = frame.ts;
             relay<Traits>::pass_response(this, nom::event::market_data{frame.ts, payload});
         }
 

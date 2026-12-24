@@ -47,7 +47,6 @@ export namespace nom::coinbase
             const auto message = parser_.parse_unpadded(record.payload).get_object().value();
             auto& ctx = nom::ctx(this);
             auto& data = ctx.feed_data_;
-            data.recv_ts = record.recv_ts;
             if (ctx.feed_instrument()->symbol.exchange == exchange::coinbase_perp)
                 return parse_perp(message, data);
 
@@ -84,7 +83,8 @@ export namespace nom::coinbase
         void parse_book(object row, feed_data& data, bool snapshot)
         {
             auto time = row["time"].get_string();
-            data.orig_ts = snapshot && time.error() == simdjson::NO_SUCH_FIELD ? data.recv_ts : timestamp(time.value());
+            data.orig_ts = snapshot && time.error() == simdjson::NO_SUCH_FIELD ? nom::ctx(this).feed_recv_ts()
+                                                                               : timestamp(time.value());
             auto& level = *std::construct_at(&data.level);
             if (snapshot)
             {

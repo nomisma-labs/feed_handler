@@ -47,9 +47,15 @@ export namespace nom::detail
                 return instr_;
             }
 
+            clock::time_point feed_recv_ts() const noexcept
+            {
+                return recv_ts_;
+            }
+
         private:
             friend subscription;
             instrument_ptr instr_;
+            clock::time_point recv_ts_{};
             std::unordered_map<std::string_view, instrument_ptr> by_symbol_;
         };
 
@@ -61,8 +67,9 @@ export namespace nom::detail
                 ctx.instruments(), [](const instrument& instr) { return instr.symbol.exchange == Traits::exchange; });
         }
 
-        static bool select(context_mixin& ctx, std::string_view name)
+        static bool select(context_mixin& ctx, std::string_view name, clock::time_point recv_ts)
         {
+            ctx.recv_ts_ = recv_ts;
             if (ctx.by_symbol_.empty())
                 return ctx.instr_->is_valid();
             const auto found = ctx.by_symbol_.find(name);

@@ -101,8 +101,8 @@ decode public OKX `books`, `tickers`, and `trades` messages. Its empty, typed no
 | `nom::okx::event::ticker` | `ticker.bid` and `ticker.ask`, each with its price and quantity |
 | `nom::okx::event::trade` | `trade.trade_id`, `trade.side`, `trade.price`, and `trade.qty` |
 
-All notifications for a message share its receive time, `recv_ts`. Each `data` row supplies
-its own `orig_ts` from the OKX `ts` field in Unix milliseconds. The builder reads
+The source exposes the message's receive time through `ctx.feed_recv_ts()`.
+Each `data` row supplies its own `orig_ts` from the OKX `ts` field in Unix milliseconds. The builder reads
 `nom::okx::feed_data` by const reference. Its union holds one level, ticker, or trade at a time.
 Prices, quantities, and trade IDs are borrowed text. A consumer that retains any of this text
 copies it before the callback returns. If a level is missing a price or quantity string, the

@@ -70,7 +70,7 @@ namespace nom::crypto_com::detail
                     return;
             }
 
-            if (base::select(nom::ctx(this), base::field(payload, R"("instrument_name")")))
+            if (base::select(nom::ctx(this), base::field(payload, R"("instrument_name")"), frame.ts))
                 relay<Traits>::pass_response(this, nom::event::market_data{frame.ts, payload});
         }
 

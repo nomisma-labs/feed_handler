@@ -52,7 +52,6 @@ export namespace nom::htx
 
             auto& ctx = nom::ctx(this);
             auto& data = ctx.feed_data_;
-            data.recv_ts = record.recv_ts;
             const auto tick = message["tick"].get_object().value();
             const bool spot = ctx.feed_instrument()->symbol.exchange == exchange::htx_spot;
             if (channel.value().ends_with(".depth.step0"))

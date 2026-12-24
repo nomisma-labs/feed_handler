@@ -15,12 +15,12 @@ parse diagnostics.
 
 ## Exposed context
 
-`ctx.feed_data()` returns a `const nom::okx::feed_data&`. Its `recv_ts` comes from
-the socket or capture record. Its `orig_ts` comes from the current row's `ts` in Unix milliseconds.
-Both are `nom::clock::time_point` values. All levels in a row share both timestamps.
+`ctx.feed_data()` returns a `const nom::okx::feed_data&`. Its `orig_ts` comes from
+the current row's `ts` in Unix milliseconds. The source exposes the message's
+receive time through `ctx.feed_recv_ts()`. Both are `nom::clock::time_point` values.
 
-The notification type tells the consumer which union member to read. Only the timestamps
-apply at book boundaries. Prices, quantities, and trade IDs are `std::string_view` values
+The notification type tells the consumer which union member to read. At book
+boundaries only `orig_ts` applies. Prices, quantities, and trade IDs are `std::string_view` values
 borrowed from the parser. Read them during the synchronous callback and copy any text needed
 later. Use `ctx.feed_instrument()->symbol` for the source symbol.
 
@@ -32,10 +32,10 @@ This is `start_snapshot` or `start_depth_update` for books, and `ticker` or `tra
 
 | Notification | When it fires and what to read from `feed_data()` |
 | --- | --- |
-| `start_snapshot` | Opens a `books` snapshot row. Both timestamps are available. |
-| `start_depth_update` | Opens an incremental `books` row. Both timestamps are available. |
+| `start_snapshot` | Opens a `books` snapshot row. |
+| `start_depth_update` | Opens an incremental `books` row. |
 | `level<Side>` | One bid (`nom::side::buy`) or ask (`nom::side::sell`). Read `level.price` and `level.qty`. |
-| `finish_depth_update` | Closes either book row, including one with two empty sides. Only the timestamps apply. |
+| `finish_depth_update` | Closes either book row, including one with two empty sides. |
 | `ticker` | One row with `bidPx`, `bidSz`, `askPx`, and `askSz`. Read `ticker.bid` and `ticker.ask`. |
 | `trade` | One row with `px`, `sz`, `tradeId`, and taker `side`. Read `trade.price`, `trade.qty`, `trade.trade_id`, and `trade.side`. |
 

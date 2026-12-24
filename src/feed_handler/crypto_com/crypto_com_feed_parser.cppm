@@ -49,7 +49,6 @@ export namespace nom::crypto_com
             if (channel != "book" && channel != "ticker" && channel != "trade")
                 return;
             auto& data = nom::ctx(this).feed_data_;
-            data.recv_ts = record.recv_ts;
             const auto rows = result.value()["data"].get_array().value();
             for (const auto entry : rows)
             {

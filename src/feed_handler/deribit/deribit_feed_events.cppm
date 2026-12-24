@@ -12,7 +12,7 @@ export namespace nom::deribit
 {
     struct feed_data
     {
-        clock::time_point recv_ts, orig_ts;
+        clock::time_point orig_ts;
 
         struct quote
         {

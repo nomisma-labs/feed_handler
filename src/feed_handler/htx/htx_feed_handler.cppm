@@ -134,7 +134,7 @@ namespace nom::htx::detail
                 return;
             channel.remove_prefix(prefix.size());
             const auto symbol = channel.substr(0, channel.find('.'));
-            if (base::select(nom::ctx(this), symbol))
+            if (base::select(nom::ctx(this), symbol, frame.ts))
                 relay<Traits>::pass_response(this, nom::event::market_data{frame.ts, payload});
         }
 

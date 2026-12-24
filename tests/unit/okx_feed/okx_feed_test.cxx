@@ -17,7 +17,6 @@ namespace
 
     static_assert(std::is_empty_v<event::sim::start_ob_snapshot>);
     static_assert(std::is_empty_v<event::sim::start_ob_update>);
-    static_assert(std::same_as<decltype(okx::feed_data::recv_ts), clock::time_point>);
     static_assert(std::same_as<decltype(okx::feed_data::orig_ts), clock::time_point>);
     static_assert(std::is_empty_v<event::finish_ob_update>);
     static_assert(!ob::builder_traits::emit_sim_ob_update_events);
@@ -215,7 +214,6 @@ namespace
             if (storage_)
                 CHECK(storage_ == &data);
             storage_ = &data;
-            CHECK(data.recv_ts == ctx.current_time());
             if constexpr (std::same_as<Event, okx::event::finish_depth_update> ||
                           std::same_as<Event, okx::event::ticker> || std::same_as<Event, okx::event::trade>)
                 ctx.exchange_times.push_back(data.orig_ts);
@@ -471,7 +469,7 @@ TEST_CASE_METHOD(logger_fixture, "Matching books pass validation when simulated 
     REQUIRE(ctx.books.size() == 2);
     CHECK(ctx.books.front().delivered_at == received_at);
     CHECK(ctx.books.back().delivered_at == received_at + std::chrono::microseconds{5});
-    CHECK(ctx.feed_data().recv_ts == received_at);
+    CHECK(ctx.feed_data().orig_ts == clock::from_ts(1000));
 }
 
 TEST_CASE_METHOD(logger_fixture, "A replacement snapshot resets both books before publishing its levels")

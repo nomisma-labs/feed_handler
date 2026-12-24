@@ -80,6 +80,11 @@ export namespace nom
                 return instr_;
             }
 
+            clock::time_point feed_recv_ts() const noexcept
+            {
+                return recv_ts_;
+            }
+
             const ob::order_book& get_native_ob(inst_id id) const noexcept
             {
                 return books_[id.id];
@@ -91,9 +96,10 @@ export namespace nom
             }
 
         private:
-            template <typename> friend class detail::feed_handler_context;
+            friend feed_handler;
             std::vector<ob::order_book> books_ = ob::detail::make_order_books(nom::ctx<Traits>(this).instruments());
             instrument_ptr instr_;
+            clock::time_point recv_ts_{};
         };
 
         feed_handler() : feeds_(this, nom::ctx(this).cfg().feed_handler)
@@ -102,6 +108,18 @@ export namespace nom
 
         feed_handler(const feed_handler&) = delete;
         feed_handler& operator=(const feed_handler&) = delete;
+
+        std::span<ob::order_book> shared_native_books() noexcept
+        {
+            return nom::ctx(this).books_;
+        }
+
+        void set_feed_context(instrument_ptr instr, clock::time_point recv_ts) noexcept
+        {
+            auto& ctx = nom::ctx(this);
+            ctx.instr_ = instr;
+            ctx.recv_ts_ = recv_ts;
+        }
 
         void on_request(const auto& command)
         {

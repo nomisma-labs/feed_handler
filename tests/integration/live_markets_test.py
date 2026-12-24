@@ -92,6 +92,9 @@ def check_profiles(feeder, root, tls, config):
                              if item["symbol"].startswith(exchange + "."))
             assert len(symbols) == 2, symbols
             check_subscription(exchange, symbols, request, peer)
+            if exchange == "coinbase_spot":
+                # Snapshots can omit the exchange timestamp.
+                send(peer, {"type": "snapshot", "product_id": symbols[0], "bids": [["99", "2"]], "asks": [["100", "3"]]})
             for symbol in symbols:
                 bid = 100 + len(expected)
                 send_ticker(exchange, peer, symbol, bid)
@@ -101,6 +104,7 @@ def check_profiles(feeder, root, tls, config):
         client.send_signal(signal.SIGINT)
         output, _ = client.communicate(timeout=4)
         assert client.returncode == 0, output
+        assert any(" coinbase_spot." in line and " finish_ob_update " in line for line in output.splitlines()), output
         received = [line for line in normalize_output(output).splitlines() if " ticker " in line]
         assert sorted(received) == sorted(expected), output
 

@@ -53,9 +53,8 @@ namespace
 
         void on_response(const event::trade&)
         {
-            const auto& data = ctx(this).feed_data();
-            CHECK(data.recv_ts == clock::from_ts(123456));
-            ctx(this).exchange_times.push_back(data.orig_ts);
+            auto& ctx = nom::ctx(this);
+            ctx.exchange_times.push_back(ctx.feed_data().orig_ts);
         }
 
         void on_response(const event::ticker&)

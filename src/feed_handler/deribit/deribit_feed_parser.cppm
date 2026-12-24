@@ -53,7 +53,6 @@ export namespace nom::deribit
             const auto params = message["params"].get_object().value();
             const auto channel = params["channel"].get_string().value();
             auto& data = nom::ctx(this).feed_data_;
-            data.recv_ts = record.recv_ts;
             if (channel.starts_with("book."))
                 parse_book(params["data"].get_object().value(), data);
             else if (channel.starts_with("ticker."))

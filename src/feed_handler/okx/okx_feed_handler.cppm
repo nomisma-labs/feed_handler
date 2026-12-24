@@ -39,9 +39,15 @@ namespace nom::okx::detail
                 return instr_;
             }
 
+            clock::time_point feed_recv_ts() const noexcept
+            {
+                return last_received_;
+            }
+
         private:
             friend subscriber;
             instrument_ptr instr_;
+            clock::time_point last_received_{};
         };
 
         subscriber()
@@ -99,14 +105,15 @@ namespace nom::okx::detail
                 return fail("could not send subscription");
             if (heartbeat_)
             {
-                last_received_ = clock::now();
-                heartbeat_->arm_at(last_received_ + period_);
+                auto& ctx = nom::ctx(this);
+                ctx.last_received_ = clock::now();
+                heartbeat_->arm_at(ctx.last_received_ + period_);
             }
         }
 
         void operator()(web_socket&, const nom::event::ws_data& frame)
         {
-            last_received_ = frame.ts;
+            nom::ctx(this).last_received_ = frame.ts;
             const auto payload = frame.sv_data();
             if (payload == "pong")
                 awaiting_pong_ = false;
@@ -189,7 +196,7 @@ namespace nom::okx::detail
             if (awaiting_pong_)
                 return fail("pong timed out");
 
-            const auto next_ping = last_received_ + period_;
+            const auto next_ping = nom::ctx(this).last_received_ + period_;
             if (clock::now() < next_ping)
             {
                 heartbeat_->arm_at(next_ping);
@@ -210,7 +217,6 @@ namespace nom::okx::detail
 
         web_socket socket_;
         std::chrono::seconds period_;
-        clock::time_point last_received_{};
         std::optional<timer> heartbeat_;
         std::string subscription_;
         std::unordered_map<std::string_view, instrument_ptr> instruments_by_name_;
