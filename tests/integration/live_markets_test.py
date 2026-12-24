@@ -48,8 +48,11 @@ def check_subscription(exchange, symbols, request, peer):
 def send_ticker(exchange, peer, symbol, bid):
     ask = bid + 1
     if exchange == "coinbase_spot":
-        send(peer, {"type": "ticker", "product_id": symbol, "time": "2026-12-10T05:53:39.739609Z",
-                    "best_bid": str(bid), "best_bid_size": "2", "best_ask": str(ask), "best_ask_size": "3"})
+        message = {"type": "ticker", "time": "2026-12-10T05:53:39.739609Z",
+                   "best_bid": str(bid), "best_bid_size": "2", "best_ask": str(ask), "best_ask_size": "3"}
+        if symbol is not None:
+            message["product_id"] = symbol
+        send(peer, message)
     elif exchange == "coinbase_perp":
         data = {"timestamp": 123, "instrument_name": symbol, "best_bid_price": bid, "best_bid_amount": 2,
                 "best_ask_price": ask, "best_ask_amount": 3}
@@ -57,8 +60,9 @@ def send_ticker(exchange, peer, symbol, bid):
                     "params": {"channel": f"ticker.{symbol}.100ms", "data": data}})
     elif exchange.startswith("crypto_com_"):
         # An initial subscribe reply carries market data in the same frame.
-        result = {"channel": "ticker", "instrument_name": symbol,
-                  "data": [{"b": str(bid), "bs": "2", "k": str(ask), "ks": "3", "t": 123}]}
+        result = {"channel": "ticker", "data": [{"b": str(bid), "bs": "2", "k": str(ask), "ks": "3", "t": 123}]}
+        if symbol is not None:
+            result["instrument_name"] = symbol
         send(peer, json.dumps({"id": 1, "method": "subscribe", "code": 0, "result": result}, separators=(",", ":")))
     else:
         tick = ({"bid": bid, "bidSize": 2, "ask": ask, "askSize": 3, "quoteTime": 123}
@@ -79,7 +83,7 @@ def check_heartbeat(exchange, peer):
         assert read_exact(peer, 6)[:2] == b"\x8a\x80"  # Empty, masked WebSocket pong.
 
 
-def check_profiles(feeder, root, tls, config):
+def check_profiles(feeder, root, tls, config, *, symbol_count):
     expected = []
     with ExitStack() as stack:
         client, listener = start_feeder(stack, feeder, root, config)
@@ -90,16 +94,21 @@ def check_profiles(feeder, root, tls, config):
             exchanges.remove(exchange)
             symbols = sorted(item["symbol"].split(".", 1)[1] for item in config["instruments"]
                              if item["symbol"].startswith(exchange + "."))
-            assert len(symbols) == 2, symbols
+            assert len(symbols) == symbol_count, symbols
             check_subscription(exchange, symbols, request, peer)
             if exchange == "coinbase_spot":
                 # Snapshots can omit the exchange timestamp.
                 send(peer, {"type": "snapshot", "product_id": symbols[0], "bids": [["99", "2"]], "asks": [["100", "3"]]})
+            # Coinbase spot and Crypto.com carry the symbol separately from the channel.
+            separate_symbol = exchange == "coinbase_spot" or exchange.startswith("crypto_com_")
             for symbol in symbols:
                 bid = 100 + len(expected)
-                send_ticker(exchange, peer, symbol, bid)
+                send_ticker(exchange, peer, None if separate_symbol and symbol_count == 1 else symbol, bid)
                 expected.append(f"{utc_timestamp(0)} {exchange}.{symbol} ticker 0 bid={bid}:2 ask={bid + 1}:3")
-            send_ticker(exchange, peer, "UNSUBSCRIBED", 1)
+            if symbol_count > 1:
+                send_ticker(exchange, peer, "UNSUBSCRIBED", 1)
+                if separate_symbol:
+                    send_ticker(exchange, peer, None, 2)
             check_heartbeat(exchange, peer)
         client.send_signal(signal.SIGINT)
         output, _ = client.communicate(timeout=4)
@@ -131,7 +140,10 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         tls = tls_context(root, openssl)
-        check_profiles(feeder, root, tls, config)
+        check_profiles(feeder, root, tls, config, symbol_count=2)
+        single = [next(item for item in config["instruments"] if item["symbol"].startswith(exchange + "."))
+                  for exchange in config["feed_handler"]]
+        check_profiles(feeder, root, tls, {**config, "instruments": single}, symbol_count=1)
         check_rejection(feeder, root, tls, config, "coinbase_spot", {"type": "error", "message": "rejected"})
         check_rejection(feeder, root, tls, config, "coinbase_perp", {"id": 1, "error": {"message": "rejected"}})
         check_rejection(feeder, root, tls, config, "crypto_com_perp",

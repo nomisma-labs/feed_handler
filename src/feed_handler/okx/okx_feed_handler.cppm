@@ -24,6 +24,7 @@ import :feed_handler_bridge;
 import :okx_feed_config;
 import :okx_feed_parser;
 import :okx_ob_builder;
+import :subscriber_context;
 import :traits;
 
 namespace nom::okx::detail
@@ -138,32 +139,11 @@ namespace nom::okx::detail
             return nom::ctx(this).cfg();
         }
 
-        // OKX uses a flat arg object and plain, unescaped instrument names.
-        static std::string_view field(std::string_view text,
-                                      std::string_view key,
-                                      char open = '"',
-                                      char close = '"') noexcept
-        {
-            const auto pos = text.find(key);
-            if (pos == text.npos)
-                return {};
-            const auto colon = text.find_first_not_of(" \t\r\n", pos + key.size());
-            if (colon == text.npos || text[colon] != ':')
-                return {};
-            const auto begin = text.find_first_not_of(" \t\r\n", colon + 1);
-            if (begin == text.npos || text[begin] != open)
-                return {};
-            const auto end = text.find(close, begin + 1);
-            if (end == text.npos)
-                return {};
-            return text.substr(begin + 1, end - begin - 1);
-        }
-
         void on_message(const nom::event::market_data& record)
         {
             // Control messages have no data array. Avoid scanning all the book levels for "event".
             const auto header = record.payload.substr(0, record.payload.find(R"("data":)"));
-            if (const auto event = field(header, R"("event")"); !event.empty())
+            if (const auto event = nom::detail::extract_json_field(header, R"("event")"); !event.empty())
             {
                 if (event == "error")
                     fail(record.payload);
@@ -173,8 +153,8 @@ namespace nom::okx::detail
             if (!instruments_by_name_.empty())
             {
                 // Search only within arg for instId. Individual rows can carry their own IDs.
-                const auto arg = field(record.payload, R"("arg")", '{', '}');
-                const auto name = field(arg, R"("instId")");
+                const auto arg = nom::detail::extract_json_field(record.payload, R"("arg")", '{', '}');
+                const auto name = nom::detail::extract_json_field(arg, R"("instId")");
                 if (name.empty() || arg.contains('{'))
                 {
                     LERROR("OKX missing or invalid arg.instId");

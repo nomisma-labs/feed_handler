@@ -24,6 +24,7 @@ import :deribit_feed_config;
 import :deribit_feed_parser;
 import :deribit_ob_builder;
 import :feed_handler_bridge;
+import :subscriber_context;
 import :traits;
 
 namespace nom::deribit::detail
@@ -31,24 +32,7 @@ namespace nom::deribit::detail
     template <typename Traits> class subscriber
     {
     public:
-        class context_mixin
-        {
-        public:
-            instrument_ptr feed_instrument() const noexcept
-            {
-                return instr_;
-            }
-
-            clock::time_point feed_recv_ts() const noexcept
-            {
-                return recv_ts_;
-            }
-
-        private:
-            friend subscriber;
-            instrument_ptr instr_;
-            clock::time_point recv_ts_{};
-        };
+        using context_mixin = nom::detail::subscriber_context<subscriber>;
 
         subscriber() : socket_(nom::ctx(this).get_io().get_executor(), url(*cfg().connection->endpoint))
         {
@@ -102,13 +86,13 @@ namespace nom::deribit::detail
         void operator()(web_socket&, const nom::event::ws_data& frame)
         {
             const auto payload = frame.sv_data();
-            if (field(payload, R"("method")") != "subscription")
+            if (nom::detail::extract_json_field(payload, R"("method")") != "subscription")
                 return on_reply(payload);
 
             auto& ctx = nom::ctx(this);
             if (!instruments_by_topic_.empty())
             {
-                const auto topic = field(payload, R"("channel")");
+                const auto topic = nom::detail::extract_json_field(payload, R"("channel")");
                 const auto found = instruments_by_topic_.find(topic);
                 if (found == instruments_by_topic_.end())
                 {
@@ -137,24 +121,6 @@ namespace nom::deribit::detail
         NOM_GCC16_NOINLINE const typename Traits::feed_config& cfg() noexcept
         {
             return nom::ctx(this).cfg();
-        }
-
-        // Deribit sends plain method and channel strings. Leave the data object to the feed parser.
-        static std::string_view field(std::string_view text, std::string_view key) noexcept
-        {
-            const auto pos = text.find(key);
-            if (pos == text.npos)
-                return {};
-            const auto colon = text.find_first_not_of(" \t\r\n", pos + key.size());
-            if (colon == text.npos || text[colon] != ':')
-                return {};
-            const auto begin = text.find_first_not_of(" \t\r\n", colon + 1);
-            if (begin == text.npos || text[begin] != '"')
-                return {};
-            const auto end = text.find('"', begin + 1);
-            if (end == text.npos)
-                return {};
-            return text.substr(begin + 1, end - begin - 1);
         }
 
         void on_reply(std::string_view payload)

@@ -26,7 +26,7 @@ export import :order_book;
 export import :events;
 export import :sim_ob_builder;
 export import :sim_ob_validator;
-export import :subscription;
+export import :subscriber_context;
 export import :crypto_com_feed_events;
 export import :crypto_com_feed_parser;
 export import :crypto_com_ob_builder;

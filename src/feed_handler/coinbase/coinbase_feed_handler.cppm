@@ -25,18 +25,35 @@ import :coinbase_feed_parser;
 import :coinbase_ob_builder;
 import :deribit_feed_handler;
 import :feed_handler_bridge;
-import :subscription;
+import :subscriber_context;
 import :traits;
 
 namespace nom::coinbase::detail
 {
-    template <typename Traits> class spot_subscriber : public nom::detail::subscription<Traits>
+    template <typename Traits> class spot_subscriber
     {
-        using base = nom::detail::subscription<Traits>;
-
     public:
+        using context_mixin = nom::detail::subscriber_context<spot_subscriber>;
+
         spot_subscriber() : socket_(nom::ctx(this).get_io().get_executor(), url(*cfg().connection->endpoint))
         {
+            auto& ctx = nom::ctx(this);
+            auto subscribed = std::views::filter(
+                ctx.instruments(), [](const instrument& instr) { return instr.symbol.exchange == Traits::exchange; });
+            const auto count = std::ranges::distance(subscribed);
+            std::vector<std::string_view> products;
+            for (const auto& instr : subscribed)
+            {
+                if (count == 1)
+                    ctx.instr_ = instrument_ptr{instr};
+                else
+                    instruments_by_name_.emplace(instr.symbol.name, instrument_ptr{instr});
+
+                products.push_back(instr.symbol.name);
+            }
+            const nlohmann::json request = {
+                {"type", "subscribe"}, {"product_ids", products}, {"channels", *cfg().channels}};
+            subscription_ = request.dump();
         }
 
         void on_request(nom::event::app_start event)
@@ -53,29 +70,32 @@ namespace nom::coinbase::detail
 
         void operator()(web_socket& socket, const nom::event::on_connected&)
         {
-            std::vector<std::string_view> products;
-            for (const auto& instr : base::instruments(nom::ctx(this)))
-                products.push_back(instr.symbol.name);
-            const nlohmann::json request = {
-                {"type", "subscribe"}, {"product_ids", products}, {"channels", *cfg().channels}};
-            if (!socket.send(request.dump()))
+            if (!socket.send(subscription_))
                 fail("could not send subscription");
         }
 
         void operator()(web_socket&, const nom::event::ws_data& frame)
         {
             const auto payload = frame.sv_data();
-            const auto type = base::field(payload, R"("type")");
+            const auto type = nom::detail::extract_json_field(payload, R"("type")");
             if (type == "error")
                 return fail(payload);
             if (type == "subscriptions" || type == "heartbeat")
                 return;
-            const auto product = base::field(payload, R"("product_id")");
-            if (!base::select(nom::ctx(this), product, frame.ts))
+
+            auto& ctx = nom::ctx(this);
+            if (!instruments_by_name_.empty())
             {
-                LERROR("Coinbase received data for an unsubscribed product '{}'", product);
-                return;
+                const auto product = nom::detail::extract_json_field(payload, R"("product_id")");
+                const auto found = instruments_by_name_.find(product);
+                if (found == instruments_by_name_.end())
+                {
+                    LERROR("Coinbase received data for an unsubscribed product '{}'", product);
+                    return;
+                }
+                ctx.instr_ = found->second;
             }
+            ctx.recv_ts_ = frame.ts;
             relay<Traits>::pass_response(this, nom::event::market_data{frame.ts, payload});
         }
 
@@ -103,6 +123,8 @@ namespace nom::coinbase::detail
         }
 
         web_socket socket_;
+        std::unordered_map<std::string_view, instrument_ptr> instruments_by_name_;
+        std::string subscription_;
     };
 } // namespace nom::coinbase::detail
 

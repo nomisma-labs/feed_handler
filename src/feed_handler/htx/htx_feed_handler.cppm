@@ -25,7 +25,7 @@ import :feed_handler_bridge;
 import :htx_feed_config;
 import :htx_feed_parser;
 import :htx_ob_builder;
-import :subscription;
+import :subscriber_context;
 import :traits;
 
 namespace nom::htx::detail
@@ -77,22 +77,34 @@ namespace nom::htx::detail
         std::vector<char> buffer_;
     };
 
-    template <typename Traits> class subscriber : public nom::detail::subscription<Traits>
+    template <typename Traits> class subscriber
     {
-        using base = nom::detail::subscription<Traits>;
-
     public:
+        using context_mixin = nom::detail::subscriber_context<subscriber>;
+
         subscriber()
             : socket_(nom::ctx(this).get_io().get_executor(), url(cfg().connection.endpoint)),
               subscribe_timer_(nom::ctx(this).create_timer("htx.subscribe"))
         {
-            for (const auto& instr : base::instruments(nom::ctx(this)))
-                for (const auto& channel : *cfg().channels)
+            auto& ctx = nom::ctx(this);
+            auto subscribed = std::views::filter(
+                ctx.instruments(), [](const instrument& instr) { return instr.symbol.exchange == Traits::exchange; });
+            const auto count = std::ranges::distance(subscribed);
+            const auto& channels = *cfg().channels;
+            for (const auto& instr : subscribed)
+            {
+                if (count == 1)
+                    ctx.instr_ = instrument_ptr{instr};
+                else
+                    instruments_by_name_.emplace(instr.symbol.name, instrument_ptr{instr});
+
+                for (const auto& channel : channels)
                 {
                     const nlohmann::json request = {{"sub", std::format("market.{}.{}", instr.symbol.name, channel)},
                                                     {"id", std::to_string(requests_.size() + 1)}};
                     requests_.push_back(request.dump());
                 }
+            }
             subscribe_timer_.set_callback([this] { subscribe(); });
         }
 
@@ -126,16 +138,25 @@ namespace nom::htx::detail
             {
                 return fail(error.what());
             }
-            auto channel = base::field(payload, R"("ch")");
+            auto channel = nom::detail::extract_json_field(payload, R"("ch")");
             if (channel.empty())
                 return on_control(payload);
             constexpr std::string_view prefix = "market.";
             if (!channel.starts_with(prefix))
                 return;
-            channel.remove_prefix(prefix.size());
-            const auto symbol = channel.substr(0, channel.find('.'));
-            if (base::select(nom::ctx(this), symbol, frame.ts))
-                relay<Traits>::pass_response(this, nom::event::market_data{frame.ts, payload});
+
+            auto& ctx = nom::ctx(this);
+            if (!instruments_by_name_.empty())
+            {
+                channel.remove_prefix(prefix.size());
+                const auto symbol = channel.substr(0, channel.find('.'));
+                const auto found = instruments_by_name_.find(symbol);
+                if (found == instruments_by_name_.end())
+                    return;
+                ctx.instr_ = found->second;
+            }
+            ctx.recv_ts_ = frame.ts;
+            relay<Traits>::pass_response(this, nom::event::market_data{frame.ts, payload});
         }
 
         void operator()(web_socket&, const nom::event::on_disconnected& event)
@@ -191,6 +212,7 @@ namespace nom::htx::detail
         }
 
         web_socket socket_;
+        std::unordered_map<std::string_view, instrument_ptr> instruments_by_name_;
         timer subscribe_timer_;
         std::vector<std::string> requests_;
         std::size_t next_request_{};

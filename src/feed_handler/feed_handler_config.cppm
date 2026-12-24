@@ -11,6 +11,22 @@ import std;
 import nom.json_config;
 import nom.market;
 
+namespace nom::detail
+{
+    std::expected<void, std::string> validate_channels(std::span<const std::string> channels)
+    {
+        if (channels.empty())
+            return std::unexpected("/channels must be nonempty");
+        std::unordered_set<std::string_view> seen;
+        for (const auto& channel : channels)
+        {
+            if (!seen.insert(channel).second)
+                return std::unexpected("/channels: duplicate channel " + channel);
+        }
+        return {};
+    }
+} // namespace nom::detail
+
 export namespace nom
 {
     struct feed_handler_config

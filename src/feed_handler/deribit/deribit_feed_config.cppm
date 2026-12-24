@@ -9,6 +9,7 @@ export module nom.feed_handler:deribit_feed_config;
 
 import std;
 import nom.json_config;
+import :feed_handler_config;
 
 export namespace nom::deribit
 {
@@ -25,15 +26,7 @@ export namespace nom::deribit
 
         std::expected<void, std::string> validate() const
         {
-            if (channels->empty())
-                return std::unexpected("/channels must be nonempty");
-            std::unordered_set<std::string_view> seen;
-            for (const auto& channel : *channels)
-            {
-                if (!seen.insert(channel).second)
-                    return std::unexpected("/channels: duplicate channel " + channel);
-            }
-            return {};
+            return nom::detail::validate_channels(*channels);
         }
     };
     NOM_JCONFIG(feed_config, connection, channels)

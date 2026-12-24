@@ -9,7 +9,7 @@ export module nom.feed_handler:crypto_com_feed_config;
 
 import std;
 import nom.json_config;
-import :subscription;
+import :feed_handler_config;
 
 export namespace nom::crypto_com
 {

@@ -24,20 +24,36 @@ import :crypto_com_feed_config;
 import :crypto_com_feed_parser;
 import :crypto_com_ob_builder;
 import :feed_handler_bridge;
-import :subscription;
+import :subscriber_context;
 import :traits;
 
 namespace nom::crypto_com::detail
 {
-    template <typename Traits> class subscriber : public nom::detail::subscription<Traits>
+    template <typename Traits> class subscriber
     {
-        using base = nom::detail::subscription<Traits>;
-
     public:
+        using context_mixin = nom::detail::subscriber_context<subscriber>;
+
         subscriber()
             : socket_(nom::ctx(this).get_io().get_executor(), url(*cfg().connection->endpoint)),
               subscribe_timer_(nom::ctx(this).create_timer("crypto_com.subscribe"))
         {
+            auto& ctx = nom::ctx(this);
+            auto subscribed = std::views::filter(
+                ctx.instruments(), [](const instrument& instr) { return instr.symbol.exchange == Traits::exchange; });
+            const auto count = std::ranges::distance(subscribed);
+            const auto& channels = *cfg().channels;
+            for (const auto& instr : subscribed)
+            {
+                if (count == 1)
+                    ctx.instr_ = instrument_ptr{instr};
+                else
+                    instruments_by_name_.emplace(instr.symbol.name, instrument_ptr{instr});
+
+                const auto& name = instr.symbol.name;
+                for (const auto& channel : channels)
+                    topics_.push_back(channel == "depth" ? "book." + name + ".10" : channel + '.' + name);
+            }
             subscribe_timer_.set_callback([this] { subscribe(); });
         }
 
@@ -70,8 +86,17 @@ namespace nom::crypto_com::detail
                     return;
             }
 
-            if (base::select(nom::ctx(this), base::field(payload, R"("instrument_name")"), frame.ts))
-                relay<Traits>::pass_response(this, nom::event::market_data{frame.ts, payload});
+            auto& ctx = nom::ctx(this);
+            if (!instruments_by_name_.empty())
+            {
+                const auto name = nom::detail::extract_json_field(payload, R"("instrument_name")");
+                const auto found = instruments_by_name_.find(name);
+                if (found == instruments_by_name_.end())
+                    return;
+                ctx.instr_ = found->second;
+            }
+            ctx.recv_ts_ = frame.ts;
+            relay<Traits>::pass_response(this, nom::event::market_data{frame.ts, payload});
         }
 
         void operator()(web_socket&, const nom::event::on_disconnected& event)
@@ -95,16 +120,9 @@ namespace nom::crypto_com::detail
         {
             if (!socket_.is_connected())
                 return;
-            std::vector<std::string> topics;
-            for (const auto& instr : base::instruments(nom::ctx(this)))
-            {
-                const auto& name = instr.symbol.name;
-                for (const auto& channel : *cfg().channels)
-                    topics.push_back(channel == "depth" ? "book." + name + ".10" : channel + '.' + name);
-            }
             const nlohmann::json request = {{"id", 1},
                                             {"method", "subscribe"},
-                                            {"params", {{"channels", topics}}},
+                                            {"params", {{"channels", topics_}}},
                                             {"nonce", clock::unix_milliseconds()}};
             if (!socket_.send(request.dump()))
                 fail("could not send subscription");
@@ -140,7 +158,9 @@ namespace nom::crypto_com::detail
         }
 
         web_socket socket_;
+        std::unordered_map<std::string_view, instrument_ptr> instruments_by_name_;
         timer subscribe_timer_;
+        std::vector<std::string> topics_;
     };
 } // namespace nom::crypto_com::detail
 
