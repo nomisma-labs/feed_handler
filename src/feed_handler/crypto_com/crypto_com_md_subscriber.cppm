@@ -48,7 +48,7 @@ namespace nom::crypto_com::detail
 
                 const auto& name = instr.symbol.name;
                 for (const auto& channel : channels)
-                    topics_.push_back(channel == "depth" ? "book." + name + ".10" : channel + '.' + name);
+                    topics_.push_back(channel == "depth" ? "book." + name + ".50" : channel + '.' + name);
             }
             subscribe_timer_.set_callback([this] { subscribe(); });
         }
@@ -116,9 +116,15 @@ namespace nom::crypto_com::detail
         {
             if (!socket_.is_connected())
                 return;
+            nlohmann::json params = {{"channels", topics_}};
+            if (std::ranges::contains(*cfg().channels, "depth"))
+            {
+                params["book_subscription_type"] = "SNAPSHOT_AND_UPDATE";
+                params["book_update_frequency"] = 10;
+            }
             const nlohmann::json request = {{"id", 1},
                                             {"method", "subscribe"},
-                                            {"params", {{"channels", topics_}}},
+                                            {"params", std::move(params)},
                                             {"nonce", clock::unix_milliseconds()}};
             if (!socket_.send(request.dump()))
                 fail("could not send subscription");

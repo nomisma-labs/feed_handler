@@ -50,29 +50,35 @@ def crypto_com():
 
     def result(name, channel, *rows):
         # Initial ticker and trade replies carry data, whereas the book acknowledgment does not.
-        request_id = -1 if channel == "book" else 1
-        return json.dumps({"id": request_id, "method": "subscribe", "code": 0, "result": {
-            "instrument_name": name, "channel": channel, "data": rows,
-        }})
+        payload = {"instrument_name": name, "channel": channel, "data": rows}
+        is_book = channel in ("book", "book.update")
+        if is_book:
+            depth = 50 if name == spot else 10
+            payload.update(depth=depth, subscription=f"book.{name}.{depth}")
+        return json.dumps({"id": -1 if is_book else 1, "method": "subscribe", "code": 0, "result": payload})
 
     return {
         f"crypto_com_spot.{spot}": [
-            (10000, json.dumps({"id": 1, "method": "subscribe", "code": 0, "channel": f"book.{spot}.10"})),
+            (10000, json.dumps({"id": 1, "method": "subscribe", "code": 0, "channel": f"book.{spot}.50"})),
             # Exercise insertions before the last level and replacement of a repeated price.
             (11000, result(spot, "book", {
-                "t": 10, "bids": [["99", "1", "1"], ["100.5", "4", "1"], ["100.5", "2", "1"]],
+                "t": 10, "u": 41, "bids": [["99", "1", "1"], ["100.5", "4", "1"], ["100.5", "2", "1"]],
                 "asks": [["101.5", "3", "1"]],
             })),
             (13000, result(spot, "ticker", {"t": 12, "b": "100.5", "bs": "2", "k": "101.5", "ks": "3"})),
             (15000, result(spot, "trade", {"t": 13, "d": "41", "s": "BUY", "p": "101.5", "q": "0.125"},
                            {"t": 14, "d": "42", "s": "SELL", "p": "100.5", "q": "0.25"})),
-            (17000, result(spot, "book", {"t": 16, "bids": [["99", "1", "1"]], "asks": [["102", "9", "2"]]})),
+            (17000, result(spot, "book.update", {"t": 16, "pu": 41, "u": 47, "update": {
+                "bids": [["100.5", "0", "0"]], "asks": [["101.5", "0", "0"], ["102", "9", "2"]],
+            }})),
         ],
         f"crypto_com_perp.{perp}": [
-            (12000, result(perp, "book", {"t": 11, "bids": [["200", "11", "2"]], "asks": [["201", "12", "1"]]})),
+            (10500, json.dumps({"id": 1, "method": "subscribe", "code": 0, "result": None})),
+            # Snapshot-only ten-level captures must still replace the whole book on every row.
+            (12000, result(perp, "book", {"t": 11, "u": 51, "bids": [["200", "11", "2"]], "asks": [["201", "12", "1"]]})),
             (14000, result(perp, "ticker", {"t": 13, "b": "200", "bs": "11", "k": "201", "ks": "12"})),
             (16000, result(perp, "trade", {"t": 15, "d": "1001373457812970001", "s": "SELL", "p": "200", "q": "7"})),
-            (18000, result(perp, "book", {"t": 17, "bids": [["199", "5", "1"]], "asks": [["201", "12", "1"]]})),
+            (18000, result(perp, "book", {"t": 17, "u": 59, "bids": [["199", "5", "1"]], "asks": [["201", "12", "1"]]})),
         ],
     }
 
@@ -145,7 +151,7 @@ def check_replay(binary, session):
         f"{utc_timestamp(15000)} {spot} trade 15000 id=41 side=buy level=101.5:0.125",
         f"{utc_timestamp(15000)} {spot} trade 15000 id=42 side=sell level=100.5:0.25",
         f"{utc_timestamp(16000)} {perp} trade 16000 id=1001373457812970001 side=sell level=200:7",
-        # Coinbase changes preserve untouched levels. HTX and Crypto.com snapshots discard stale levels.
+        # Incremental changes preserve untouched levels. Replacement snapshots discard stale levels.
         *expected_book(17000, spot, 3, asks=[(102, 9)], bids=[(99, 1)]),
         *expected_book(18000, perp, 2, asks=[(201, 12)], bids=[(199, 5)]),
         expected_finish(18000),

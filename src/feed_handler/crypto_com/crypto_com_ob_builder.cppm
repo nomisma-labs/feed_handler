@@ -60,9 +60,14 @@ export namespace nom::crypto_com
         void on_response(const event::start_snapshot&)
         {
             relay::pass_response(this, nom::event::start_ob_snapshot{});
-            auto& ctx = nom::ctx(this);
-            book_ = &ctx.native_books_[ctx.feed_instrument()->id.id];
+            book_ = &current_book();
             book_->clear();
+        }
+
+        void on_response(const event::start_depth_update&)
+        {
+            relay::pass_response(this, nom::event::start_ob_update{});
+            book_ = &current_book();
         }
 
         template <nom::side Side> void on_response(const event::level<Side>&)
@@ -119,6 +124,12 @@ export namespace nom::crypto_com
         }
 
     private:
+        ob::order_book& current_book()
+        {
+            auto& ctx = nom::ctx(this);
+            return ctx.native_books_[ctx.feed_instrument()->id.id];
+        }
+
         static ob::level parse_level(std::string_view price, std::string_view qty)
         {
             const auto parse = [](std::string_view text, auto& value)

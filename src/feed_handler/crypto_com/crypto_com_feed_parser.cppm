@@ -3,6 +3,7 @@
 
 module;
 
+#include <base/util/compiler_workarounds.h>
 #include <simdjson/implementation.h>
 
 #include <simdjson/dom.h>
@@ -37,16 +38,21 @@ export namespace nom::crypto_com
             crypto_com::feed_data feed_data_{};
         };
 
+        feed_parser() : last_sequence_(instrument_count())
+        {
+        }
+
         void on_response(const nom::event::market_data& record)
         {
             const auto message = parser_.parse_unpadded(record.payload).value();
             // Initial subscription replies can carry ticker and trade rows. Only skip replies without a result.
-            auto result = message["result"].get_object();
-            if (result.error() == simdjson::NO_SUCH_FIELD)
+            auto result = message["result"];
+            if (result.error() == simdjson::NO_SUCH_FIELD || result.value().is_null())
                 return;
 
             const auto channel = result.value()["channel"].get_string().value();
-            if (channel != "book" && channel != "ticker" && channel != "trade")
+            const bool is_book = channel == "book" || channel == "book.update";
+            if (!is_book && channel != "ticker" && channel != "trade")
                 return;
             auto& data = nom::ctx(this).feed_data_;
             const auto rows = result.value()["data"].get_array().value();
@@ -57,8 +63,8 @@ export namespace nom::crypto_com
                 if (ms < 0 || ms > clock::unix_milliseconds(clock::time_point::max()))
                     throw std::invalid_argument("Invalid Crypto.com timestamp");
                 data.orig_ts = clock::time_point{std::chrono::milliseconds{ms}};
-                if (channel == "book")
-                    parse_book(row, data);
+                if (is_book)
+                    parse_book(channel, row, data);
                 else if (channel == "ticker")
                     parse_ticker(row, data);
                 else
@@ -67,13 +73,36 @@ export namespace nom::crypto_com
         }
 
     private:
-        void parse_book(object row, feed_data& data)
+        // GCC 16 loses the bridge's initialization order when it inlines this lookup into the constructor.
+        NOM_GCC16_NOINLINE std::size_t instrument_count() const noexcept
         {
-            // book.<instrument>.10 always replaces both sides of the book.
+            return nom::ctx(this).instruments().size();
+        }
+
+        void parse_book(std::string_view channel, object row, feed_data& data)
+        {
+            const auto instr = nom::ctx(this).feed_instrument();
+            auto& previous = last_sequence_[instr->id.id];
+            const auto sequence = row["u"].get_uint64().value();
+            if (channel == "book")
+                relay::pass_response(this, event::start_snapshot{});
+            else
+            {
+                const auto predecessor = row["pu"].get_uint64().value();
+                if (previous != predecessor)
+                    throw std::runtime_error(
+                        std::format("Crypto.com {} book gap before change {}, expected predecessor {}",
+                                    instr->symbol.name,
+                                    sequence,
+                                    predecessor));
+                row = row["update"].get_object().value();
+                relay::pass_response(this, event::start_depth_update{});
+            }
+
             auto& level = *std::construct_at(&data.level);
-            relay::pass_response(this, event::start_snapshot{});
             parse_levels<side::buy>(row["bids"].get_array().value(), level);
             parse_levels<side::sell>(row["asks"].get_array().value(), level);
+            previous = sequence;
             relay::pass_response(this, event::finish_depth_update{});
         }
 
@@ -118,5 +147,6 @@ export namespace nom::crypto_com
         }
 
         simdjson::dom::parser parser_;
+        std::vector<std::optional<std::uint64_t>> last_sequence_;
     };
 } // namespace nom::crypto_com

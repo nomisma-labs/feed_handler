@@ -33,8 +33,10 @@ def check_subscription(exchange, symbols, request, peer):
         send(peer, {"jsonrpc": "2.0", "id": 1, "result": topics[::-1]})
     elif exchange.startswith("crypto_com_"):
         assert request["method"] == "subscribe" and request["nonce"] > 0 and request["id"] == 1, request
-        assert sorted(request["params"]["channels"]) == sorted(
-            topic for name in symbols for topic in (f"book.{name}.10", f"ticker.{name}", f"trade.{name}")), request
+        params = request["params"]
+        assert sorted(params["channels"]) == sorted(
+            topic for name in symbols for topic in (f"book.{name}.50", f"ticker.{name}", f"trade.{name}")), request
+        assert params["book_subscription_type"] == "SNAPSHOT_AND_UPDATE" and params["book_update_frequency"] == 10
     else:
         assert exchange in ("htx_spot", "htx_perp")
         topics = [f"market.{name}.{channel}" for name in symbols for channel in ("bbo", "trade.detail", "depth.step0")]
@@ -43,6 +45,16 @@ def check_subscription(exchange, symbols, request, peer):
         assert len({row["id"] for row in requests}) == len(topics)
         for row in requests:
             send_htx(peer, {"status": "ok", "subbed": row["sub"], "id": row["id"]})
+
+
+def send_crypto_com_book(peer, symbol):
+    topic = f"book.{symbol}.50"
+    send(peer, {"id": 1, "method": "subscribe", "code": 0, "channel": topic})
+    snapshot = {"t": 123, "u": 41, "bids": [["99", "2", "1"]], "asks": [["101", "3", "1"]]}
+    delta = {"t": 124, "pu": 41, "u": 47, "update": {"bids": [["100", "5", "1"]], "asks": []}}
+    for channel, row in (("book", snapshot), ("book.update", delta)):
+        result = {"instrument_name": symbol, "subscription": topic, "channel": channel, "depth": 50, "data": [row]}
+        send(peer, json.dumps({"id": -1, "method": "subscribe", "code": 0, "result": result}, separators=(",", ":")))
 
 
 def send_ticker(exchange, peer, symbol, bid):
@@ -99,6 +111,8 @@ def check_profiles(feeder, root, tls, config, *, symbol_count):
             if exchange == "coinbase_spot":
                 # Snapshots can omit the exchange timestamp.
                 send(peer, {"type": "snapshot", "product_id": symbols[0], "bids": [["99", "2"]], "asks": [["100", "3"]]})
+            elif exchange.startswith("crypto_com_"):
+                send_crypto_com_book(peer, symbols[0])
             # Coinbase spot and Crypto.com carry the symbol separately from the channel.
             separate_symbol = exchange == "coinbase_spot" or exchange.startswith("crypto_com_")
             for symbol in symbols:
@@ -114,16 +128,25 @@ def check_profiles(feeder, root, tls, config, *, symbol_count):
         output, _ = client.communicate(timeout=4)
         assert client.returncode == 0, output
         assert any(" coinbase_spot." in line and " finish_ob_update " in line for line in output.splitlines()), output
+        for exchange in ("crypto_com_spot", "crypto_com_perp"):
+            spreads = [float(line.split("spread:")[1]) for line in output.splitlines()
+                       if f" {exchange}." in line and " finish_ob_update " in line]
+            assert spreads == [2, 1], output
         received = [line for line in normalize_output(output).splitlines() if " ticker " in line]
         assert sorted(received) == sorted(expected), output
 
 
 def check_rejection(feeder, root, tls, config, exchange, error):
     case = {**config, "feed_handler": {exchange: config["feed_handler"][exchange]}}
+    if exchange == "crypto_com_perp":
+        case["feed_handler"][exchange] = {"channels": ["unsupported"]}
     with ExitStack() as stack:
         client, listener = start_feeder(stack, feeder, root, case)
-        market, _, peer = accept_subscription(stack, listener, tls)
+        market, request, peer = accept_subscription(stack, listener, tls)
         assert market == exchange
+        if exchange == "crypto_com_perp":
+            # A subscription without depth must omit the book options.
+            assert set(request["params"]) == {"channels"}, request
         reply = send_htx if exchange.startswith("htx_") else send
         reply(peer, error)
         output, _ = client.communicate(timeout=4)

@@ -44,6 +44,10 @@ export namespace nom::crypto_com::event
     {
     };
 
+    struct start_depth_update : distinct_event_tag
+    {
+    };
+
     struct finish_depth_update
     {
     };
