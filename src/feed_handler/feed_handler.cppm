@@ -8,12 +8,9 @@ module;
 #include <cstdio>
 #endif
 
-#include <cassert>
-
 export module nom.feed_handler;
 
 import std;
-import nom.app;
 import nom.core;
 import nom.market;
 
@@ -58,6 +55,18 @@ export import :okx_feed_handler;
 
 export namespace nom
 {
+    // In synchronous assemblies the strategy sees the instrument being processed by the feed.
+    template <typename Traits> struct current_instrument_accessor
+    {
+        struct context_mixin
+        {
+            instrument_ptr current_instrument() const noexcept
+            {
+                return nom::ctx<Traits>(this).feed_instrument();
+            }
+        };
+    };
+
     template <typename Traits> struct feed_handler
     {
         using relay = nom::relay<Traits>;
@@ -71,16 +80,6 @@ export namespace nom
                 return instr_;
             }
 
-            instrument_ptr current_instrument() const noexcept
-            {
-                return instr_;
-            }
-
-            clock::time_point current_time() const noexcept
-            {
-                return received_;
-            }
-
             const ob::order_book& get_native_ob(inst_id id) const noexcept
             {
                 return books_[id.id];
@@ -92,11 +91,9 @@ export namespace nom
             }
 
         private:
-            friend feed_handler;
-            template <typename> friend struct detail::feed_handler_bridge;
+            template <typename> friend class detail::feed_handler_context;
             std::vector<ob::order_book> books_ = ob::detail::make_order_books(nom::ctx<Traits>(this).instruments());
             instrument_ptr instr_;
-            clock::time_point received_{};
         };
 
         feed_handler() : feeds_(this, nom::ctx(this).cfg().feed_handler)
@@ -110,19 +107,6 @@ export namespace nom
         {
             feeds_.request_all(command);
             relay::pass_request(this, command);
-        }
-
-        template <exchange Exchange, typename Event> void pass_feed_response(const Event& event)
-        {
-            if constexpr (!std::same_as<Event, nom::event::app_failed>)
-            {
-                const auto* feed = feeds_.template get_feed<Exchange>();
-                assert(feed && "We can't get event from deleted feed");
-                auto& ctx = nom::ctx(this);
-                ctx.instr_ = feed->ctx().feed_instrument();
-                ctx.received_ = feed->ctx().current_time();
-            }
-            relay::pass_response(this, event);
         }
 
     private:

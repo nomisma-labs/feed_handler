@@ -20,8 +20,9 @@ stops replay and the app exits with an error.
 The app calls `app.ctx().run_feeder()` between `app_start` and `app_stop`.
 For a nonempty replay, `ob_printer` prints the start time before the first record
 and the last delivered record's receive time after all its events.
-Synchronous replay needs no separate clock. `proxy_sim_service` forwards `ctx.feed_instrument()` through
-`ctx.current_instrument()` and the record's `recv_ts` through `ctx.current_time()`.
+In synchronous replay, `current_instrument_accessor` forwards `ctx.feed_instrument()`
+through `ctx.current_instrument()`. The `proxy_sim_service` node provides the record's
+receive time through `ctx.current_time()`.
 The simulation builder and the ticker and trade printers use these two accessors.
 Each platform output starts with the capture receive time in UTC (`YYYY-MM-DD HH:MM:SS.ffffffZ`),
 followed by the qualified symbol, event type, and the same receive time in Unix microseconds. Events

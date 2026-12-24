@@ -19,6 +19,7 @@ struct assembly : nom::assembly<assembly,
                                 //...simulated feeds
                                 nom::ob::sim_ob_validator,
                                 nom::ob::sim_ob_builder,
+                                nom::current_instrument_accessor,
                                 proxy_sim_service,
                                 //...real feeds
                                 nom::crypto_com::ob_builder,

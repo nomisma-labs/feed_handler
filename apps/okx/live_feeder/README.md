@@ -55,13 +55,14 @@ names through unchanged. OKX decides whether to accept the request. The
 ## Using `nom::feed_handler`
 
 The [example assembly][main] places the consumer before `nom::feed_handler` so
-responses reach it on the way back through the relay. The default traits support
-`okx_spot`, `okx_perp`, `deribit_spot` and `deribit_perp`.
+responses reach it on the way back through the relay. With synchronous delivery,
+`nom::current_instrument_accessor` makes the feed instrument available to the consumer
+as `ctx.current_instrument()`.
 
 ```cpp
 struct assembly : nom::assembly<assembly, nom::config_owner, nom::asio_service,
                                 nom::app_control, nom::instrument_store, ob_printer,
-                                nom::feed_handler>
+                                nom::current_instrument_accessor, nom::feed_handler>
 {
     using config = app_config;
 
@@ -93,9 +94,9 @@ instrument. The subscriber logs and skips messages it cannot match.
 
 The [native builder][builder] updates the parent's books. During
 `nom::event::finish_ob_update`, read `ctx.curr_native_ob()` for the completed book.
-Use `ctx.get_native_ob(id)` for another instrument. For books, tickers and trades,
-`ctx.current_instrument()` identifies the source and `ctx.current_time()` gives the
-frame's receive time. Copy values you need after the callback.
+Use `ctx.get_native_ob(id)` for another instrument. Before forwarding an update,
+the live bridge sets the event time on `asio_service`. Each callback for the same
+frame reads its receive time through `ctx.current_time()`.
 
 `app_stop` cancels heartbeats and closes the connections. A connection failure,
 rejected subscription or missed pong sends `app_failed` to `app_control`, which

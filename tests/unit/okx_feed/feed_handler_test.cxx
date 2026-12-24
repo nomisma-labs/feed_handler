@@ -55,8 +55,13 @@ namespace
     static_assert(spot_feed::assembly::exchange == exchange::okx_spot);
     static_assert(perp_feed::assembly::exchange == exchange::okx_perp);
 
-    struct spot_only
-        : assembly<spot_only, config_owner, asio_service, instrument_store, feed_handler, lifecycle_observer>
+    struct spot_only : assembly<spot_only,
+                                config_owner,
+                                asio_service,
+                                instrument_store,
+                                current_instrument_accessor,
+                                feed_handler,
+                                lifecycle_observer>
     {
         using config = settings;
 

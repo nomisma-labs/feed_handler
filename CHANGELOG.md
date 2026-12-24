@@ -6,6 +6,15 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-24
+
+- `feed_handler` provides the native instrument and books. Add `current_instrument_accessor`
+  to synchronous assemblies for `current_instrument()`. The live bridge sets the event
+  time on `asio_service` from the receive timestamp.
+- Custom bridges use `feed_handler_context` to select the feed instrument and
+  forward responses. The parent no longer looks up the child on each event.
+- Expose `feed_recv_ts()` on `file_feeder` for delayed replay.
+
 ## [0.10.0] - 2026-12-24
 
 - Move the `sim_feeder` app and `nom.sim_feed_handler` module to the simulator

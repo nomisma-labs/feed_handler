@@ -40,6 +40,7 @@ struct assembly : nom::assembly<assembly,
                                 nom::app_control,
                                 nom::instrument_store,
                                 ob_printer,
+                                nom::current_instrument_accessor,
                                 nom::feed_handler>
 {
     using config = app_config;

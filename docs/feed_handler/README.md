@@ -53,8 +53,10 @@ enables. These feeds share the parent's instrument IDs, I/O loop and native book
 On `app_start`, each subscriber connects and sends its subscription. It handles
 connection messages and selects the instrument for each market data message.
 The native builder updates the shared book directly. The parent forwards book,
-ticker and trade notifications to the consumer with the instrument and receive
-time available in context. On `app_stop`, the subscribers close their connections.
+ticker and trade notifications to the consumer. In the live assembly,
+`current_instrument_accessor` exposes the feed instrument as `ctx.current_instrument()`
+and `asio_service` supplies the receive time through `ctx.current_time()`.
+On `app_stop`, the subscribers close their connections.
 
 See [live_feeder][live] for the assembly, subscription settings and a runnable example.
 

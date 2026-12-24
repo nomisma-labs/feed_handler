@@ -41,7 +41,8 @@ app.request(nom::event::app_stop{});
 `ctx.feed_instrument()` returns a read-only `nom::instrument_ptr`. Use
 `ctx.feed_instrument()->symbol` or `ctx.feed_instrument()->id` to identify the source of
 the record and all events derived from it synchronously. Before the first record, the handle
-refers to `instrument::invalid`.
+refers to `instrument::invalid`. During delivery, `ctx.feed_recv_ts()` gives the
+record's receive timestamp to nodes that handle the parsed events.
 
 ## Emitted events
 

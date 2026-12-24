@@ -36,6 +36,7 @@ namespace
             auto& ctx = nom::ctx(this);
             REQUIRE(ctx.start_time);
             REQUIRE_FALSE(ctx.last_recv_ts);
+            CHECK(ctx.feed_recv_ts() == record.recv_ts);
             ctx.records.push_back(record.recv_ts);
         }
 

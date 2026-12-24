@@ -47,11 +47,6 @@ export namespace nom::detail
                 return instr_;
             }
 
-            clock::time_point current_time() const noexcept
-            {
-                return nom::ctx<Traits>(this).feed_data().recv_ts;
-            }
-
         private:
             friend subscription;
             instrument_ptr instr_;

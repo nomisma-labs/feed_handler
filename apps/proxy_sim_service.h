@@ -4,7 +4,6 @@
 #pragma once
 
 import nom.core;
-import nom.market;
 
 template <typename Traits> struct proxy_sim_service
 {
@@ -12,12 +11,7 @@ template <typename Traits> struct proxy_sim_service
     {
         inline nom::clock::time_point current_time() const noexcept
         {
-            return nom::ctx<Traits>(this).feed_data().recv_ts;
-        }
-
-        inline nom::instrument_ptr current_instrument() const noexcept
-        {
-            return nom::ctx<Traits>(this).feed_instrument();
+            return nom::ctx<Traits>(this).feed_recv_ts();
         }
     };
 };

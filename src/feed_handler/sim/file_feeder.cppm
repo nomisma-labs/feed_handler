@@ -48,9 +48,15 @@ export namespace nom
                 return instr_;
             }
 
+            clock::time_point feed_recv_ts() const noexcept
+            {
+                return recv_ts_;
+            }
+
         private:
             friend file_feeder;
             instrument_ptr instr_;
+            clock::time_point recv_ts_{};
         };
 
     private:
@@ -92,13 +98,14 @@ export namespace nom
                 input = pending.top();
                 pending.pop();
                 ctx.instr_ = input->instr_ptr;
+                ctx.recv_ts_ = input->record.recv_ts;
                 relay<Traits>::pass_response(this, std::as_const(input->record));
                 if (config.max_events && ++replayed == *config.max_events)
                     break;
                 if (input->read_next())
                     pending.push(input);
             } while (!pending.empty());
-            relay<Traits>::pass_response(this, event::sim::feed_finished{input->record.recv_ts});
+            relay<Traits>::pass_response(this, event::sim::feed_finished{ctx.recv_ts_});
         }
     };
 } // namespace nom
