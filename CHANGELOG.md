@@ -6,6 +6,15 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-24
+
+- Native builders now emit `nom::event::start_ob_snapshot` or `nom::event::start_ob_update`
+  before changing the book. Both events moved out of `nom::event::sim`. Consumers
+  must handle them even when individual level notifications are disabled.
+- Rename `emit_sim_ob_update_events` to `emit_ob_level_updates`. It controls only
+  `nom::event::sim::ob_level_update<Side>` notifications.
+- The live feed bridge sets the instrument and receive time once per logical event.
+
 ## [0.12.1] - 2026-12-24
 
 - Use `md` v0.2.5 and forward `get_io()` through the live feed bridge.

@@ -13,6 +13,7 @@ import nom.asio_comm;
 import nom.core;
 import nom.feed_handler;
 import nom.market;
+import nom.md;
 
 namespace
 {
@@ -275,6 +276,108 @@ namespace
         CHECK(*custom.cfg().channels == std::vector<std::string>{"books5", "custom"});
         const bridge updated(nullptr, raw);
         CHECK(*updated.cfg().connection->heartbeat_sec == 29);
+    }
+
+    // All rows share a receive timestamp, including distinct updates in the same message.
+    constexpr auto received_at = clock::from_ts(1234);
+
+    template <typename Traits> struct bridge_input
+    {
+        struct context_mixin
+        {
+            instrument_ptr feed_instrument() const noexcept
+            {
+                return instrument_ptr{nom::ctx<Traits>(this).instruments().back()};
+            }
+
+            clock::time_point feed_recv_ts() const noexcept
+            {
+                return received_at;
+            }
+        };
+    };
+
+    template <typename Traits> struct bridge_probe
+    {
+        using relay = nom::relay<Traits>;
+
+        struct context_mixin
+        {
+            int feed_updates{}, clock_updates{};
+
+            void update_time(clock::time_point ts)
+            {
+                CHECK(ts == received_at);
+                ++clock_updates;
+            }
+        };
+
+        void set_feed_context(instrument_ptr instr, clock::time_point ts)
+        {
+            CHECK(instr->id == 1_iid);
+            CHECK(ts == received_at);
+            ++ctx(this).feed_updates;
+        }
+
+        struct child : assembly<child, detail::feed_handler_bridge, okx::ob_builder, okx::feed_parser, bridge_input>
+        {
+            using parent = bridge_probe;
+            using feed_config = okx::feed_config;
+            static constexpr nom::exchange exchange = nom::exchange::okx_spot;
+            using custom_traits = typename Traits::custom_traits;
+        };
+
+        void on_request(event::app_start)
+        {
+            nom::relay<child> feed{this, jcfg::raw_config{}};
+            auto deliver = [&](std::string_view payload) { feed.respond(event::market_data{received_at, payload}); };
+            deliver(R"({"arg":{"channel":"books"},"action":"snapshot","data":[
+                {"ts":"1","bids":[["100","2"]],"asks":[["101","3"]]}]})");
+            deliver(R"({"arg":{"channel":"books"},"action":"update","data":[
+                {"ts":"2","bids":[],"asks":[]},{"ts":"3","bids":[["100","1"]],"asks":[]}]})");
+            deliver(R"({"arg":{"channel":"tickers"},"data":[
+                {"ts":"4","bidPx":"100","bidSz":"1","askPx":"101","askSz":"3"}]})");
+            deliver(R"({"arg":{"channel":"trades"},"data":[
+                {"ts":"5","tradeId":"1","side":"buy","px":"101","sz":"2"}]})");
+            feed.respond(event::app_failed{});
+        }
+    };
+
+    template <typename Traits> struct bridge_observer
+    {
+        struct context_mixin
+        {
+            std::vector<int> updates;
+        };
+
+        void on_response(const auto&)
+        {
+            auto& ctx = nom::ctx(this);
+            CHECK(ctx.feed_updates == ctx.clock_updates);
+            ctx.updates.push_back(ctx.feed_updates);
+        }
+    };
+
+    template <bool EmitLevels>
+    struct bridge_app : assembly<bridge_app<EmitLevels>, config_owner, instrument_store, bridge_observer, bridge_probe>
+    {
+        using config = settings;
+        struct custom_traits : ob::builder_traits
+        {
+            static constexpr bool emit_ob_level_updates = EmitLevels;
+        };
+    };
+
+    TEST_CASE("The live bridge updates the feed context and clock once per logical event")
+    {
+        init_logger(main_logger);
+        relay<bridge_app<true>> detailed{settings{}};
+        detailed.request(event::app_start{});
+        CHECK(detailed.ctx().updates == std::vector{1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 5});
+
+        relay<bridge_app<false>> compact{settings{}};
+        compact.request(event::app_start{});
+        CHECK(compact.ctx().updates == std::vector{1, 1, 2, 2, 3, 3, 4, 5, 5});
     }
 
     TEST_CASE("The transport checks the endpoint during feed construction")

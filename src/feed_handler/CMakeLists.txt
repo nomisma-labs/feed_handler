@@ -4,7 +4,7 @@
 find_package(ZLIB REQUIRED)
 
 nom_lib(feed_handler IMPORT_STD
-    MODULES feed_handler.cppm traits.cppm events.cppm sim/file_feeder.cppm instrument_store.cppm
+    MODULES feed_handler.cppm traits.cppm ob_events.cppm sim/file_feeder.cppm instrument_store.cppm
         feed_handler_config.cppm detail/feed_handler_bridge.cppm detail/feeds_holder.cppm detail/file_feed_stream.cppm
         ob/types.cppm ob/order_book.cppm ob/sim/sim_ob_builder.cppm ob/sim/sim_ob_validator.cppm
         detail/subscriber_context.cppm

@@ -44,7 +44,7 @@ export namespace nom
     {
         struct builder_traits
         {
-            static constexpr bool emit_sim_ob_update_events = false;
+            static constexpr bool emit_ob_level_updates = false;
             static constexpr bool shared_native_books = false;
         };
     } // namespace ob

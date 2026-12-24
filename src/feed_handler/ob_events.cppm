@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
-export module nom.feed_handler:events;
+export module nom.feed_handler:ob_events;
 
 import std;
 import nom.core;
@@ -26,6 +26,15 @@ export namespace nom
             std::string trade_id;
         };
 
+        // The native book still contains the previous state during either start notification.
+        struct start_ob_snapshot : distinct_event_tag
+        {
+        };
+
+        struct start_ob_update : distinct_event_tag
+        {
+        };
+
         struct finish_ob_update
         {
         };
@@ -40,14 +49,6 @@ export namespace nom
             struct feed_finished
             {
                 clock::time_point last_recv_ts;
-            };
-
-            struct start_ob_snapshot : distinct_event_tag
-            {
-            };
-
-            struct start_ob_update : distinct_event_tag
-            {
             };
 
             // Absolute resting quantity at this price. Zero removes the level.

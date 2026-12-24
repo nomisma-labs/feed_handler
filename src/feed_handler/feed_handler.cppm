@@ -23,7 +23,7 @@ export import :file_feeder;
 export import :instrument_store;
 export import :ob_types;
 export import :order_book;
-export import :events;
+export import :ob_events;
 export import :sim_ob_builder;
 export import :sim_ob_validator;
 export import :subscriber_context;

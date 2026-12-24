@@ -31,7 +31,7 @@ struct assembly : nom::assembly<assembly,
 
     struct custom_traits : nom::event_suppressors, nom::ob::builder_traits
     {
-        static constexpr bool emit_sim_ob_update_events = true;
+        static constexpr bool emit_ob_level_updates = true;
         using suppressed_requests = nom::type_list<nom::event::app_start, nom::event::app_stop>;
     };
 };

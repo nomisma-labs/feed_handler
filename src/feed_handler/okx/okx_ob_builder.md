@@ -16,8 +16,8 @@ during assembly construction. Inside `nom::feed_handler`, each child builder wor
 of the parent’s books. It has no JSON settings of its own.
 
 To drive a simulation book, derive the assembly's `custom_traits` from `nom::ob::builder_traits`
-and set `emit_sim_ob_update_events` to `true`. The default is `false`. This compile-time switch
-controls the three `nom::event::sim` responses. [Example assembly][example]
+and set `emit_ob_level_updates` to `true`. The default is `false`. This compile-time switch
+controls only the per-level notifications. [Example assembly][example]
 
 ## Exposed context
 
@@ -32,12 +32,12 @@ The platform events below belong to `nom::event`.
 
 | Response | When it fires and what it carries |
 | --- | --- |
-| `finish_ob_update` | Once per completed book row, including an empty row, with either setting of the simulation switch. This empty event tells consumers to read the book from context. |
+| `start_ob_snapshot` | One empty header before the builder clears the native book. |
+| `start_ob_update` | One empty header before the builder applies an incremental update. |
+| `sim::ob_level_update<Side>` | When enabled, carries the price and absolute resting quantity after the builder applies a level. A deletion carries zero. |
+| `finish_ob_update` | Once per completed book row, including an empty row. Read the updated book from context. |
 | `ticker` | One valid two-sided quote. Carries numeric `bid` and `ask` levels. |
 | `trade` | One valid trade. Carries numeric `price` and `qty`, taker `side` and an owning `std::string trade_id`. |
-| `sim::start_ob_snapshot` | One empty header per snapshot row when simulation is enabled, after clearing both sides. |
-| `sim::start_ob_update` | One empty header per incremental row when simulation is enabled. Existing levels stay in place. |
-| `sim::ob_level_update<Side>` | Simulation enabled, after applying one level. Carries the price and absolute resting quantity. A deletion carries zero. |
 
 The builder reuses its platform ticker and trade objects. Copy values that must survive their
 synchronous callbacks.
@@ -71,4 +71,4 @@ snapshot invalidates references to all previous levels, even when a price reappe
 [example]: ../../../apps/okx/okx_feed_replay/main.cpp
 [feed]: ../../../docs/feed_handler/README.md
 [builder]: okx_ob_builder.cppm
-[events]: ../events.cppm
+[events]: ../ob_events.cppm

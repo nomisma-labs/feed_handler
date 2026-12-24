@@ -41,6 +41,14 @@ namespace consumer
             }
         };
 
+        void on_response(const nom::event::start_ob_snapshot&) const noexcept
+        {
+        }
+
+        void on_response(const nom::event::start_ob_update&) const noexcept
+        {
+        }
+
         void on_response(const nom::event::finish_ob_update&)
         {
             auto& ctx = nom::ctx(this);
@@ -146,7 +154,7 @@ int main(int argc, char** argv)
     nom::relay<consumer::sim_assembly> sim(config);
     const auto updated_at = nom::clock::from_ts(123'456);
     sim.ctx().now = updated_at;
-    sim.respond(nom::event::sim::start_ob_update{});
+    sim.respond(nom::event::start_ob_update{});
     sim.respond(nom::event::sim::ob_level_update<nom::side::sell>{{nom::ob::price{165}, nom::ob::qty{2}}});
     sim.respond(nom::event::finish_ob_update{});
     const auto& sim_book = sim.ctx().get_sim_ob(stored.id);
@@ -157,7 +165,7 @@ int main(int argc, char** argv)
     if (ask_price.str() != "165.00")
         return 1;
     sim.ctx().now += std::chrono::microseconds{1};
-    sim.respond(nom::event::sim::start_ob_snapshot{});
+    sim.respond(nom::event::start_ob_snapshot{});
     if (!sim_book.asks.empty())
         return 1;
     sim.respond(nom::event::finish_ob_update{});

@@ -111,9 +111,9 @@ initializes before starting the feed.
 
 ### Building the native order book and publishing events
 
-When a book row opens, `nom::okx::ob_builder` selects the book for `ctx.feed_instrument()->id`.
-A snapshot clears both sides before the first level arrives. An incremental depth update
-changes only the supplied prices.
+When a book row opens, `nom::okx::ob_builder` sends one empty start event. Consumers
+can still read the previous native book during this callback. Once it returns, a snapshot
+clears both sides. An incremental depth update changes only the supplied prices.
 
 On each `level<Side>` notification, the builder converts the price and quantity to decimals and
 immediately applies the update. A positive quantity sets the resting size at that price. Zero
@@ -127,6 +127,8 @@ invalidates references to all previous levels, including prices that recur in th
 
 | Parser notification | Platform event | What the consumer reads |
 | --- | --- | --- |
+| `start_snapshot` | `nom::event::start_ob_snapshot` | The native book before both sides are cleared. |
+| `start_depth_update` | `nom::event::start_ob_update` | The native book before the incremental update. |
 | `finish_depth_update` | `nom::event::finish_ob_update` | One empty notification per completed book row. Read the updated bids and asks through `ctx.curr_native_ob()`. |
 | `ticker` | `nom::event::ticker` | Best bid and ask, each with a numeric price and quantity. Both quotes must be valid. |
 | `trade` | `nom::event::trade` | Numeric price and quantity, taker side, and trade ID. |
@@ -139,22 +141,20 @@ the book as it stood at the end of a row, a consumer copies the levels during th
 ## Simulation book
 
 `nom::ob::sim_ob_builder` reconstructs a second book from the native builder's exchange-independent
-updates. The native builder publishes those updates when the assembly's `custom_traits` derives
-from `nom::ob::builder_traits` and sets `emit_sim_ob_update_events` to `true`. The default is `false`.
-
-With simulation events enabled, the native builder sends the following events for each book row.
+updates. To enable individual level notifications, derive the assembly's `custom_traits`
+from `nom::ob::builder_traits` and set `emit_ob_level_updates` to `true`.
+The default is `false`, which leaves the start and finish notifications in place.
 
 | Row | Events in delivery order, relative to `nom::event` |
 | --- | --- |
-| Snapshot | `sim::start_ob_snapshot` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
-| Incremental depth | `sim::start_ob_update` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
+| Snapshot | `start_ob_snapshot` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
+| Incremental depth | `start_ob_update` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
 
 Each row starts with exactly one empty header. Both headers select the book for
-`ctx.current_instrument()`. Only `sim::start_ob_snapshot` clears the existing bids and asks.
+`ctx.current_instrument()`. The simulation builder clears both sides on `start_ob_snapshot`.
 Each level update gives the absolute quantity at one price. A zero quantity removes a resting level.
 Deleting an absent price produces no level event.
 The empty `finish_ob_update` marks the completed book, including an empty snapshot or incremental row.
-With simulation events disabled, native-book consumers still receive `nom::event::finish_ob_update`.
 
 Consumers read `ctx.curr_sim_ob()` or `ctx.get_sim_ob(id)`. In synchronous replay,
 `nom::ob::sim_ob_validator` compares the symbol and every bid and ask in order on each

@@ -39,8 +39,8 @@ export namespace nom
             struct custom_traits : event_suppressors, ob::builder_traits
             {
                 static constexpr bool shared_native_books = true;
-                static constexpr bool emit_sim_ob_update_events =
-                    apply_custom_traits_t<ParentTraits, ob::builder_traits>::emit_sim_ob_update_events;
+                static constexpr bool emit_ob_level_updates =
+                    apply_custom_traits_t<ParentTraits, ob::builder_traits>::emit_ob_level_updates;
                 using suppressed_requests = apply_custom_traits_t<ParentTraits, event_suppressors>::suppressed_requests;
             };
         };

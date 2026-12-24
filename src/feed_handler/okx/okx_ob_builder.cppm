@@ -11,7 +11,7 @@ export module nom.feed_handler:okx_ob_builder;
 import std;
 import nom.core;
 import nom.market;
-import :events;
+import :ob_events;
 import :ob_types;
 import :okx_feed_events;
 import :order_book;
@@ -55,24 +55,22 @@ export namespace nom::okx
 
         void on_response(const event::start_snapshot&)
         {
+            relay::pass_response(this, nom::event::start_ob_snapshot{});
             auto& book = current_book();
             book.clear();
             start_book_update(book);
-            if constexpr (options::emit_sim_ob_update_events)
-                relay::pass_response(this, nom::event::sim::start_ob_snapshot{});
         }
 
         void on_response(const event::start_depth_update&)
         {
+            relay::pass_response(this, nom::event::start_ob_update{});
             start_book_update(current_book());
-            if constexpr (options::emit_sim_ob_update_events)
-                relay::pass_response(this, nom::event::sim::start_ob_update{});
         }
 
         template <nom::side Side> void on_response(const event::level<Side>&)
         {
             const auto& level = nom::ctx(this).feed_data().level;
-            std::conditional_t<options::emit_sim_ob_update_events, nom::event::sim::ob_level_update<Side>, ob::level>
+            std::conditional_t<options::emit_ob_level_updates, nom::event::sim::ob_level_update<Side>, ob::level>
                 update;
             if (!parse_finite_decimal(level.price, update.price) || !parse_nonnegative_quantity(level.qty, update.qty))
             {
@@ -110,7 +108,7 @@ export namespace nom::okx
                 levels.insert(next, *book_->construct(update.price, update.qty));
             }
 
-            if constexpr (options::emit_sim_ob_update_events)
+            if constexpr (options::emit_ob_level_updates)
                 relay::pass_response(this, update);
         }
 

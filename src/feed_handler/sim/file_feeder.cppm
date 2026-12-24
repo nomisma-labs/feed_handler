@@ -11,7 +11,7 @@ import std;
 import nom.core;
 import nom.market;
 import nom.md;
-import :events;
+import :ob_events;
 import :file_feed_stream;
 
 export namespace nom

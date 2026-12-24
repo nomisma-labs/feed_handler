@@ -11,10 +11,10 @@ module;
 export module nom.feed_handler:feed_handler_bridge;
 
 import std;
-import nom.app;
 import nom.core;
 import nom.market;
 import :order_book;
+import :traits;
 
 export namespace nom::detail
 {
@@ -91,7 +91,7 @@ export namespace nom::detail
         template <typename Event> void on_response(const Event& event)
         {
             auto& ctx = nom::ctx(this);
-            if constexpr (!std::same_as<Event, nom::event::app_failed>)
+            if constexpr (std::derived_from<Event, distinct_event_tag>)
             {
                 const auto recv_ts = ctx.feed_recv_ts();
                 ctx.parent_->set_feed_context(ctx.feed_instrument(), recv_ts);

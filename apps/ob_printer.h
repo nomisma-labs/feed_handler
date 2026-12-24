@@ -22,6 +22,14 @@ template <typename Traits> struct ob_printer
                   << nom::clock::format_utc(event.last_recv_ts) << std::endl;
     }
 
+    void on_response(const nom::event::start_ob_snapshot&) const noexcept
+    {
+    }
+
+    void on_response(const nom::event::start_ob_update&) const noexcept
+    {
+    }
+
     void on_response(const nom::event::finish_ob_update&) const
     {
         const auto& ctx = nom::ctx(this);

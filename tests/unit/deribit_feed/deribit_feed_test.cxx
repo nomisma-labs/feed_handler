@@ -25,18 +25,20 @@ namespace
             }
 
             std::string events;
+            std::size_t bids_at_snapshot_start{}, asks_at_snapshot_start{};
             std::vector<clock::time_point> exchange_times;
         };
 
-        void on_response(const event::sim::start_ob_snapshot&)
+        void on_response(const event::start_ob_snapshot&)
         {
-            const auto& book = ctx(this).curr_native_ob();
-            CHECK(book.bids.empty());
-            CHECK(book.asks.empty());
-            ctx(this).events += 'S';
+            auto& ctx = nom::ctx(this);
+            const auto& book = ctx.curr_native_ob();
+            ctx.bids_at_snapshot_start = book.bids.size();
+            ctx.asks_at_snapshot_start = book.asks.size();
+            ctx.events += 'S';
         }
 
-        void on_response(const event::sim::start_ob_update&)
+        void on_response(const event::start_ob_update&)
         {
             ctx(this).events += 'U';
         }
@@ -67,7 +69,7 @@ namespace
     {
         struct custom_traits : ob::builder_traits
         {
-            static constexpr bool emit_sim_ob_update_events = true;
+            static constexpr bool emit_ob_level_updates = true;
         };
 
         struct config
@@ -124,6 +126,23 @@ namespace
         CHECK(ctx.events == "SBAFUAFUF");
         REQUIRE(ctx.curr_native_ob().bids.size() == 1);
         CHECK(ctx.curr_native_ob().bids.front().price == 48000);
+        CHECK(ctx.curr_native_ob().asks.empty());
+    }
+
+    TEST_CASE("Deribit announces a replacement snapshot before clearing both sides")
+    {
+        relay<feed> pipeline{feed::config{}};
+        const auto& ctx = pipeline.ctx();
+        deliver(pipeline,
+                "book",
+                R"({"type":"snapshot","change_id":1,"timestamp":1,"bids":[["new",10,1]],"asks":[["new",11,1]]})");
+        CHECK(ctx.bids_at_snapshot_start == 0);
+        CHECK(ctx.asks_at_snapshot_start == 0);
+        deliver(pipeline, "book", R"({"type":"snapshot","change_id":2,"timestamp":2,"bids":[],"asks":[]})");
+        CHECK(ctx.events == "SBAFSF");
+        CHECK(ctx.bids_at_snapshot_start == 1);
+        CHECK(ctx.asks_at_snapshot_start == 1);
+        CHECK(ctx.curr_native_ob().bids.empty());
         CHECK(ctx.curr_native_ob().asks.empty());
     }
 

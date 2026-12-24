@@ -6,7 +6,7 @@ export module nom.feed_handler:sim_ob_builder;
 import std;
 import nom.core;
 import nom.market;
-import :events;
+import :ob_events;
 import :ob_types;
 import :order_book;
 
@@ -32,14 +32,14 @@ export namespace nom::ob
             std::vector<order_book> sim_books_ = detail::make_order_books(nom::ctx<Traits>(this).instruments());
         };
 
-        void on_response(const event::sim::start_ob_snapshot&)
+        void on_response(const event::start_ob_snapshot&)
         {
             auto& book = current_book();
             book.clear();
             start_book_update(book);
         }
 
-        void on_response(const event::sim::start_ob_update&)
+        void on_response(const event::start_ob_update&)
         {
             start_book_update(current_book());
         }

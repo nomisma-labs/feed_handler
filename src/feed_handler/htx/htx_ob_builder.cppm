@@ -14,7 +14,7 @@ import std;
 import nom.core;
 import nom.market;
 import :htx_feed_events;
-import :events;
+import :ob_events;
 import :ob_types;
 import :order_book;
 import :traits;
@@ -57,11 +57,10 @@ export namespace nom::htx
 
         void on_response(const event::start_snapshot&)
         {
+            relay::pass_response(this, nom::event::start_ob_snapshot{});
             auto& ctx = nom::ctx(this);
             book_ = &ctx.native_books_[ctx.feed_instrument()->id.id];
             book_->clear();
-            if constexpr (options::emit_sim_ob_update_events)
-                relay::pass_response(this, nom::event::sim::start_ob_snapshot{});
         }
 
         template <nom::side Side> void on_response(const event::level<Side>&)
@@ -89,7 +88,7 @@ export namespace nom::htx
                 levels.insert(pos, *book_->construct(update.price, update.qty));
             }
 
-            if constexpr (options::emit_sim_ob_update_events)
+            if constexpr (options::emit_ob_level_updates)
                 relay::pass_response(this, nom::event::sim::ob_level_update<Side>{update});
         }
 

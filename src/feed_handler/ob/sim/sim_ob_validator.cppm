@@ -6,7 +6,7 @@ export module nom.feed_handler:sim_ob_validator;
 import std;
 import nom.core;
 import nom.market;
-import :events;
+import :ob_events;
 import :order_book;
 
 namespace nom::ob::detail

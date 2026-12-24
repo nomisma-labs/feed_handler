@@ -154,18 +154,17 @@ the existing book, preserving unchanged levels. Given the relatively
 infrequent occurrence of snapshots in live trading, the current design
 favours simplicity.
 
-**Simulation support.** The compile-time option `emit_sim_ob_update_events`
-defaults to `false`. When enabled, the native builder sends one of two headers
-followed by zero or more level updates for each book row.
+**Book events.** Each row starts with `nom::event::start_ob_snapshot` or
+`nom::event::start_ob_update` while the previous native book is still intact.
+Both headers derive from `distinct_event_tag`, so the live bridge can set the
+instrument and time once per row. The builder sends `nom::event::finish_ob_update`
+when the row is complete, even if it contained no levels.
 
-- `nom::event::sim::start_ob_snapshot` starts a snapshot and clears both sides.
-- `nom::event::sim::start_ob_update` starts an incremental update and keeps existing levels.
-- `nom::event::sim::ob_level_update<Side>` supplies the price and new
-  absolute quantity of a level. A zero quantity removes the level.
-
-The simulation builder uses the header to select the book for `ctx.current_instrument()`,
-even if the row has no levels. The native builder sends one empty
-`nom::event::finish_ob_update` per completed row in both modes.
+**Simulation support.** The compile-time option `emit_ob_level_updates` defaults
+to `false`. When enabled, the native builder also sends
+`nom::event::sim::ob_level_update<Side>` with the price and new absolute quantity.
+The simulation builder uses the header to select the book for `ctx.current_instrument()`
+and clears both sides only for a snapshot. A zero quantity removes the level.
 
 ## Common Feed Representation
 

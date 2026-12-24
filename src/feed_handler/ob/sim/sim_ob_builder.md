@@ -13,7 +13,7 @@ updates. The producer supplies the numeric price and quantity needed to reconstr
 The node has no JSON settings. It constructs its own vector of books from `ctx.instruments()`,
 including instruments without a replay stream.
 With the OKX native builder, enable
-`emit_sim_ob_update_events` in the assembly's `custom_traits`. Place the simulation builder
+`emit_ob_level_updates` in the assembly's `custom_traits`. Place the simulation builder
 before the native builder in the assembly declaration so it receives the native responses.
 [Native builder configuration][config]
 
@@ -49,7 +49,7 @@ likewise go directly to their consumers.
 
 ## Processed events
 
-The three inputs belong to `nom::event::sim`. The producer keeps the same instrument selected
+The inputs below are relative to `nom::event`. The producer keeps the same instrument selected
 throughout a batch. Level prices and quantities use `nom::ob::price` and `nom::ob::qty`,
 both Boost.Decimal `decimal_fast64_t` values in market units.
 
@@ -57,7 +57,7 @@ both Boost.Decimal `decimal_fast64_t` values in market units.
 | --- | --- |
 | `start_ob_snapshot` | Starts a snapshot and clears all existing bids and asks. |
 | `start_ob_update` | Starts an incremental update and retains existing levels. |
-| `ob_level_update<Side>` | Applies one numeric `price` and absolute resting `qty` to the side named by the event type. Zero removes the price if present. |
+| `sim::ob_level_update<Side>` | Applies one numeric `price` and absolute resting `qty` to the side named by the event type. Zero removes the price if present. |
 
 ## Internal logic
 
@@ -82,4 +82,4 @@ include updates that the strategy has yet to receive.
 [validator]: sim_ob_validator.cppm
 [feed]: ../../../../docs/feed_handler/README.md
 [builder]: sim_ob_builder.cppm
-[events]: ../../events.cppm
+[events]: ../../ob_events.cppm

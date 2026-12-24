@@ -11,7 +11,7 @@ assembly nodes print to stdout.
 | `md_printer` | Prints the receive timestamp, qualified symbol, and original payload for every record, then passes it to `nom::okx::feed_parser`. |
 | `ob_printer` | Prints `feed_started` and `feed_finished`, the simulated book on each `finish_ob_update`, and one line per `ticker` or `trade`. |
 
-The assembly enables `emit_sim_ob_update_events` on the OKX builder. The simulation builder
+The assembly enables `emit_ob_level_updates` on the OKX builder. The simulation builder
 clears the active book on `start_ob_snapshot` and applies each level update. On every
 `finish_ob_update`, `sim_ob_validator` compares the symbol and all bid and ask levels
 of the native and simulated books before the printer reads the result. A mismatch
@@ -37,7 +37,7 @@ Prices and the spread use the decimal places of the instrument's `tick_size`. Si
 of its `lot_size`. For BTC spot, a tick of `0.1` and a lot of `0.00000001` give one and eight places.
 An empty side shows dashes and the spread reads `none`.
 
-Here are the two best levels on each side of the [sample snapshot](#follow-one-snapshot).
+This example shows the two best levels on each side of a snapshot.
 
 ```text
 2026-12-08 01:36:46.389946Z okx_spot.BTC-USDT finish_ob_update 1796693806389946 spread:0.1
@@ -67,7 +67,7 @@ symbol to a split capture folder. This entry selects the BTC spot session.
 
 ```json
 {
-    "okx_spot.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261208-013645-781"
+    "okx_spot.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261223-075401-843"
 }
 ```
 
@@ -85,21 +85,20 @@ nothing. A snapshot or a batch of trades counts as one record and produces all i
 
 ### Follow one snapshot
 
-Append `--set /file_feeder/max_events=6` to the sample command. The sixth record
-is a snapshot received at `1796693806389946` Unix microseconds.
+Look for the first raw record with `"action":"snapshot"` in the sample output.
 
 1. `instrument_store` assigns IDs in the configured `instruments` order. `file_feeder`
    binds the stream to `okx_spot.BTC-USDT` and selects that instrument in context.
    `md_printer` prints the raw record and forwards it to the parser.
-2. On `start_snapshot`, the native builder clears both sides and sends one empty
-   `nom::event::sim::start_ob_snapshot`. The simulation builder clears its book for
-   the same instrument.
-3. The parser emits one notification for each of the 400 bids and 400 asks. The native
+2. On `start_snapshot`, the native builder sends `nom::event::start_ob_snapshot`.
+   The simulation builder clears its book during this callback. The native builder
+   clears its own book once the callback returns.
+3. The parser emits one notification per bid and ask. The native
    builder reads each level from `ctx.feed_data()`, converts the price and quantity
    to decimals, updates its book and sends the level to the simulation builder.
 4. On `finish_depth_update`, the native builder sends an empty `finish_ob_update`.
    The validator compares the two books. The printer reads `ctx.current_time()` and
-   `ctx.curr_sim_ob()` and shows a best bid of `46814.6` and a best ask of `46814.7`.
+   `ctx.curr_sim_ob()` and prints the top levels.
 
 The [feed handler workflow diagram][workflow] shows which stages replay shares with live feeds.
 Build prerequisites are in the [repository README][repo].

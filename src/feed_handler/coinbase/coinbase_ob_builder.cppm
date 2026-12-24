@@ -14,7 +14,7 @@ import std;
 import nom.core;
 import nom.market;
 import :coinbase_feed_events;
-import :events;
+import :ob_events;
 import :ob_types;
 import :order_book;
 import :traits;
@@ -57,18 +57,16 @@ export namespace nom::coinbase
 
         void on_response(const event::start_snapshot&)
         {
+            relay::pass_response(this, nom::event::start_ob_snapshot{});
             auto& book = current_book();
             book.clear();
             start_book_update(book);
-            if constexpr (options::emit_sim_ob_update_events)
-                relay::pass_response(this, nom::event::sim::start_ob_snapshot{});
         }
 
         void on_response(const event::start_depth_update&)
         {
+            relay::pass_response(this, nom::event::start_ob_update{});
             start_book_update(current_book());
-            if constexpr (options::emit_sim_ob_update_events)
-                relay::pass_response(this, nom::event::sim::start_ob_update{});
         }
 
         template <nom::side Side> void on_response(const event::level<Side>&)
@@ -101,7 +99,7 @@ export namespace nom::coinbase
                 levels.insert(next, *book_->construct(update.price, update.qty));
             }
 
-            if constexpr (options::emit_sim_ob_update_events)
+            if constexpr (options::emit_ob_level_updates)
                 relay::pass_response(this, nom::event::sim::ob_level_update<Side>{update});
         }
 
