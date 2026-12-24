@@ -67,7 +67,7 @@ symbol to a split capture folder. This entry selects the BTC spot session.
 
 ```json
 {
-    "okx_spot.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261223-075401-843"
+    "okx_spot.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261224-063508-934"
 }
 ```
 

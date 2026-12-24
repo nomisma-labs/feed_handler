@@ -33,9 +33,9 @@
     ],
     "file_feeder": {
         "max_events": 20,
-        "htx_spot.btcusdt": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-spot-20261223-075401-848",
-        "htx_spot.ethusdt": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-spot-20261223-075401-848",
-        "htx_perp.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-perp-20261223-075401-848",
-        "htx_perp.ETH-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-perp-20261223-075401-848"
+        "htx_spot.btcusdt": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-spot-20261224-063508-939",
+        "htx_spot.ethusdt": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-spot-20261224-063508-939",
+        "htx_perp.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-perp-20261224-063508-938",
+        "htx_perp.ETH-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-perp-20261224-063508-938"
     }
 }

@@ -6,6 +6,13 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-24
+
+- Subscribe to Crypto.com depth updates and apply incremental changes to the
+  native order book after the initial snapshot. Replay accepts both formats.
+- Update the replay examples to use the December 24 captures with per-file
+  statistics in each session index.
+
 ## [0.13.0] - 2026-12-24
 
 - Native builders now emit `nom::event::start_ob_snapshot` or `nom::event::start_ob_update`
