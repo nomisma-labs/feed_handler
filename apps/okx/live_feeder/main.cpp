@@ -76,7 +76,7 @@ int main(int argc, char** argv)
         nom::init_logger(nom::main_logger, *config.value.log);
         nom::relay<assembly> app(config.value);
         app.request(nom::event::app_start{});
-        app.ctx().io.run();
+        app.ctx().get_io().run();
         nom::flush_logger(nom::main_logger);
         return app.ctx().status() == nom::app_status::success ? 0 : 1;
     }

@@ -56,7 +56,7 @@ export namespace nom::detail
 
             auto& get_io() const noexcept
             {
-                return parent().io;
+                return parent().get_io();
             }
 
             auto create_timer(std::string name) const

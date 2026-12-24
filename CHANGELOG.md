@@ -6,6 +6,11 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-24
+
+- Use `md` v0.2.5 and forward `get_io()` through the live feed bridge.
+- Separate exchange subscribers from their feed assemblies. Each subscriber owns its instrument selection and subscription logic.
+
 ## [0.12.0] - 2026-12-24
 
 - Read the receive timestamp from `feed_recv_ts()` on the subscriber or
