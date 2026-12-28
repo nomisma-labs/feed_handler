@@ -3,29 +3,29 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-Feed handler nodes collaborate in an application's assembly/relay to turn exchange messages
-into per-instrument order books, tickers, and trades. They pass events through the relay
-and use the assembly context to select the instrument and book at each stage.
-
-Link `nom::feed_handler` and use `import nom.feed_handler;` to compose the nodes. In the
-component guides, `ctx` is the context returned by `nom::ctx(this)` inside a node.
-
-See the [design rationale][design] for this module.
+The `nom.feed_handler` module defines pluggable components that supply a trading
+strategy with market data feeds. This document shows how those components
+implement the original [design][design].
 
 ## Components
 
-| Component guide | Responsibility |
-| --- | --- |
-| [nom::instrument_store][store] | Assigns zero-based IDs in `instruments` order and provides lookup by qualified symbol or ID. |
-| [nom::feed_handler][live] | Runs the selected exchange feeds and exposes their native books and events to the parent assembly. |
-| [nom::file_feeder][feeder] | Merges symbol-split captures by receive time and selects the source instrument before delivering each raw record. |
-| [nom::okx::feed_parser][parser] | Decodes public OKX book, ticker, and trade messages and exposes each level or row through `feed_data()`. |
-| [nom::okx::ob_builder][native] | Maintains a native book for each configured instrument and publishes platform events. It can also emit the level updates needed for simulation. |
-| [nom::ob::sim_ob_builder][sim] | Reconstructs a second book for each configured instrument from exchange-independent book headers and level updates. |
+This document uses the OKX feed handler to illustrate the native feed processing
+workflow. The framework also supports other exchanges, including Deribit and
+Crypto.com.
+
+| Component guide                 | Responsibility                                                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [nom::instrument_store][store]  | Stores instrument definitions, assigns IDs and supports lookup by symbol or ID.                                                       |
+| [nom::feed_handler][handler]    | Runs one child feed per active exchange and gives the application access to all native order books.                                   |
+| [nom::file_feeder][feeder]      | Reads the configured capture files and delivers `market_data` events in receive-time order.                                           |
+| [nom::okx::feed_parser][parser] | Decodes public OKX order book (OB) snapshots, depth updates, tickers and trades.                                                      |
+| [nom::okx::ob_builder][native]  | Maintains a native OB for each instrument and publishes book, ticker and trade events. It can also emit level updates for simulation. |
+| [nom::ob::sim_ob_builder][sim]  | Reconstructs a second book for each instrument from exchange-independent OB events.                                                   |
 
 ### OKX feed handler
 
-The [live subscriber][live] and the [replay source][feeder] both select an instrument
+The diagram below illustrates general workflow of native feed handler. It starts with a feed source - either live subscriber or file feederr replay component.
+The [OKX subscriber][subscriber] and the [file feeder][feeder] both identify and publish an instrument
 before delivering `nom::event::market_data`. The parser and native builder follow the
 same steps for either source.
 
@@ -33,15 +33,17 @@ same steps for either source.
 flowchart TB
     accTitle: Live and replay inputs to the OKX feed handler
     accDescr: The live subscriber and file feeder select instruments from the same store. Either source delivers market data to the OKX parser and native book builder. Optional book updates feed the simulation builder.
-    store["instrument_store"] --- live["OKX subscriber"]
-    store --- replay["file_feeder"]
-    live -->|market_data| parser["okx::feed_parser"]
-    replay -->|market_data| parser
-    parser -->|OKX events| native["okx::ob_builder"]
-    native -.->|headers and levels| sim["ob::sim_ob_builder"]
+    store["instrument_store"]
+    subgraph handler["OKX feed handler"]
+        live["OKX subscriber"] -->|market_data| parser["okx::feed_parser"]
+        replay["file_feeder"] -->|market_data| parser
+        parser -->|OKX events| native["okx::ob_builder"]
+        native -.->|Unified OB events| sim["ob::sim_ob_builder"]
+    end
+    store -.- handler
 ```
 
-Lines to `instrument_store` show access through the assembly context. Arrows show
+The dotted line shows access to `instrument_store` through the assembly context. Arrows show
 event delivery. The dashed arrow carries optional updates to the [simulation book](#simulation-book).
 
 ## Live feed workflow
@@ -92,14 +94,14 @@ For each `nom::event::market_data` from either source, `nom::okx::feed_parser` u
 decode public OKX `books`, `tickers`, and `trades` messages. Its empty, typed notifications tell
 `nom::okx::ob_builder` which fields to read from `ctx.feed_data()` during each callback.
 
-| Notification | Meaning and fields to read |
-| --- | --- |
-| `nom::okx::event::start_snapshot` | Start of a snapshot row |
-| `nom::okx::event::start_depth_update` | Start of an incremental depth row |
-| `nom::okx::event::level<Side>` | `level.price` and `level.qty` for one level. All bids arrive before the asks. |
-| `nom::okx::event::finish_depth_update` | End of either kind of book row, including a row with two empty sides |
-| `nom::okx::event::ticker` | `ticker.bid` and `ticker.ask`, each with its price and quantity |
-| `nom::okx::event::trade` | `trade.trade_id`, `trade.side`, `trade.price`, and `trade.qty` |
+| Notification                           | Meaning and fields to read                                                    |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| `nom::okx::event::start_snapshot`      | Start of a snapshot row                                                       |
+| `nom::okx::event::start_depth_update`  | Start of an incremental depth row                                             |
+| `nom::okx::event::level<Side>`         | `level.price` and `level.qty` for one level. All bids arrive before the asks. |
+| `nom::okx::event::finish_depth_update` | End of either kind of book row, including a row with two empty sides          |
+| `nom::okx::event::ticker`              | `ticker.bid` and `ticker.ask`, each with its price and quantity               |
+| `nom::okx::event::trade`               | `trade.trade_id`, `trade.side`, `trade.price`, and `trade.qty`                |
 
 The source exposes the message's receive time through `ctx.feed_recv_ts()`.
 Each `data` row supplies its own `orig_ts` from the OKX `ts` field in Unix milliseconds. The builder reads
@@ -125,13 +127,13 @@ Each book owns its level pool and stores bids highest first and asks lowest firs
 Boost.Intrusive lists. Changing a resting quantity preserves the level's address. A snapshot
 invalidates references to all previous levels, including prices that recur in the snapshot.
 
-| Parser notification | Platform event | What the consumer reads |
-| --- | --- | --- |
-| `start_snapshot` | `nom::event::start_ob_snapshot` | The native book before both sides are cleared. |
-| `start_depth_update` | `nom::event::start_ob_update` | The native book before the incremental update. |
-| `finish_depth_update` | `nom::event::finish_ob_update` | One empty notification per completed book row. Read the updated bids and asks through `ctx.curr_native_ob()`. |
-| `ticker` | `nom::event::ticker` | Best bid and ask, each with a numeric price and quantity. Both quotes must be valid. |
-| `trade` | `nom::event::trade` | Numeric price and quantity, taker side, and trade ID. |
+| Parser notification   | Platform event                  | What the consumer reads                                                                                       |
+| --------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `start_snapshot`      | `nom::event::start_ob_snapshot` | The native book before both sides are cleared.                                                                |
+| `start_depth_update`  | `nom::event::start_ob_update`   | The native book before the incremental update.                                                                |
+| `finish_depth_update` | `nom::event::finish_ob_update`  | One empty notification per completed book row. Read the updated bids and asks through `ctx.curr_native_ob()`. |
+| `ticker`              | `nom::event::ticker`            | Best bid and ask, each with a numeric price and quantity. Both quotes must be valid.                          |
+| `trade`               | `nom::event::trade`             | Numeric price and quantity, taker side, and trade ID.                                                         |
 
 The builder logs and skips invalid tickers and trades. Strategy consumers read the delivered
 instrument and time from `ctx.current_instrument()` and `ctx.current_time()`.
@@ -145,10 +147,10 @@ updates. To enable individual level notifications, derive the assembly's `custom
 from `nom::ob::builder_traits` and set `emit_ob_level_updates` to `true`.
 The default is `false`, which leaves the start and finish notifications in place.
 
-| Row | Events in delivery order, relative to `nom::event` |
-| --- | --- |
-| Snapshot | `start_ob_snapshot` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
-| Incremental depth | `start_ob_update` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
+| Row               | Events in delivery order, relative to `nom::event`                                   |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| Snapshot          | `start_ob_snapshot` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
+| Incremental depth | `start_ob_update` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update`   |
 
 Each row starts with exactly one empty header. Both headers select the book for
 `ctx.current_instrument()`. The simulation builder clears both sides on `start_ob_snapshot`.
@@ -167,12 +169,14 @@ For a working example, follow one captured snapshot through the
 [repository README][build].
 
 [design]: DESIGN.md
-[store]: ../../src/feed_handler/instrument_store.md
+[store]: instrument_store.md
+[handler]: feed_handler.md
+[subscriber]: ../../src/feed_handler/okx/okx_md_subscriber.cppm
 [live]: ../../apps/okx/live_feeder/README.md
-[feeder]: ../../src/feed_handler/sim/file_feeder.md
-[parser]: ../../src/feed_handler/okx/okx_feed_parser.md
-[native]: ../../src/feed_handler/okx/okx_ob_builder.md
-[sim]: ../../src/feed_handler/ob/sim/sim_ob_builder.md
+[feeder]: file_feeder.md
+[parser]: okx_feed_parser.md
+[native]: okx_ob_builder.md
+[sim]: sim_ob_builder.md
 [example]: ../../apps/okx/okx_feed_replay/README.md
 [storage]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_session_store.md#session-metadata-and-processing
 [capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session

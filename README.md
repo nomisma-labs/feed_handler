@@ -1,7 +1,7 @@
 # Feed Handler
 
 <!-- repo-description:begin -->
-The [nom.feed_handler module][feed] provides C++ assembly nodes for building
+The [nom.feed_handler module][feed] provides components for building
 market-data feed handlers. The purpose of a feed handler is to convert raw
 exchange messages into order book, ticker, and trade feeds that indicators and
 trading strategies can consume. Other feed types, such as candlesticks (k-lines),
@@ -19,15 +19,8 @@ Feed handler relies on the market instrument model defined in the
 - [instrument_db][instruments] loads and prints the instrument definitions
   used by the feed handler.
 
-## Future work
-The [simulated feed handler proposal][sim-proposal] compares two ways to replay
-multiple exchanges in one simulation.
-
-## Licensing
-
-Project code uses the [Sustainable Use License 1.0][license]. The shared build kit
-and the scaffold files listed in [project_license.json][policy] retain their
-[MIT license][mit].
+To replay captures from several exchanges in receive-time order, use the
+simulator repository's [sim_feeder][sim-feeder] app.
 
 ## Build
 
@@ -43,8 +36,13 @@ Everyday commands, the presets and what bootstrap checks: [docs/kit/build.md][bu
 
 ## Docs
 
-See the [documentation index][docs], [development guide][guide],
-[agent instructions][agents], and [changelog][changelog].
+See the [documentation index][docs] and [changelog][changelog].
+
+## Licensing
+
+Project code uses the [Sustainable Use License 1.0][license]. The shared build kit
+and the scaffold files listed in [project_license.json][policy] retain their
+[MIT license][mit].
 
 [feed]: docs/feed_handler/README.md
 [market]: docs/feed_handler/market/README.md
@@ -56,8 +54,7 @@ See the [documentation index][docs], [development guide][guide],
 [mit]: cmake/kit/LICENSE
 [toolchain]: docs/kit/build.md#toolchain
 [build]: docs/kit/build.md
-[sim-proposal]: docs/sim_feed_handler_proposal.md
+[sim-feeder]: https://github.com/nomisma-labs/simulator/blob/master/apps/sim_feeder/main.cpp
 [docs]: docs/README.md
 [guide]: docs/kit/howto.md
-[agents]: AGENTS.md
 [changelog]: CHANGELOG.md

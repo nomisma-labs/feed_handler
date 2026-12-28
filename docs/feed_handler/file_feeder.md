@@ -25,7 +25,16 @@ At least one mapping is required. Several symbols may share a folder. In this ex
 
 `max_events` counts raw records across all streams. One snapshot counts once regardless of
 its depth. Omitting the field or setting it to `null` replays every record. Zero skips opening
-the indexes and data files. [Run the replay example][example]
+the indexes and data files.
+
+The [Coinbase][coinbase], [Crypto.com][crypto] and [HTX][htx] examples each
+merge BTC and ETH spot and perpetual captures from `NOM_MD_DATA_DIR`. By
+default, each example reads 20 records in total across the four streams.
+Append `--set /file_feeder/max_events=null` to replay the full captures.
+On each `finish_ob_update`, the validator compares every level of the
+[simulation book][simulation] with the native book.
+
+[Run the OKX replay example][example] · [Replay tests][tests]
 
 ## Exposed context
 
@@ -94,10 +103,15 @@ within a symbol, including across files, stops replay with an error.
 
 [Feed handler module][feed] · [Replay loop][loop] · [Capture index reader][index]
 
-[example]: ../../../apps/okx/okx_feed_replay/README.md#run-the-sample-captures
+[example]: ../../apps/okx/okx_feed_replay/README.md#run-the-sample-captures
+[coinbase]: ../../apps/coinbase/coinbase_feed_replay/config/coinbase_feed_replay.json
+[crypto]: ../../apps/crypto_com/crypto_com_feed_replay/config/crypto_com_feed_replay.json
+[htx]: ../../apps/htx/htx_feed_replay/config/htx_feed_replay.json
+[simulation]: sim_ob_builder.md#internal-logic
+[tests]: ../../tests/integration/market_replay_test.py
 [format]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_logger.md#text-and-file-handling
 [storage]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_session_store.md#session-metadata-and-processing
 [capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session
-[feed]: ../../../docs/feed_handler/README.md
-[loop]: file_feeder.cppm
-[index]: ../detail/file_feed_stream.cpp
+[feed]: README.md
+[loop]: ../../src/feed_handler/sim/file_feeder.cppm
+[index]: ../../src/feed_handler/detail/file_feed_stream.cpp

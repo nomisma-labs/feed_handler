@@ -77,9 +77,9 @@ include updates that the strategy has yet to receive.
 
 [Feed handler module][feed] · [Simulation builder][builder] · [Update event types][events]
 
-[config]: ../../okx/okx_ob_builder.md#configuration
-[example]: ../../../../apps/okx/okx_feed_replay/README.md
-[validator]: sim_ob_validator.cppm
-[feed]: ../../../../docs/feed_handler/README.md
-[builder]: sim_ob_builder.cppm
-[events]: ../../ob_events.cppm
+[config]: okx_ob_builder.md#configuration
+[example]: ../../apps/okx/okx_feed_replay/README.md
+[validator]: ../../src/feed_handler/ob/sim/sim_ob_validator.cppm
+[feed]: README.md
+[builder]: ../../src/feed_handler/ob/sim/sim_ob_builder.cppm
+[events]: ../../src/feed_handler/ob_events.cppm

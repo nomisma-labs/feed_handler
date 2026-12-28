@@ -68,7 +68,7 @@ snapshot invalidates references to all previous levels, even when a price reappe
 
 [Feed handler module][feed] · [Native builder][builder] · [Platform event types][events]
 
-[example]: ../../../apps/okx/okx_feed_replay/main.cpp
-[feed]: ../../../docs/feed_handler/README.md
-[builder]: okx_ob_builder.cppm
-[events]: ../ob_events.cppm
+[example]: ../../apps/okx/okx_feed_replay/main.cpp
+[feed]: README.md
+[builder]: ../../src/feed_handler/okx/okx_ob_builder.cppm
+[events]: ../../src/feed_handler/ob_events.cppm

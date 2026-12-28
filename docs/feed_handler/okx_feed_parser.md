@@ -73,7 +73,7 @@ price or quantity logs an error and skips just that level, so later levels still
 
 [Feed handler module][feed] · [Parser implementation][parser] · [Feed data and event types][events]
 
-[feed]: ../../../docs/feed_handler/README.md
-[sources]: ../../../docs/feed_handler/DESIGN.md#feed-sources
-[parser]: okx_feed_parser.cppm
-[events]: okx_feed_events.cppm
+[feed]: README.md
+[sources]: DESIGN.md#feed-sources
+[parser]: ../../src/feed_handler/okx/okx_feed_parser.cppm
+[events]: ../../src/feed_handler/okx/okx_feed_events.cppm

@@ -59,6 +59,6 @@ books share the same read-only instrument and its format.
 
 [Feed handler module][feed] · [Market types][market] · [Store implementation][store]
 
-[feed]: ../../docs/feed_handler/README.md
-[market]: ../../docs/feed_handler/market/README.md
-[store]: instrument_store.cppm
+[feed]: README.md
+[market]: market/README.md
+[store]: ../../src/feed_handler/instrument_store.cppm
