@@ -17,7 +17,7 @@ def coinbase():
 
     def message(kind, **fields):
         if kind != "snapshot":
-            fields["time"] = "1970-01-01T00:00:00.010001Z"
+            fields.setdefault("time", "1970-01-01T00:00:00.010001Z")
         return json.dumps({"type": kind, "product_id": spot, **fields})
 
     return {
@@ -26,8 +26,10 @@ def coinbase():
             (11000, message("snapshot", bids=[["100.5", "2"], ["99", "1"]], asks=[["101.5", "3"]])),
             (13000, message("ticker", best_bid="100.5", best_bid_size="2", best_ask="101.5", best_ask_size="3")),
             # Coinbase reports the maker, so these must produce a buy followed by a sell.
-            (15000, message("last_match", trade_id=41, side="sell", price="101.5", size="0.125")),
-            (15000, message("match", trade_id=42, side="buy", price="100.5", size="0.25")),
+            (15000, message("last_match", time="1970-01-01T00:00:00Z",
+                            trade_id=41, side="sell", price="101.5", size="0.125")),
+            (15000, message("match", time="1970-01-01T00:00:00.01Z",
+                            trade_id=42, side="buy", price="100.5", size="0.25")),
             (17000, message("l2update", changes=[["sell", "101.5", "0"], ["buy", "100.5", "0"],
                                                  ["sell", "102", "9"]])),
         ],
@@ -158,6 +160,15 @@ def check_replay(binary, session):
     ], result.stdout
 
     if exchange == "coinbase":
+        spot_file = session / f"{spot}.dat"
+        original = spot_file.read_text()
+        for invalid in ("1970-01-01 00:00:00Z", "1970-01-01T00:00:00.Z",
+                        "1970-01-01T00:00:00.1234567Z", "1970-02-29T00:00:00Z"):
+            spot_file.write_text(original.replace("1970-01-01T00:00:00.010001Z", invalid))
+            result = subprocess.run([binary, "--config", config_file], capture_output=True, text=True)
+            assert result.returncode != 0 and "Invalid Coinbase timestamp" in result.stderr, result.stderr
+        spot_file.write_text(original)
+
         gap = book(perp.split(".", 1)[1], 18, 104, [], [], previous=103)
         with (session / f"{perp}.dat").open("a") as file:
             file.write(f"19000 {gap}\n")

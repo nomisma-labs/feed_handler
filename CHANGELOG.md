@@ -6,6 +6,13 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-29
+
+- Parse Coinbase UTC timestamps with zero to six fractional digits on macOS and Linux.
+- Resolve ambiguous allocation functions in the order book on macOS with Clang 22.
+- Use `md` v0.2.6 for macOS builds with Clang 22.
+- Reorganize the feed handler and replay documentation.
+
 ## [0.14.0] - 2026-12-24
 
 - Subscribe to Crypto.com depth updates and apply incremental changes to the

@@ -8,6 +8,11 @@ module;
 #include <cstdio>
 #endif
 
+#if defined(__APPLE__) && defined(__clang__) && __clang_major__ == 22
+// Clang 22 needs libc++'s allocation declarations visible before importing std on macOS.
+#include <new>
+#endif
+
 module nom.feed_handler;
 
 import std;

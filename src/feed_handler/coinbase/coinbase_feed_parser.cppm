@@ -62,12 +62,21 @@ export namespace nom::coinbase
     private:
         static clock::time_point timestamp(std::string_view text)
         {
-            std::ispanstream input{text};
-            input.imbue(std::locale::classic());
-            clock::time_point time;
-            if (!std::chrono::from_stream(input, "%FT%TZ", time) || input.peek() != std::char_traits<char>::eof())
+            // Normalize ISO 8601 UTC seconds with up to six fractional digits for clock::parse_utc.
+            char utc[] = "0000-00-00 00:00:00.000000Z";
+            if (text.size() < 20 || text.size() > sizeof(utc) - 1 || text[10] != 'T' || text.back() != 'Z')
                 throw std::invalid_argument("Invalid Coinbase timestamp");
-            return time;
+            std::copy_n(text.data(), 19, utc);
+            utc[10] = ' ';
+            if (text.size() > 20)
+            {
+                if (text[19] != '.' || text.size() == 21)
+                    throw std::invalid_argument("Invalid Coinbase timestamp");
+                std::copy_n(text.data() + 20, text.size() - 21, utc + 20);
+            }
+            if (const auto time = clock::parse_utc(utc))
+                return *time;
+            throw std::invalid_argument("Invalid Coinbase timestamp");
         }
 
         static double number(std::string_view text)
