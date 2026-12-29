@@ -14,8 +14,7 @@
 - [feed_handler/README.md](feed_handler/README.md)
   - [Components](feed_handler/README.md#components) and
     [OKX feed handler diagram](feed_handler/README.md#okx-feed-handler)
-  - [Live subscriptions](feed_handler/README.md#live-feed-workflow) and
-    [capture replay](feed_handler/README.md#feed-replay-workflow)
+  - [Integration options](feed_handler/README.md#integration-options)
   - [Parser and builder workflow](feed_handler/README.md#feed-parser-and-ob-builder-workflow)
     - [Decode an OKX message](feed_handler/README.md#decoding-okx-market-data)
     - [Update the native book and publish events](feed_handler/README.md#building-the-native-order-book-and-publishing-events)
@@ -49,12 +48,15 @@
 - [apps/instrument_db/README.md](../apps/instrument_db/README.md)
   shows how to inspect instrument definitions before the store assigns IDs.
 - [apps/live_feeder/README.md](../apps/live_feeder/README.md)
+  - [Live assembly diagram](../apps/live_feeder/README.md#live-assembly)
   - [Run the example](../apps/live_feeder/README.md#run-the-example) and
     [select feeds and channels](../apps/live_feeder/README.md#select-feeds-and-channels)
   - [Exchange-specific behavior](feed_handler/feed_handler.md#exchange-specific-behavior)
   - [Add nom::feed_handler to an assembly](../apps/live_feeder/README.md#using-nomfeed_handler)
     and [receive updates](../apps/live_feeder/README.md#receiving-updates)
 - [apps/okx/okx_feed_replay/README.md](../apps/okx/okx_feed_replay/README.md)
+  - [Replay assembly diagram](../apps/okx/okx_feed_replay/README.md#replay-assembly)
+    and [reading the output](../apps/okx/okx_feed_replay/README.md#reading-the-output)
   - [Run the sample captures](../apps/okx/okx_feed_replay/README.md#run-the-sample-captures)
     and [follow one snapshot](../apps/okx/okx_feed_replay/README.md#follow-one-snapshot)
 - [apps/deribit/deribit_feed_replay/README.md](../apps/deribit/deribit_feed_replay/README.md)

@@ -51,9 +51,8 @@
 ### [docs/feed_handler/README.md](docs/feed_handler/README.md)
 
 - [Components](docs/feed_handler/README.md#components)
-  - [OKX feed handler](docs/feed_handler/README.md#okx-feed-handler)
-- [Live feed workflow](docs/feed_handler/README.md#live-feed-workflow)
-- [Feed replay workflow](docs/feed_handler/README.md#feed-replay-workflow)
+- [OKX feed handler](docs/feed_handler/README.md#okx-feed-handler)
+- [Integration options](docs/feed_handler/README.md#integration-options)
 - [Feed parser and OB builder workflow](docs/feed_handler/README.md#feed-parser-and-ob-builder-workflow)
   - [Decoding OKX market data](docs/feed_handler/README.md#decoding-okx-market-data)
   - [Building the native order book and publishing events](docs/feed_handler/README.md#building-the-native-order-book-and-publishing-events)
@@ -65,6 +64,7 @@
 
 ### [apps/live_feeder/README.md](apps/live_feeder/README.md)
 
+- [Live assembly](apps/live_feeder/README.md#live-assembly)
 - [Run the example](apps/live_feeder/README.md#run-the-example)
 - [Select feeds and channels](apps/live_feeder/README.md#select-feeds-and-channels)
 - [Using nom::feed_handler](apps/live_feeder/README.md#using-nomfeed_handler)
@@ -72,6 +72,8 @@
 
 ### [apps/okx/okx_feed_replay/README.md](apps/okx/okx_feed_replay/README.md)
 
+- [Replay assembly](apps/okx/okx_feed_replay/README.md#replay-assembly)
+- [Reading the output](apps/okx/okx_feed_replay/README.md#reading-the-output)
 - [Run the sample captures](apps/okx/okx_feed_replay/README.md#run-the-sample-captures)
   - [Follow one snapshot](apps/okx/okx_feed_replay/README.md#follow-one-snapshot)
 
@@ -355,6 +357,6 @@ cover release history, development and build instructions.
   where each child subscribes to its exchange, and the simulator repository's
   `sim_feeder`, where one source merges capture streams and routes each record
   to a child. Keep commands and sample settings in the application guides.
-- Link the live workflow in [docs/feed_handler/README.md](docs/feed_handler/README.md)
+- Link [Integration options](docs/feed_handler/README.md#integration-options)
   to [Multi-exchange replay](docs/feed_handler/feed_handler.md#multi-exchange-replay)
   to show how live and simulated feeds share parsers and native books.

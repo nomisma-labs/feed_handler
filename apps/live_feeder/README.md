@@ -3,9 +3,38 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-`live_feeder` prints the top few levels of each order book. It also prints tickers
-and trades when subscribed to those channels. The [sample configuration][config]
-uses public OKX feeds and requires no account credentials.
+`live_feeder` prints up to ten levels on each side of a live order book. It also
+prints tickers and trades when you subscribe to those channels. The
+[sample configuration][config] subscribes to public OKX spot and perpetual
+order books for BTC. It requires no account credentials.
+
+## Live assembly
+
+The [app][main] adds one [nom::feed_handler][handler] to the assembly. The
+handler creates a child feed for each active exchange key. In the sample,
+`okx_spot` and `okx_perp` open separate WebSocket connections and deliver
+updates to the same [ob_printer][printer].
+
+```mermaid
+flowchart TB
+    accTitle: Two OKX feeds share one live order book printer
+    accDescr: The spot and perpetual feeds share the instrument store and I/O loop. Each updates its own native book and sends book events to the same printer. The printer reads the selected book from the feed handler.
+    store["instrument_store"] -.->|Instruments| handler
+    io["asio_service"] -.->|I/O loop| handler
+    subgraph handler["nom::feed_handler"]
+        spot["okx_spot<br/>BTC-USDT"] -.->|Updates| books["Native order books"]
+        perp["okx_perp<br/>BTC-USDT-SWAP"] -.->|Updates| books
+    end
+    spot -->|Book events| printer["ob_printer"]
+    perp -->|Book events| printer
+    books -.->|curr_native_ob| printer
+```
+
+Solid arrows show event delivery. Dotted arrows show access to shared resources.
+Each [OKX child feed][child] combines a subscriber, a parser, a native order book
+builder and a bridge. The builder updates the book for the selected instrument.
+The bridge forwards events to the app, so the printer handles both feeds in the
+same callback.
 
 ## Run the example
 
@@ -24,7 +53,7 @@ the configuration before exchange defaults are applied and exit without connecti
 ## Select feeds and channels
 
 Use exchange names as keys under `feed_handler`. An empty object enables an
-exchange with its own defaults. Omit its key to disable it. This example
+exchange with its default settings. Omit its key to disable it. This example
 requests only OKX spot books.
 
 ```json
@@ -47,17 +76,17 @@ at least one active feed. The OKX feed checks the heartbeat interval and channel
 list. The WebSocket transport checks the endpoint.
 
 Each [OKX subscriber][subscriber] requests all matching instruments in configuration
-order. For `okx_spot.BTC-USDT`, the exchange selects the spot connection and
-`BTC-USDT` becomes the OKX `instId`. The subscriber passes instrument and channel
+order. In `okx_spot.BTC-USDT`, the `okx_spot` prefix selects the spot connection
+and `BTC-USDT` becomes the OKX `instId`. The subscriber passes instrument and channel
 names through unchanged. OKX decides whether to accept the request. The
 [parser][parser] produces events only for `books`, `tickers` and `trades`.
 
 ## Using `nom::feed_handler`
 
-The [example assembly][main] places the consumer before `nom::feed_handler` so
-responses reach it on the way back through the relay. With synchronous delivery,
-`nom::current_instrument_accessor` makes the feed instrument available to the consumer
-as `ctx.current_instrument()`.
+Place the consumer before `nom::feed_handler` in the [assembly][main]. The relay
+delivers responses in reverse order, so `ob_printer` receives events from the
+handler. During each callback, `nom::current_instrument_accessor` exposes the
+selected instrument through `ctx.current_instrument()`.
 
 ```cpp
 struct assembly : nom::assembly<assembly, nom::config_owner, nom::asio_service,
@@ -92,11 +121,11 @@ A single-symbol connection always uses its subscribed instrument. With multiple
 symbols, OKX uses `arg.instId` and Deribit uses `params.channel` to identify the
 instrument. The subscriber logs and skips messages it cannot match.
 
-The [native builder][builder] updates the parent's books. During
-`nom::event::finish_ob_update`, read `ctx.curr_native_ob()` for the completed book.
-Use `ctx.get_native_ob(id)` for another instrument. Before forwarding an update,
-the live bridge sets the event time on `asio_service`. Each callback for the same
-frame reads its receive time through `ctx.current_time()`.
+The [native builder][builder] writes directly to the books owned by `nom::feed_handler`.
+On `nom::event::finish_ob_update`, read `ctx.curr_native_ob()` for the completed
+book. Use `ctx.get_native_ob(id)` for another instrument. The bridge sets the
+clock on `asio_service` before forwarding an update. All callbacks for the same
+frame read the same receive time through `ctx.current_time()`.
 
 `app_stop` cancels heartbeats and closes the connections. A connection failure,
 rejected subscription or missed pong sends `app_failed` to `app_control`, which
@@ -104,6 +133,9 @@ shuts down all feeds. The app exits with a failure status.
 
 [main]: main.cpp
 [config]: config/live_feeder.json
+[handler]: ../../docs/feed_handler/feed_handler.md
+[child]: ../../src/feed_handler/okx/okx_feed_handler.cppm
+[printer]: ../ob_printer.h
 [subscriber]: ../../src/feed_handler/okx/okx_md_subscriber.cppm
 [parser]: ../../docs/feed_handler/okx_feed_parser.md
 [builder]: ../../docs/feed_handler/okx_ob_builder.md
