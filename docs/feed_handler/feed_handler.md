@@ -168,8 +168,8 @@ A strategy downstream of the channel reads
 [Feed handler module][module] · [Node implementation][node] · [Node tests][tests]
 
 [store]: instrument_store.md
-[app]: ../../apps/okx/live_feeder/main.cpp
-[live]: ../../apps/okx/live_feeder/README.md
+[app]: ../../apps/live_feeder/main.cpp
+[live]: ../../apps/live_feeder/README.md
 [traits]: ../../src/feed_handler/traits.cppm
 [config]: ../../src/feed_handler/feed_handler_config.cppm
 [holder]: ../../src/feed_handler/detail/feeds_holder.cppm

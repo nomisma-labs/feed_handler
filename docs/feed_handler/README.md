@@ -172,7 +172,7 @@ For a working example, follow one captured snapshot through the
 [store]: instrument_store.md
 [handler]: feed_handler.md
 [subscriber]: ../../src/feed_handler/okx/okx_md_subscriber.cppm
-[live]: ../../apps/okx/live_feeder/README.md
+[live]: ../../apps/live_feeder/README.md
 [feeder]: file_feeder.md
 [parser]: okx_feed_parser.md
 [native]: okx_ob_builder.md

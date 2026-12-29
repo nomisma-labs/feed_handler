@@ -63,12 +63,12 @@
 
 ### [apps/instrument_db/README.md](apps/instrument_db/README.md)
 
-### [apps/okx/live_feeder/README.md](apps/okx/live_feeder/README.md)
+### [apps/live_feeder/README.md](apps/live_feeder/README.md)
 
-- [Run the example](apps/okx/live_feeder/README.md#run-the-example)
-- [Select feeds and channels](apps/okx/live_feeder/README.md#select-feeds-and-channels)
-- [Using nom::feed_handler](apps/okx/live_feeder/README.md#using-nomfeed_handler)
-- [Receiving updates](apps/okx/live_feeder/README.md#receiving-updates)
+- [Run the example](apps/live_feeder/README.md#run-the-example)
+- [Select feeds and channels](apps/live_feeder/README.md#select-feeds-and-channels)
+- [Using nom::feed_handler](apps/live_feeder/README.md#using-nomfeed_handler)
+- [Receiving updates](apps/live_feeder/README.md#receiving-updates)
 
 ### [apps/okx/okx_feed_replay/README.md](apps/okx/okx_feed_replay/README.md)
 
@@ -272,7 +272,7 @@ directly, as in [apps/okx/okx_feed_replay/main.cpp](apps/okx/okx_feed_replay/mai
 - [apps/instrument_db/README.md](apps/instrument_db/README.md)
   shows how exchange parameters map to configuration fields and how to inspect
   the resulting instruments before the store assigns IDs.
-- [apps/okx/live_feeder/README.md](apps/okx/live_feeder/README.md)
+- [apps/live_feeder/README.md](apps/live_feeder/README.md)
   shows how to configure subscriptions and place a consumer in the assembly.
   Use it to follow an update from a public connection to the consumer's callback.
 - [apps/okx/okx_feed_replay/README.md](apps/okx/okx_feed_replay/README.md)
@@ -342,7 +342,7 @@ directly, as in [apps/okx/okx_feed_replay/main.cpp](apps/okx/okx_feed_replay/mai
 | [Overview and design](#overview-and-design) | What does a feed handler do? Where does exchange-specific processing end? | [README.md](README.md), [docs/README.md](docs/README.md), [docs/feed_handler/DESIGN.md](docs/feed_handler/DESIGN.md) |
 | [Market model](#market-model) | How do the source, builder and strategy identify an instrument? | [docs/feed_handler/market/DESIGN.md](docs/feed_handler/market/DESIGN.md), [docs/feed_handler/market/README.md](docs/feed_handler/market/README.md) |
 | [Assembly and workflows](#assembly-and-workflows) | How does an application select feeds, share books and receive events? | [docs/feed_handler/README.md](docs/feed_handler/README.md), [docs/feed_handler/feed_handler.md](docs/feed_handler/feed_handler.md) |
-| [Examples](#examples) | How can I inspect instruments, subscribe to a feed or replay a capture? | [apps/instrument_db/README.md](apps/instrument_db/README.md), [apps/okx/live_feeder/README.md](apps/okx/live_feeder/README.md), [apps/okx/okx_feed_replay/README.md](apps/okx/okx_feed_replay/README.md), [apps/deribit/deribit_feed_replay/README.md](apps/deribit/deribit_feed_replay/README.md) |
+| [Examples](#examples) | How can I inspect instruments, subscribe to a feed or replay a capture? | [apps/instrument_db/README.md](apps/instrument_db/README.md), [apps/live_feeder/README.md](apps/live_feeder/README.md), [apps/okx/okx_feed_replay/README.md](apps/okx/okx_feed_replay/README.md), [apps/deribit/deribit_feed_replay/README.md](apps/deribit/deribit_feed_replay/README.md) |
 | [Node reference](#node-reference) | What does each node read, own and publish? | [docs/feed_handler/instrument_store.md](docs/feed_handler/instrument_store.md), [docs/feed_handler/feed_handler.md](docs/feed_handler/feed_handler.md), [docs/feed_handler/file_feeder.md](docs/feed_handler/file_feeder.md), [docs/feed_handler/okx_feed_parser.md](docs/feed_handler/okx_feed_parser.md), [docs/feed_handler/okx_ob_builder.md](docs/feed_handler/okx_ob_builder.md), [docs/feed_handler/sim_ob_builder.md](docs/feed_handler/sim_ob_builder.md) |
 
 [Repository reference](#repository-reference) and the [shared kit](#shared-kit)
@@ -351,7 +351,7 @@ cover release history, development and build instructions.
 ## Proposed changes to the structure
 
 - Link the module guide to [Feed selection](docs/feed_handler/feed_handler.md#feed-selection)
-  and follow the data through [apps/okx/live_feeder/main.cpp](apps/okx/live_feeder/main.cpp),
+  and follow the data through [apps/live_feeder/main.cpp](apps/live_feeder/main.cpp),
   where each child subscribes to its exchange, and the simulator repository's
   `sim_feeder`, where one source merges capture streams and routes each record
   to a child. Keep commands and sample settings in the application guides.

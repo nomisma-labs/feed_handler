@@ -3,7 +3,7 @@
 
 #include <json_config/config.h>
 
-#include "../../ob_printer.h"
+#include "../ob_printer.h"
 
 import std;
 import nom.app;

@@ -209,7 +209,7 @@ would then run only once.
 
 [feed]: README.md
 [workflow]: README.md#okx-feed-handler
-[live]: ../../apps/okx/live_feeder/README.md
+[live]: ../../apps/live_feeder/README.md
 [market]: market/README.md
 [store]: instrument_store.md
 [config]: ../../apps/okx/okx_feed_replay/config/okx_feed_replay.json

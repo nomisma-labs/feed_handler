@@ -104,6 +104,6 @@ shuts down all feeds. The app exits with a failure status.
 
 [main]: main.cpp
 [config]: config/live_feeder.json
-[subscriber]: ../../../src/feed_handler/okx/okx_md_subscriber.cppm
-[parser]: ../../../docs/feed_handler/okx_feed_parser.md
-[builder]: ../../../docs/feed_handler/okx_ob_builder.md
+[subscriber]: ../../src/feed_handler/okx/okx_md_subscriber.cppm
+[parser]: ../../docs/feed_handler/okx_feed_parser.md
+[builder]: ../../docs/feed_handler/okx_ob_builder.md

@@ -48,12 +48,12 @@
 
 - [apps/instrument_db/README.md](../apps/instrument_db/README.md)
   shows how to inspect instrument definitions before the store assigns IDs.
-- [apps/okx/live_feeder/README.md](../apps/okx/live_feeder/README.md)
-  - [Run the example](../apps/okx/live_feeder/README.md#run-the-example) and
-    [select feeds and channels](../apps/okx/live_feeder/README.md#select-feeds-and-channels)
+- [apps/live_feeder/README.md](../apps/live_feeder/README.md)
+  - [Run the example](../apps/live_feeder/README.md#run-the-example) and
+    [select feeds and channels](../apps/live_feeder/README.md#select-feeds-and-channels)
   - [Exchange-specific behavior](feed_handler/feed_handler.md#exchange-specific-behavior)
-  - [Add nom::feed_handler to an assembly](../apps/okx/live_feeder/README.md#using-nomfeed_handler)
-    and [receive updates](../apps/okx/live_feeder/README.md#receiving-updates)
+  - [Add nom::feed_handler to an assembly](../apps/live_feeder/README.md#using-nomfeed_handler)
+    and [receive updates](../apps/live_feeder/README.md#receiving-updates)
 - [apps/okx/okx_feed_replay/README.md](../apps/okx/okx_feed_replay/README.md)
   - [Run the sample captures](../apps/okx/okx_feed_replay/README.md#run-the-sample-captures)
     and [follow one snapshot](../apps/okx/okx_feed_replay/README.md#follow-one-snapshot)
