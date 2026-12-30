@@ -90,8 +90,6 @@ In the ticker example above, this is the first field (`1798094109507066`).
 Each `data` row supplies its own `orig_ts` from the OKX `ts` field in Unix milliseconds.
 The union in `nom::okx::feed_data` holds one level, ticker, or trade.
 
-<!-- Reviewed and approved -->
-
 ### Building the native order book and publishing events
 
 When a book row opens, `nom::okx::ob_builder` sends one empty start event. Consumers
@@ -106,7 +104,37 @@ skips an invalid level and keeps the valid levels already applied.
 
 Each book owns its level pool and stores bids highest first and asks lowest first in
 Boost.Intrusive lists. Changing a resting quantity preserves the level's address. A snapshot
-invalidates references to all previous levels, including prices that recur in the snapshot.
+invalidates references to all previous levels, including those whose prices recur in the snapshot.
+
+The OB builder implements a two-way merge between each sorted side of the order book
+and the corresponding levels in the incoming depth update. The algorithm is relatively
+slow in the worst case. In practice, most market activity occurs near the top of the book,
+so the amortized time complexity is O(1) per incoming level.
+
+```mermaid
+sequenceDiagram
+    accTitle: Event sequence for one OKX incremental depth update
+    accDescr: Consumers can read the previous book on start_ob_update. The parser sends bids before asks. The builder applies each valid level and can publish a notification for each applied change. Consumers can read the updated book on finish_ob_update, even when the row contains no levels.
+    participant P as okx::feed_parser
+    participant B as okx::ob_builder
+    participant C as Consumers
+
+    P->>B: start_depth_update
+    B->>C: start_ob_update
+    Note over C: Read the previous book<br/>via ctx.curr_native_ob()
+
+    loop Zero or more levels, bids before asks
+        P->>B: level#60;Side#62;
+        Note over B: Apply the level if valid
+        opt emit_ob_level_updates enabled
+            B->>C: sim::ob_level_update#60;Side#62;
+        end
+    end
+
+    P->>B: finish_depth_update
+    B->>C: finish_ob_update
+    Note over C: Read the updated book<br/>via ctx.curr_native_ob()
+```
 
 | Parser notification   | Platform event                  | What the consumer reads                                                                                       |
 | --------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -116,10 +144,9 @@ invalidates references to all previous levels, including prices that recur in th
 | `ticker`              | `nom::event::ticker`            | Best bid and ask, each with a numeric price and quantity. Both quotes must be valid.                          |
 | `trade`               | `nom::event::trade`             | Numeric price and quantity, taker side, and trade ID.                                                         |
 
-The builder logs and skips invalid tickers and trades. Strategy consumers read the delivered
-instrument and time from `ctx.current_instrument()` and `ctx.current_time()`.
-Native consumers can inspect any configured instrument's book with `ctx.get_native_ob(id)`. To retain
-the book as it stood at the end of a row, a consumer copies the levels during the finish callback.
+The order book, the current timestamp, and the instrument are exposed via the OB builder context.
+
+<!-- Reviewed and approved -->
 
 ## Simulation book
 
