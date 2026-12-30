@@ -146,35 +146,28 @@ sequenceDiagram
 
 The order book, the current timestamp, and the instrument are exposed via the OB builder context.
 
-<!-- Reviewed and approved -->
+## Simulation order book
 
-## Simulation book
-
-`nom::ob::sim_ob_builder` reconstructs a second book from the native builder's exchange-independent
-updates. To enable individual level notifications, derive the assembly's `custom_traits`
-from `nom::ob::builder_traits` and set `emit_ob_level_updates` to `true`.
-The default is `false`, which leaves the start and finish notifications in place.
+`nom::ob::sim_ob_builder` reconstructs a secondary book from the native builder's exchange-independent
+updates. To use the Sim OB builder, you must enable individual level notifications by setting
+`nom::ob::builder_traits::emit_ob_level_updates = true` in `custom_traits` (the default is `false`).
+The process of reconstructing the Sim OB plays an important role in simulation and backtesting.
+For instance, OB reconstruction is used to simulate MD latency.
 
 | Row               | Events in delivery order, relative to `nom::event`                                   |
 | ----------------- | ------------------------------------------------------------------------------------ |
 | Snapshot          | `start_ob_snapshot` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update` |
 | Incremental depth | `start_ob_update` → zero or more `sim::ob_level_update<Side>` → `finish_ob_update`   |
 
-Each row starts with exactly one empty header. Both headers select the book for
+Each OB update group starts with exactly one header event
+(`start_ob_snapshot` or `start_ob_update`). Both headers select the book for
 `ctx.current_instrument()`. The simulation builder clears both sides on `start_ob_snapshot`.
 Each level update gives the absolute quantity at one price. A zero quantity removes a resting level.
 Deleting an absent price produces no level event.
 The empty `finish_ob_update` marks the completed book, including an empty snapshot or incremental row.
 
-Consumers read `ctx.curr_sim_ob()` or `ctx.get_sim_ob(id)`. In synchronous replay,
-`nom::ob::sim_ob_validator` compares the symbol and every bid and ask in order on each
-`finish_ob_update`. A mismatch stops replay before downstream consumers see that finish.
-The diagnostic includes the delivery time and the first differing level if the depth differs.
-Tickers and trades pass independently through the assembly.
-
-For a working example, follow one captured snapshot through the
-[okx_feed_replay example][snapshot]. Build instructions are in the
-[repository README][build].
+The Sim OB builder exposes its order book via the context. For a working example,
+follow one captured snapshot through [okx_feed_replay][snapshot].
 
 [design]: DESIGN.md
 [feeds]: ../../src/feed_handler/traits.cppm
@@ -190,3 +183,5 @@ For a working example, follow one captured snapshot through the
 [lf_readme]: ../../apps/live_feeder/README.md
 [snapshot]: ../../apps/okx/okx_feed_replay/README.md#follow-one-snapshot
 [build]: ../../README.md#build
+
+<!-- Reviewed and approved -->
