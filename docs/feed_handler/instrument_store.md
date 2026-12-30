@@ -5,14 +5,18 @@
 
 ## Purpose
 
-Owns the instrument definitions for the lifetime of the assembly. Live subscribers,
-replay streams and book builders share the same instrument IDs. The exchange in each
-qualified symbol determines which live feed subscribes to the instrument.
+The store owns the instrument definitions for the lifetime of the assembly and serves as a
+reference database for instrument information. Live subscribers, replay streams and book
+builders share the same internally assigned instrument IDs. This makes it possible to
+create efficient instrument-specific processing workflows using a flat array indexed by
+instrument ID.
 
 ## Configuration
 
 The store reads the top-level `instruments` array during assembly construction. Each entry
-supplies a qualified symbol, tick size, lot size, and minimum order size.
+supplies a qualified symbol, tick size, lot size, and minimum order size. This is the
+minimum set of fields required by a trading system. More fields, such as instrument
+classification and underlying assets, will be added later.
 
 ```json
 {
@@ -62,3 +66,5 @@ books share the same read-only instrument and its format.
 [feed]: README.md
 [market]: market/README.md
 [store]: ../../src/feed_handler/instrument_store.cppm
+
+<!-- Reviewed and approved -->

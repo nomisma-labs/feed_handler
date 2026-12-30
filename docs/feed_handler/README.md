@@ -9,9 +9,9 @@ implement the original [design][design].
 
 ## Components
 
-This document uses the OKX feed handler to illustrate the native feed processing
-workflow. The framework also supports other exchanges, including Deribit and
-Crypto.com (see the full list of supported exchanges in [NOM_MARKET_EXCHANGE_LIST](../../src/market/exchange.cppm)).
+This document uses the `OKX` feed handler to illustrate the native feed processing
+workflow. The framework also supports other exchanges, including `Deribit` and
+`Crypto.com` (see the full list of supported exchanges in [NOM_MARKET_EXCHANGE_LIST](../../src/market/exchange.cppm)).
 
 | Component guide                 | Responsibility                                                                                                                        |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
