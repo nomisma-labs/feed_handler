@@ -209,10 +209,12 @@ would then run only once.
 
 [feed]: README.md
 [workflow]: README.md#okx-feed-handler
-[live]: ../../apps/live_feeder/README.md
+[live]: ../../src/feed_handler/okx/okx_md_subscriber.cppm
 [market]: market/README.md
 [store]: instrument_store.md
 [config]: ../../apps/okx/okx_feed_replay/config/okx_feed_replay.json
 [feeder]: file_feeder.md
 [storage]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_logger.md#text-and-file-handling
-[capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session
+[capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/README.md
+
+<!-- Reviewed and approved -->

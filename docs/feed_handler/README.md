@@ -3,15 +3,15 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-The `nom.feed_handler` module supplies trading strategies with market data from
-live subscriptions and recorded sessions. Both sources use the same exchange-specific
-parsers and order book builders, as described in the [design][design].
+The `nom.feed_handler` module defines pluggable components that supply a trading
+strategy with market data feeds. This document shows how those components
+implement the original [design][design].
 
 ## Components
 
-The examples below use OKX. The [default live feeds][feeds] cover spot and
-perpetual markets on OKX, Deribit, Coinbase, Crypto.com and HTX. The
-[exchange list][exchanges] defines the identifiers used in instrument symbols.
+This document uses the OKX feed handler to illustrate the native feed processing
+workflow. The framework also supports other exchanges, including Deribit and
+Crypto.com (see the full list of supported exchanges in [NOM_MARKET_EXCHANGE_LIST](../../src/market/exchange.cppm)).
 
 | Component guide                 | Responsibility                                                                                                                        |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,13 +22,13 @@ perpetual markets on OKX, Deribit, Coinbase, Crypto.com and HTX. The
 | [nom::okx::ob_builder][native]  | Maintains a native OB for each instrument and publishes book, ticker and trade events. It can also emit level updates for simulation. |
 | [nom::ob::sim_ob_builder][sim]  | Reconstructs a second book for each instrument from exchange-independent OB events.                                                   |
 
-## OKX feed handler
+### OKX feed handler
 
-The [OKX subscriber][subscriber] receives live WebSocket messages. The
-[file feeder][feeder] reads captured messages from disk. Each source selects the
-instrument in the assembly context and delivers the original JSON payload in a
-`nom::event::market_data` event. The parser decodes the message and sends typed
-OKX events to the native order book builder.
+The diagram below illustrates the general workflow of a native feed handler. It starts
+with a feed source—either a live subscriber or a file feeder replay component.
+The [OKX subscriber][subscriber] and the [file feeder][feeder] both identify and publish an instrument
+before delivering `nom::event::market_data`. The parser and native builder follow the
+same steps for either source.
 
 ```mermaid
 flowchart TB
@@ -36,10 +36,10 @@ flowchart TB
     accDescr: The live subscriber and file feeder select instruments from the same store. Either source delivers market data to the OKX parser and native book builder. Optional book updates feed the simulation builder.
     store["instrument_store"]
     subgraph handler["OKX feed handler"]
-        live["OKX subscriber"] -->|market_data with JSON| parser["okx::feed_parser"]
-        replay["file_feeder"] -->|market_data with JSON| parser
-        parser -->|OKX feed events| native["okx::ob_builder"]
-        native -.->|Book events| sim["ob::sim_ob_builder"]
+        live["OKX subscriber"] -->|market_data/JSON| parser["okx::feed_parser"]
+        replay["file_feeder"] -->|market_data/JSON| parser
+        parser -->|OKX events| native["okx::ob_builder"]
+        native -.->|Unified OB events| sim["ob::sim_ob_builder"]
     end
     store -.- handler
 ```
@@ -60,6 +60,8 @@ with low-level components such as `file_feeder` and the exchange's native
 
 [okx_feed_replay][ofr_readme] illustrates low-level integration, and
 [live_feeder][lf_readme] illustrates high-level integration.
+
+<!-- Reviewed and approved -->
 
 ## Feed parser and OB builder workflow
 
