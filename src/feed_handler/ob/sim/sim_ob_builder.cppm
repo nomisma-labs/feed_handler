@@ -14,6 +14,11 @@ export namespace nom::ob
 {
     template <typename Traits> struct sim_ob_builder
     {
+        using options = nom::apply_custom_traits_t<Traits, ob::builder_traits>;
+
+        static_assert(options::emit_ob_level_updates,
+                      "Native OB builder must emit ob_level_update events for correct construction of Sim OB");
+
         class context_mixin
         {
         public:
