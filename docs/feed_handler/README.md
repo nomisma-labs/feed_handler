@@ -61,15 +61,14 @@ with low-level components such as `file_feeder` and the exchange's native
 [okx_feed_replay][ofr_readme] illustrates low-level integration, and
 [live_feeder][lf_readme] illustrates high-level integration.
 
-<!-- Reviewed and approved -->
-
 ## Feed parser and OB builder workflow
 
-### Decoding OKX market data
+### Parsing OKX market data
 
 For each `nom::event::market_data` from either source, `nom::okx::feed_parser` uses simdjson to
-decode public OKX `books`, `tickers`, and `trades` messages. Its empty, typed notifications tell
-`nom::okx::ob_builder` which fields to read from `ctx.feed_data()` during each callback.
+parse public OKX `books`, `tickers`, and `trades` messages. The feed parser notifies
+`nom::okx::ob_builder` using the events in the table below. The actual parsed data
+is exposed via `ctx.feed_data()` during each event callback.
 
 | Notification                           | Meaning and fields to read                                                    |
 | -------------------------------------- | ----------------------------------------------------------------------------- |
@@ -80,13 +79,18 @@ decode public OKX `books`, `tickers`, and `trades` messages. Its empty, typed no
 | `nom::okx::event::ticker`              | `ticker.bid` and `ticker.ask`, each with its price and quantity               |
 | `nom::okx::event::trade`               | `trade.trade_id`, `trade.side`, `trade.price`, and `trade.qty`                |
 
-The source exposes the message's receive time through `ctx.feed_recv_ts()`.
-Each `data` row supplies its own `orig_ts` from the OKX `ts` field in Unix milliseconds. The builder reads
-`nom::okx::feed_data` by const reference. Its union holds one level, ticker, or trade at a time.
-Prices, quantities, and trade IDs are borrowed text. A consumer that retains any of this text
-copies it before the callback returns. If a level is missing a price or quantity string, the
-parser skips that level and reports the error through `nom::main_logger`, which the app
-initializes before starting the feed.
+The examples below show raw ticker and trade messages as they appear in the MD capture file.
+```
+1798094109507066 {"arg":{"channel":"tickers","instId":"BTC-USDT"},"data":[{"instType":"SPOT","instId":"BTC-USDT","last":"47812.9","lastSz":"0.00001","askPx":"47812.2","askSz":"0.62431297","bidPx":"47812.1","bidSz":"0.22575777","open24h":"47096.7","high24h":"47978.5","low24h":"46124.2","sodUtc0":"47063.8","sodUtc8":"46677","volCcy24h":"315745859.985053251","vol24h":"6704.31222726","ts":"1798094109364"}]}
+1798094109532980 {"arg":{"channel":"trades","instId":"BTC-USDT"},"data":[{"instId":"BTC-USDT","tradeId":"1111352492","px":"47812.1","sz":"0.00001","side":"sell","ts":"1798094109495","count":"1","source":"0","seqId":88121832554}]}
+```
+
+The feed source exposes the message's receive time through `ctx.feed_recv_ts()`.
+In the ticker example above, this is the first field (`1798094109507066`).
+Each `data` row supplies its own `orig_ts` from the OKX `ts` field in Unix milliseconds.
+The union in `nom::okx::feed_data` holds one level, ticker, or trade.
+
+<!-- Reviewed and approved -->
 
 ### Building the native order book and publishing events
 
