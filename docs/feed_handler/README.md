@@ -11,7 +11,7 @@ implement the original [design][design].
 
 This document uses the `OKX` feed handler to illustrate the native feed processing
 workflow. The framework also supports other exchanges, including `Deribit` and
-`Crypto.com` (see the full list of supported exchanges in [NOM_MARKET_EXCHANGE_LIST](../../src/market/exchange.cppm)).
+`Crypto.com` (see the full list of supported exchanges in [NOM_MARKET_EXCHANGE_LIST][exchanges]).
 
 | Component guide                 | Responsibility                                                                                                                        |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,7 +45,7 @@ flowchart TB
 ```
 
 The dotted line shows access to `instrument_store` through the assembly context. Arrows show
-event delivery. The dashed arrow carries optional updates to the [simulation book](#simulation-book).
+event delivery. The dashed arrow carries optional updates to the [simulation book][simulation-book].
 
 ## Integration options
 
@@ -179,6 +179,7 @@ follow one captured snapshot through [okx_feed_replay][snapshot].
 [parser]: okx_feed_parser.md
 [native]: okx_ob_builder.md
 [sim]: sim_ob_builder.md
+[simulation-book]: #simulation-order-book
 [ofr_readme]: ../../apps/okx/okx_feed_replay/README.md
 [lf_readme]: ../../apps/live_feeder/README.md
 [snapshot]: ../../apps/okx/okx_feed_replay/README.md#follow-one-snapshot
