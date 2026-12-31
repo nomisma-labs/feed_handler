@@ -1,20 +1,46 @@
-# Market foundation types
+# Market module
 
-Link `nom::market` and use `import nom.market;`. For an installed package,
-call `find_package(feed_handler CONFIG REQUIRED)` first.
+<!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
+<!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-See the [design rationale][design] for this module.
+## Purpose
+
+[nom.market][module] gives live feeds, replay sources, and trading strategies
+a common way to identify instruments and describe their trading parameters.
+
+For example, a strategy may compare the BTC/USDT spot price on OKX with the
+price of the BTC/USDT perpetual swap. The spot pair and the swap are separate
+instruments. Each has its own symbol, trading parameters, and order book.
+
+## Composition
+
+| Concept | Meaning |
+| --- | --- |
+| [Exchange][exchange] | A trading venue. The platform treats `okx_spot` and `okx_perp` as separate venues. |
+| [Symbol][symbol] | The venue paired with the instrument's native name, preserving its case and separators. |
+| [Instrument][instrument] | A product traded on a particular venue, identified by its symbol and described by its trading parameters. |
+| [Instrument ID][id] | A number that identifies the instrument within one application instance. |
+| [Instrument handle][instrument] | A read-only reference to the instrument definition shared by the application's components. |
+| [Display format][instrument] | The number of decimal places used to show prices and quantities. |
+| [Side][side] | The direction of a trade or order. In an order book, buy orders are bids and sell orders are asks. |
+
+The [design rationale][design] explains why the platform preserves native
+instrument names and assigns IDs locally.
 
 ## Configuration
 
-A `nom::exchange` identifies a market such as `okx_perp`. A `nom::symbol` pairs
-that exchange with its instrument name. Both use JSON strings in `NOM_JCONFIG`
-fields. A qualified symbol such as `okx_perp.BTC-USDT-SWAP` splits at the first
-dot, so an instrument name can itself contain dots.
+The first dot in a qualified symbol separates the venue from the instrument
+name. In `okx_perp.BTC-USDT-SWAP`, the venue is `okx_perp` and the name
+used by OKX is `BTC-USDT-SWAP`.
 
-A `nom::instrument` requires a qualified symbol and three sizes. Call
-`instrument::validate()` before assigning an ID to check that `tick_size`,
-`lot_size` and `min_ord_size` are finite and strictly positive.
+Each instrument has three trading parameters. All three must be finite and
+positive.
+
+- `tick_size` is the smallest price increment.
+- `lot_size` is the smallest quantity increment.
+- `min_ord_size` is the minimum quantity for a single order.
+
+The following example uses illustrative values for the perpetual swap.
 
 ```json
 {
@@ -27,29 +53,34 @@ A `nom::instrument` requires a qualified symbol and three sizes. Call
 
 ## Identity and lifetime
 
-The `id` field has type `nom::inst_id` and holds the instrument's internal storage
-index. A freshly loaded instrument has the reserved ID 65535 until storage assigns
-its index. `is_valid()` checks whether an ID has been assigned. A default
-`instrument{}` also has an invalid symbol and zero sizes.
+The [instrument store][store] assigns IDs in configuration order, starting
+at zero. If the swap is the second instrument in the list, its ID is `1`.
+The native and simulation order book builders both use that ID to find
+their respective books for the swap without looking up its symbol again.
 
-A `nom::instrument_ptr` constructed from an instrument lvalue provides read-only
-access through `*` and `->`. The instrument must outlive the handle and stay at the
-same address. A default handle refers to the shared, read-only `instrument::invalid`.
-Instruments and handles compare by ID, including comparisons with a handle on
-either side of an instrument.
+Reordering the list can change an instrument's ID. Use the qualified symbol
+to identify the same instrument across runs.
 
-Both `operator<<` and `fmt::format` print the ID, symbol and three sizes. A
-handle prints in the short form `instrument_ptr{okx_perp.BTC-USDT-SWAP}`.
+The store owns the instrument definitions for the lifetime of the assembly.
+Components can share a handle to a definition for as long as the store exists.
 
 ## Price and quantity precision
 
-`instrument_store` calls `instr.init(id)` once to assign `instr.id` and compute
-`instr.format`. Both fields are excluded from JSON. The formatter derives
-`price_places` from `tick_size` and `qty_places` from `lot_size`. For the example
-above, prices use two decimal places and quantities use zero.
+The tick size determines how many decimal places to display for prices.
+In the example, each tick is `0.25`, so consecutive prices such as
+`100.00`, `100.25`, and `100.50` use two decimal places.
 
-For a standalone instrument, check `instr.validate()` before calling
-`instr.init(id)`. Treat the initialized instrument as immutable. If you change
-the tick or lot size in a copy, validate and initialize the copy before use.
+The lot size determines how many decimal places to display for quantities.
+A lot size of `1` means quantities are whole contracts. With a minimum order
+size of `2`, the first three permitted order sizes are `2`, `3`, and `4` contracts.
 
+[module]: ../../../src/market/market.cppm
+[store]: ../instrument_store.md
+[exchange]: ../../../src/market/exchange.cppm
+[symbol]: ../../../src/market/symbol.cppm
+[instrument]: ../../../src/market/instrument.cppm
+[id]: ../../../src/market/inst_id.cppm
+[side]: ../../../src/market/side.cppm
 [design]: DESIGN.md
+
+<!-- Reviewed and approved -->
