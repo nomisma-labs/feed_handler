@@ -5,7 +5,7 @@
 
 ## Purpose
 
-The parser participates in the [feed processing workflow][workflow] by decoding public OKX `books`,
+The [parser][parser] participates in the [feed processing workflow][workflow] by decoding public OKX `books`,
 `tickers`, and `trades` messages. It delivers one level, quote, or trade at a time so the
 [native OB builder][okx_ob_builder] can apply each update as it arrives.
 
@@ -77,3 +77,5 @@ and `finish_depth_update` in [that order](README.md#building-the-native-order-bo
 [sources]: DESIGN.md#feed-sources
 [parser]: ../../src/feed_handler/okx/okx_feed_parser.cppm
 [events]: ../../src/feed_handler/okx/okx_feed_events.cppm
+
+<!-- Reviewed and approved -->

@@ -3,11 +3,9 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-<!-- Reviewed and approved -->
-
 ## Purpose
 
-The node builds the native order book for each configured instrument from OKX snapshots
+The [OKX OB builder][builder] node builds the native order book for each configured instrument from OKX snapshots
 and incremental depth updates. It also translates OKX ticker and trade rows into platform events.
 
 ## Configuration
