@@ -122,6 +122,11 @@ namespace consumer
         : nom::assembly<sim_assembly, nom::config_owner, nom::instrument_store, sim_observer, nom::ob::sim_ob_builder>
     {
         using config = store_assembly::config;
+
+        struct custom_traits : nom::ob::builder_traits
+        {
+            static constexpr bool emit_ob_level_updates = true;
+        };
     };
 } // namespace consumer
 

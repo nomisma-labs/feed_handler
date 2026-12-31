@@ -6,6 +6,14 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-31
+
+- Reject `sim_ob_builder` configurations at compile time if the native order book
+  builder has `emit_ob_level_updates` disabled.
+- Move `live_feeder` from `apps/okx/live_feeder` to `apps/live_feeder`.
+- Clarify how the feed handler processes live and replayed data and builds
+  native and simulation order books.
+
 ## [0.14.1] - 2026-12-29
 
 - Parse Coinbase UTC timestamps with zero to six fractional digits on macOS and Linux.
