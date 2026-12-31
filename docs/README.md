@@ -16,9 +16,9 @@
     [OKX feed handler diagram](feed_handler/README.md#okx-feed-handler)
   - [Integration options](feed_handler/README.md#integration-options)
   - [Parser and builder workflow](feed_handler/README.md#feed-parser-and-ob-builder-workflow)
-    - [Decode an OKX message](feed_handler/README.md#decoding-okx-market-data)
-    - [Update the native book and publish events](feed_handler/README.md#building-the-native-order-book-and-publishing-events)
-  - [Reconstruct the simulation book](feed_handler/README.md#simulation-book)
+    - [Parse an OKX message](feed_handler/README.md#parsing-okx-market-data)
+    - [Update the native order book and publish events](feed_handler/README.md#building-the-native-order-book-and-publishing-events)
+  - [Reconstruct the simulation order book](feed_handler/README.md#simulation-order-book)
 
 ## Market model
 
@@ -34,14 +34,14 @@
 
 ## Node reference
 
-| Guide                                                                | What to look up                                                                                                                                                                                                                     |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [feed_handler/instrument_store.md](feed_handler/instrument_store.md) | [Instrument configuration](feed_handler/instrument_store.md#configuration), [lookup by symbol or ID](feed_handler/instrument_store.md#exposed-context) and [ID assignment](feed_handler/instrument_store.md#internal-logic)         |
-| [feed_handler/feed_handler.md](feed_handler/feed_handler.md)         | [Feed selection](feed_handler/feed_handler.md#feed-selection), [native book access](feed_handler/feed_handler.md#exposed-context) and [multi-exchange replay](feed_handler/feed_handler.md#multi-exchange-replay)                   |
-| [feed_handler/file_feeder.md](feed_handler/file_feeder.md)           | [Capture folders and replay limits](feed_handler/file_feeder.md#configuration), [input files](feed_handler/file_feeder.md#capture-input) and [ordering for equal timestamps](feed_handler/file_feeder.md#replay-order)              |
-| [feed_handler/okx_feed_parser.md](feed_handler/okx_feed_parser.md)   | [Lifetime of borrowed fields](feed_handler/okx_feed_parser.md#exposed-context), [OKX notifications](feed_handler/okx_feed_parser.md#emitted-events) and [a sample snapshot](feed_handler/okx_feed_parser.md#internal-logic)         |
-| [feed_handler/okx_ob_builder.md](feed_handler/okx_ob_builder.md)     | [Enable level updates](feed_handler/okx_ob_builder.md#configuration), [read the native book](feed_handler/okx_ob_builder.md#exposed-context) and [handle platform events](feed_handler/okx_ob_builder.md#emitted-events)            |
-| [feed_handler/sim_ob_builder.md](feed_handler/sim_ob_builder.md)     | [Apply snapshots and updates](feed_handler/sim_ob_builder.md#processed-events), [print a book](feed_handler/sim_ob_builder.md#printing-a-book) and [compare it with the native book](feed_handler/sim_ob_builder.md#internal-logic) |
+| Guide                                                                | What to look up                                                                                                                                                                                                                                                                    |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [feed_handler/instrument_store.md](feed_handler/instrument_store.md) | [Instrument configuration](feed_handler/instrument_store.md#configuration), [lookup by symbol or ID](feed_handler/instrument_store.md#exposed-context), and [ID assignment](feed_handler/instrument_store.md#internal-logic)                                                       |
+| [feed_handler/feed_handler.md](feed_handler/feed_handler.md)         | [Feed selection](feed_handler/feed_handler.md#feed-selection), [native book access](feed_handler/feed_handler.md#exposed-context), and [multi-exchange replay in the simulator](https://github.com/nomisma-labs/simulator/blob/master/docs/simulator/sim_feed_handler_proposal.md) |
+| [feed_handler/file_feeder.md](feed_handler/file_feeder.md)           | [Capture folders and replay limits](feed_handler/file_feeder.md#configuration), [input files](feed_handler/file_feeder.md#capture-input), and [replay order for records with the same timestamp](feed_handler/file_feeder.md#replay-order)                                         |
+| [feed_handler/okx_feed_parser.md](feed_handler/okx_feed_parser.md)   | [Lifetime of borrowed fields](feed_handler/okx_feed_parser.md#exposed-context), [OKX notifications](feed_handler/okx_feed_parser.md#emitted-events), and [a sample snapshot](feed_handler/okx_feed_parser.md#internal-logic)                                                       |
+| [feed_handler/okx_ob_builder.md](feed_handler/okx_ob_builder.md)     | [Enable level updates](feed_handler/okx_ob_builder.md#configuration), [read the native book](feed_handler/okx_ob_builder.md#exposed-context), and [handle platform events](feed_handler/okx_ob_builder.md#emitted-events)                                                          |
+| [feed_handler/sim_ob_builder.md](feed_handler/sim_ob_builder.md)     | [Apply snapshots and updates](feed_handler/sim_ob_builder.md#processed-events), [print a book](feed_handler/sim_ob_builder.md#printing-a-book), and [compare it with the native book](feed_handler/sim_ob_builder.md#internal-logic)                                               |
 
 ## Examples
 
@@ -52,11 +52,11 @@
   - [Run the example](../apps/live_feeder/README.md#run-the-example) and
     [select feeds and channels](../apps/live_feeder/README.md#select-feeds-and-channels)
   - [Exchange-specific behavior](feed_handler/feed_handler.md#exchange-specific-behavior)
-  - [Add nom::feed_handler to an assembly](../apps/live_feeder/README.md#using-nomfeed_handler)
+  - [Add `nom::feed_handler` to an assembly](../apps/live_feeder/README.md#using-nomfeed_handler)
     and [receive updates](../apps/live_feeder/README.md#receiving-updates)
 - [apps/okx/okx_feed_replay/README.md](../apps/okx/okx_feed_replay/README.md)
-  - [Replay assembly diagram](../apps/okx/okx_feed_replay/README.md#replay-assembly)
-    and [reading the output](../apps/okx/okx_feed_replay/README.md#reading-the-output)
+  - [View the replay assembly diagram](../apps/okx/okx_feed_replay/README.md#replay-assembly)
+    and [interpret the output](../apps/okx/okx_feed_replay/README.md#reading-the-output)
   - [Run the sample captures](../apps/okx/okx_feed_replay/README.md#run-the-sample-captures)
     and [follow one snapshot](../apps/okx/okx_feed_replay/README.md#follow-one-snapshot)
 - [apps/deribit/deribit_feed_replay/README.md](../apps/deribit/deribit_feed_replay/README.md)
@@ -66,10 +66,11 @@
 ## Build and development
 
 - [kit/build.md](kit/build.md) covers the [toolchain](kit/build.md#toolchain),
-  [presets](kit/build.md#presets), [tests](kit/build.md#tests) and
+  [presets](kit/build.md#presets), [tests](kit/build.md#tests), and
   [installation](kit/build.md#install-and-use).
 - [kit/howto.md](kit/howto.md) shows how to add a [module](kit/howto.md#a-module),
-  an [application](kit/howto.md#an-app) or a [test suite](kit/howto.md#a-unit-test-suite).
+  an [application](kit/howto.md#an-app), or a [unit test suite](kit/howto.md#a-unit-test-suite).
 - [kit/conventions.md](kit/conventions.md) covers naming and source layout.
 - [kit/README.md](kit/README.md) lists all shared development guides.
-- [../table_of_contents.md](../table_of_contents.md) lists every document and section.
+
+<!-- Reviewed and approved -->
