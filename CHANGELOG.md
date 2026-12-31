@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.15.0] - 2027-01-01
+
 - Add `nom::sim_feed_handler` and the `sim_feeder` app for synchronous replay
   of multiple exchanges with optional pacing and a shared replay cutoff.
 
