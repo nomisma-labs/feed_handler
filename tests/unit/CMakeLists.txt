@@ -5,6 +5,7 @@
 
 add_subdirectory(market)
 add_subdirectory(file_feeder)
+add_subdirectory(sim_feed_handler)
 add_subdirectory(crypto_com_feed)
 add_subdirectory(deribit_feed)
 add_subdirectory(okx_feed)

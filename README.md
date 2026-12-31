@@ -14,13 +14,12 @@ The feed handler relies on the market instrument model defined in the
 ## Examples
 
 - [live_feeder][live] prints live order books, tickers, and trades.
+- [sim_feeder][sim-feeder] replays captures from several exchanges in receive-time
+  order and compares native and simulated order books.
 - [okx_feed_replay][replay] replays captured OKX messages and prints raw records,
   order books, tickers, and trades.
 - [instrument_db][instruments] loads and prints the instrument definitions
   used by the feed handler.
-
-To replay captures from several exchanges in receive-time order, use the
-simulator repository's [sim_feeder][sim-feeder] app.
 
 ## Build
 
@@ -56,7 +55,7 @@ and the scaffold files listed in [project_license.json][policy] retain their
 [mit]: cmake/kit/LICENSE
 [toolchain]: docs/kit/build.md#toolchain
 [build]: docs/kit/build.md
-[sim-feeder]: https://github.com/nomisma-labs/simulator/blob/master/apps/sim_feeder/main.cpp
+[sim-feeder]: apps/sim_feeder/README.md
 [docs]: docs/README.md
 [changelog]: CHANGELOG.md
 

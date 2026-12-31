@@ -33,12 +33,11 @@ namespace nom::detail
         : private feed_index<typename SupportedFeeds<Exchanges...>::template feed<ParentTraits, Exchanges>>...
     {
         static_assert(sizeof...(Exchanges) > 0, "At least one supported exchange is required");
-        using parent = feed_handler<ParentTraits>;
         using supported_feeds = SupportedFeeds<Exchanges...>;
         template <exchange Exchange> using feed = typename supported_feeds::template feed<ParentTraits, Exchange>;
 
         // Delegation ensures ~feeds_holder() destroys completed feeds if a later constructor throws.
-        feeds_holder(parent* owner, const feed_handler_config& config) : feeds_holder()
+        feeds_holder(auto* owner, const feed_handler_config& config) : feeds_holder()
         {
             for (const auto& [exchange, feed_config] : config)
             {
@@ -87,8 +86,7 @@ namespace nom::detail
             return config.has_config<Exchange>() ? size : 0;
         }
 
-        template <exchange Exchange>
-        void init_feed(parent* owner, const feed_handler_config& config, std::size_t& offset)
+        template <exchange Exchange> void init_feed(auto* owner, const feed_handler_config& config, std::size_t& offset)
         {
             if (!config.has_config<Exchange>())
                 return;

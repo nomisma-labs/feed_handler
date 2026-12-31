@@ -6,6 +6,9 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+- Add `nom::sim_feed_handler` and the `sim_feeder` app for synchronous replay
+  of multiple exchanges with optional pacing and a shared replay cutoff.
+
 ## [0.14.2] - 2026-12-31
 
 - Reject `sim_ob_builder` configurations at compile time if the native order book

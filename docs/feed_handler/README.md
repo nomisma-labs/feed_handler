@@ -17,6 +17,7 @@ workflow. The framework also supports other exchanges, including `Deribit` and
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | [nom::instrument_store][store]  | Stores instrument definitions, assigns IDs and supports lookup by symbol or ID.                                                       |
 | [nom::feed_handler][handler]    | Runs one child feed per active exchange and gives the application access to all native order books.                                   |
+| [nom::sim_feed_handler][replay] | Merges capture streams in receive-time order and routes each record to its exchange's parser and native book builder.                  |
 | [nom::file_feeder][feeder]      | Reads the configured capture files and delivers `market_data` events in receive-time order.                                           |
 | [nom::okx::feed_parser][parser] | Decodes public OKX order book (OB) snapshots, depth updates, tickers and trades.                                                      |
 | [nom::okx::ob_builder][native]  | Maintains a native OB for each instrument and publishes book, ticker and trade events. It can also emit level updates for simulation. |
@@ -58,8 +59,9 @@ with low-level components such as `file_feeder` and the exchange's native
 `feed_parser` and `ob_builder`. Once the integration is complete,
 `nom::feed_handler` gives platform users a more convenient, high-level interface.
 
-[okx_feed_replay][ofr_readme] illustrates low-level integration, and
-[live_feeder][lf_readme] illustrates high-level integration.
+[okx_feed_replay][ofr_readme] illustrates low-level integration. For a multi-exchange
+assembly, see [live_feeder][lf_readme] for live subscriptions and [sim_feeder][replay]
+for replay from capture files.
 
 ## Feed parser and OB builder workflow
 
@@ -149,8 +151,10 @@ The order book, the current timestamp, and the instrument are exposed via the OB
 ## Simulation order book
 
 `nom::ob::sim_ob_builder` reconstructs a secondary book from the native builder's exchange-independent
-updates. To use the Sim OB builder, you must enable individual level notifications by setting
-`nom::ob::builder_traits::emit_ob_level_updates = true` in `custom_traits` (the default is `false`).
+updates. Each child of `nom::sim_feed_handler` enables level notifications independently of the
+parent assembly. If the parent includes `nom::ob::sim_ob_builder`, its `custom_traits` must also
+derive from `nom::ob::builder_traits` and set `emit_ob_level_updates = true` to satisfy the
+builder's compile-time check.
 The process of reconstructing the Sim OB plays an important role in simulation and backtesting.
 For instance, OB reconstruction is used to simulate MD latency.
 
@@ -174,6 +178,7 @@ follow one captured snapshot through [okx_feed_replay][snapshot].
 [exchanges]: ../../src/market/exchange.cppm
 [store]: instrument_store.md
 [handler]: feed_handler.md
+[replay]: ../../apps/sim_feeder/README.md
 [subscriber]: ../../src/feed_handler/okx/okx_md_subscriber.cppm
 [feeder]: file_feeder.md
 [parser]: okx_feed_parser.md
