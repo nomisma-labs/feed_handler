@@ -7,18 +7,20 @@
 
 [nom::feed_handler][node] lets one consumer receive order book updates, tickers and
 trades from several exchanges. It creates one child assembly per active
-exchange and owns one native order book per instrument. Each child runs its
-own feed parser and OB builder. All children use instrument IDs assigned by the
-[instrument store][store].
+exchange. Each child runs its own feed parser and OB builder.
 
-The [live_feeder][app] example app shows how clients consume multi-exchange feeds from
-`feed_handler`. Responses travel back through the assembly, so the same consumer handles
-updates from every child.
+The parent assembly supplies the [instrument store][store] from `nom.market`.
+The store owns the instrument definitions and assigns their IDs. The feed handler
+owns one native order book per instrument. Each child uses the instrument ID
+to update the corresponding book.
+
+In the [live_feeder example][live], responses travel back through the
+[parent assembly][app] to the same consumer, `ob_printer`.
 
 ```mermaid
 flowchart TB
     accTitle: OKX and Deribit child assemblies in one feed handler
-    accDescr: The feed handler owns the native books and a feeds_holder with two child assemblies. In each child, the subscriber sends market data to the parser, which sends exchange events to the builder. The OKX builder updates books 0 and 1. The Deribit builder updates book 2. Both bridges forward platform events through the parent relay to ob_printer.
+    accDescr: The instrument store supplies instruments to the feed handler, which owns the native books. In each child, the subscriber sends market data to the parser, which sends exchange events to the builder. The OKX builder updates books 0 and 1. The Deribit builder updates book 2. Both bridges forward platform events through the parent relay to ob_printer.
     subgraph handler["nom::feed_handler"]
         subgraph holder["nom::detail::feeds_holder"]
             subgraph okx["OKX child assembly (okx_spot)"]
@@ -36,6 +38,7 @@ flowchart TB
         okxBuilder -.->|Updates books 0 and 1| books
         deribitBuilder -.->|Updates book 2| books
     end
+    store["nom::instrument_store (nom.market)"] -.->|Instruments| books
     okxBridge --> printer["ob_printer"]
     deribitBridge --> printer
     books -.->|"ctx.curr_native_ob()"| printer
@@ -43,15 +46,18 @@ flowchart TB
 
 With the configuration below, [feeds_holder][holder] creates two child assemblies
 and forwards requests to both via `request_all()`. Solid arrows show responses.
-Dotted arrows show access to the native books.
+Dotted arrows show access to the instruments and native books.
 
 ## Configuration
 
-The keys under `feed_handler` are the exchange names defined in [NOM_MARKET_EXCHANGE_LIST][exchanges].
+The top-level `instruments` array lists the [instrument definitions][instruments]
+used by the store. The [feed handler configuration][config] uses
+[exchange names from `nom.market`][exchanges] as keys under `feed_handler`.
+Each key must match the exchange of at least one configured instrument.
 
 The following configuration creates **two feeds and three books**. The OKX spot feed
-subscribes to books for both BTC and ETH. The Deribit perpetual feed uses its default
-channels for BTC.
+subscribes to books for both BTC and ETH. The empty `deribit_perp` object selects the
+[default Deribit channels][deribit-config] for BTC.
 
 ```json
 {
@@ -65,19 +71,21 @@ channels for BTC.
       "connection": { "endpoint": "wss://ws.okx.com/ws/v5/public", "heartbeat_sec": 20 },
       "channels": ["books"]
     },
-    "deribit_perp": {
-      ...
-    }
+    "deribit_perp": {}
   }
 }
 ```
 
 ### Feed selection
 
-The [supported_feeds][traits] trait determines at compile time which exchange feeds
-the assembly can run. The default live feeds cover spot and perpetual markets on
-several popular exchanges, including OKX, Deribit, Coinbase, Crypto.com, and HTX.
-Spot and perpetual markets have separate exchange keys and separate children.
+The [`supported_feeds` trait][traits] determines at compile time which exchange
+feeds the assembly can run. During assembly construction, the handler creates
+a child for each supported exchange configured under `feed_handler`. It skips
+configured exchanges outside that set and requires at least one active feed.
+
+The default live feeds cover spot and perpetual markets on OKX, Deribit,
+Coinbase, Crypto.com, and HTX. Spot and perpetual markets have separate
+exchange keys and separate children.
 
 To restrict the assembly to OKX spot, derive its `custom_traits` from
 `nom::feed_handler_traits` and add this alias to the derived type.
@@ -87,8 +95,8 @@ using supported_feeds = nom::supported_feeds<nom::exchange::okx_spot>;
 ```
 
 With this restriction, the same configuration creates **one feed and three books**.
-The Deribit book stays empty. The instrument store assigns IDs in
-configuration order, so changing the active feeds leaves the IDs unchanged.
+The Deribit book stays empty. Restricting the feeds leaves the store's
+[instrument IDs][ids] unchanged, so the two OKX books still use IDs 0 and 1.
 
 ## Exposed context
 
@@ -102,6 +110,9 @@ configuration order, so changing the active feeds leaves the IDs unchanged.
 ## Emitted events
 
 Each child has a bridge that forwards platform events to the parent relay.
+Levels, tickers and trades use the [order book types][types]
+`nom::ob::price` and `nom::ob::qty`, which currently alias `nom::price` and
+`nom::qty` from `nom.market`.
 
 | Event | What the consumer sees |
 | --- | --- |
@@ -161,6 +172,9 @@ of the book. Incremental updates change only the specified price levels.
 [Feed handler module][module] · [Node implementation][node]
 
 [store]: https://github.com/nomisma-labs/market/blob/master/docs/market/instrument_store.md
+[instruments]: https://github.com/nomisma-labs/market/blob/master/docs/market/README.md#configuration
+[ids]: https://github.com/nomisma-labs/market/blob/master/docs/market/instrument_store.md#internal-logic
+[types]: ../../src/feed_handler/ob/types.cppm
 [app]: ../../apps/live_feeder/main.cpp
 [live]: ../../apps/live_feeder/README.md
 [exchanges]: https://github.com/nomisma-labs/market/blob/master/src/market/exchange.cppm
@@ -172,6 +186,7 @@ of the book. Incremental updates change only the specified price levels.
 [parser]: okx_feed_parser.md
 [builder]: okx_ob_builder.md
 [bridge]: ../../src/feed_handler/detail/feed_handler_bridge.cppm
+[deribit-config]: ../../src/feed_handler/deribit/deribit_feed_config.cppm
 [deribit]: ../../apps/deribit/deribit_feed_replay/README.md#deribit-messages
 [coinbase]: ../../src/feed_handler/coinbase/coinbase_feed_parser.cppm
 [crypto]: ../../src/feed_handler/crypto_com/crypto_com_feed_parser.cppm

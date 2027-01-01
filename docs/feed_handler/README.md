@@ -13,15 +13,17 @@ This document uses the `OKX` feed handler to illustrate the native feed processi
 workflow. The framework also supports other exchanges, including `Deribit` and
 `Crypto.com` (see the full list of supported exchanges in [NOM_MARKET_EXCHANGE_LIST][exchanges]).
 
+The feed components share the [instrument store][store] provided by `nom.market`.
+They use its instrument IDs to select the native and simulation books.
+
 | Component guide                 | Responsibility                                                                                                                        |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [nom::instrument_store][store]  | This node from `nom.market` stores instrument definitions, assigns IDs and supports lookup by symbol or ID.                           |
 | [nom::feed_handler][handler]    | Runs one child feed per active exchange and gives the application access to all native order books.                                   |
-| [nom::sim_feed_handler][replay] | Merges capture streams in receive-time order and routes each record to its exchange's parser and native book builder.                  |
-| [nom::file_feeder][feeder]      | Reads the configured capture files and delivers `market_data` events in receive-time order.                                           |
+| [nom::sim::feed_handler][sfh]   | Merges capture streams in receive-time order and routes each record to its exchange's parser and native book builder.                  |
+| [nom::sim::file_feeder][feeder] | Reads the configured capture files and delivers `market_data` events in receive-time order.                                           |
 | [nom::okx::feed_parser][parser] | Decodes public OKX order book (OB) snapshots, depth updates, tickers and trades.                                                      |
 | [nom::okx::ob_builder][native]  | Maintains a native OB for each instrument and publishes book, ticker and trade events. It can also emit level updates for simulation. |
-| [nom::ob::sim_ob_builder][sim]  | Reconstructs a second book for each instrument from exchange-independent OB events.                                                   |
+| [nom::sim::ob_builder][sim]     | Reconstructs a second book for each instrument from exchange-independent OB events.                                                   |
 
 ### OKX feed handler
 
@@ -38,9 +40,9 @@ flowchart TB
     store["instrument_store"]
     subgraph handler["OKX feed handler"]
         live["OKX subscriber"] -->|market_data/JSON| parser["okx::feed_parser"]
-        replay["file_feeder"] -->|market_data/JSON| parser
+        replay["sim::file_feeder"] -->|market_data/JSON| parser
         parser -->|OKX events| native["okx::ob_builder"]
-        native -.->|Unified OB events| sim["ob::sim_ob_builder"]
+        native -.->|Unified OB events| sim["sim::ob_builder"]
     end
     store -.- handler
 ```
@@ -55,7 +57,7 @@ depending on whether you are a framework developer or a platform user.
 
 The framework is extensible. It already supports feeds from several exchanges,
 and more integrations are planned. Developers integrating a new exchange work
-with low-level components such as `file_feeder` and the exchange's native
+with low-level components such as `sim::file_feeder` and the exchange's native
 `feed_parser` and `ob_builder`. Once the integration is complete,
 `nom::feed_handler` gives platform users a more convenient, high-level interface.
 
@@ -150,9 +152,9 @@ The order book, the current timestamp, and the instrument are exposed via the OB
 
 ## Simulation order book
 
-`nom::ob::sim_ob_builder` reconstructs a secondary book from the native builder's exchange-independent
-updates. Each child of `nom::sim_feed_handler` enables level notifications independently of the
-parent assembly. If the parent includes `nom::ob::sim_ob_builder`, its `custom_traits` must also
+`nom::sim::ob_builder` reconstructs a secondary book from the native builder's exchange-independent
+updates. Each child of `nom::sim::feed_handler` enables level notifications independently of the
+parent assembly. If the parent includes `nom::sim::ob_builder`, its `custom_traits` must also
 derive from `nom::ob::builder_traits` and set `emit_ob_level_updates = true` to satisfy the
 builder's compile-time check.
 The process of reconstructing the Sim OB plays an important role in simulation and backtesting.
@@ -174,10 +176,10 @@ The Sim OB builder exposes its order book via the context. For a working example
 follow one captured snapshot through [okx_feed_replay][snapshot].
 
 [design]: DESIGN.md
-[feeds]: ../../src/feed_handler/traits.cppm
 [exchanges]: https://github.com/nomisma-labs/market/blob/master/src/market/exchange.cppm
 [store]: https://github.com/nomisma-labs/market/blob/master/docs/market/instrument_store.md
 [handler]: feed_handler.md
+[sfh]: ../../apps/sim_feeder/README.md#using-nomsimfeed_handler
 [replay]: ../../apps/sim_feeder/README.md
 [subscriber]: ../../src/feed_handler/okx/okx_md_subscriber.cppm
 [feeder]: file_feeder.md
@@ -188,6 +190,5 @@ follow one captured snapshot through [okx_feed_replay][snapshot].
 [ofr_readme]: ../../apps/okx/okx_feed_replay/README.md
 [lf_readme]: ../../apps/live_feeder/README.md
 [snapshot]: ../../apps/okx/okx_feed_replay/README.md#follow-one-snapshot
-[build]: ../../README.md#build
 
 <!-- Reviewed and approved -->

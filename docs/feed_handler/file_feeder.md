@@ -1,4 +1,4 @@
-# `nom::file_feeder`
+# `nom::sim::file_feeder`
 
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
@@ -18,7 +18,7 @@ to resolve the path to sample data folder.
 ```json
 {
   "file_feeder": {
-    "okx_spot.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261208-013645-781",
+    "okx_spot.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261224-063508-934",
     "max_events": 6
   }
 }
@@ -97,12 +97,10 @@ that goes backwards within a symbol, including across files, stops replay with a
 [Feed handler module][feed] · [Replay loop][file_feeder] · [Capture index reader][index]
 
 [example]: ../../apps/okx/okx_feed_replay/README.md
-[coinbase]: ../../apps/coinbase/coinbase_feed_replay/README.md
-[crypto]: ../../apps/crypto_com/crypto_com_feed_replay/README.md
-[htx]: ../../apps/htx/htx_feed_replay/README.md
+[coinbase]: ../../apps/coinbase/coinbase_feed_replay/main.cpp
+[crypto]: ../../apps/crypto_com/crypto_com_feed_replay/main.cpp
+[htx]: ../../apps/htx/htx_feed_replay/main.cpp
 [sim_ob]: README.md#simulation-order-book
-[simulation]: sim_ob_builder.md#internal-logic
-[tests]: ../../tests/integration/market_replay_test.py
 [format]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_logger.md#text-and-file-handling
 [storage]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_session_store.md#session-metadata-and-processing
 [capture]: https://github.com/nomisma-labs/md_capture/blob/master/apps/okx/okx_md_capture/md_capture_policy.md#splitting-a-completed-session

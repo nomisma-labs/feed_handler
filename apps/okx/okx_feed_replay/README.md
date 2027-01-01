@@ -20,11 +20,11 @@ one record to return before delivering the next.
 flowchart TB
     accTitle: From a captured OKX record to a validated order book
     accDescr: The file feeder sends each record through the raw printer and OKX parser to the native builder. The simulation builder applies level updates. The validator compares both books before the printer displays the simulated book. Tickers and trades go straight to the printer.
-    feeder["file_feeder"] --> raw["md_printer"]
+    feeder["sim::file_feeder"] --> raw["md_printer"]
     raw -->|market_data| parser["okx::feed_parser"]
     parser -->|OKX feed events| native["okx::ob_builder"]
-    native -->|Start and level events| sim["ob::sim_ob_builder"]
-    native -->|finish_ob_update| check["ob::sim_ob_validator"]
+    native -->|Start and level events| sim["sim::ob_builder"]
+    native -->|finish_ob_update| check["sim::ob_validator"]
     sim -.->|Simulated book| check
     check -->|finish_ob_update| printer["ob_printer"]
     native -->|ticker or trade| printer
@@ -99,10 +99,10 @@ export NOM_MD_DATA_DIR="$PWD/external/example_data"
 build/dev/bin/okx_feed_replay --config build/dev/config/okx_feed_replay/okx_feed_replay.json
 ```
 
-The `instruments` list in the [example configuration][config] uses the same
-format as [instrument_db][instruments]. It defines each symbol and its trading
-parameters. The `file_feeder` section selects the streams to replay by mapping
-each qualified symbol to its capture folder.
+The `instruments` list in the [example configuration][config] uses the
+[instrument format defined by nom.market][instruments]. The `file_feeder`
+section selects the streams to replay by mapping each qualified symbol to
+its capture folder.
 
 To replay the streams listed in `file_feeder_example`, replace the contents
 of `file_feeder` with those of `file_feeder_example` in the file passed to
@@ -128,7 +128,7 @@ present, you can override it on the command line. For example, append
 
 Find a raw `books` record with `"action":"snapshot"` in the output.
 
-1. `file_feeder` selects the stream's instrument in the assembly context.
+1. `sim::file_feeder` selects the stream's instrument in the assembly context.
    Its ID comes from its position in the configured `instruments` list.
    `md_printer` prints the raw record and forwards it to the parser.
 2. On `start_snapshot`, the native builder sends `nom::event::start_ob_snapshot`.
@@ -157,7 +157,7 @@ with live feeds. The [repository README][repo] links to the build prerequisites.
 [raw]: ../../md_printer.h
 [printer]: ../../ob_printer.h
 [config]: config/okx_feed_replay.json
-[instruments]: https://github.com/nomisma-labs/market/blob/master/apps/instrument_db/README.md
+[instruments]: https://github.com/nomisma-labs/market/blob/master/docs/market/README.md#configuration
 [workflow]: ../../../docs/feed_handler/README.md#okx-feed-handler
 [repo]: ../../../README.md
 

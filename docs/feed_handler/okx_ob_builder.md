@@ -51,7 +51,8 @@ exposes through `ctx.feed_data()`.
 
 ## Internal logic
 
-`nom::ob::price` and `nom::ob::qty` both use `boost::decimal::decimal_fast64_t` in market units.
+The [order book types][types] `nom::ob::price` and `nom::ob::qty` currently alias
+`nom::price` and `nom::qty` from [nom.market][market].
 The builder parses each entire text field. Prices must be finite and may be negative or zero.
 Quantities must be finite and nonnegative.
 
@@ -66,5 +67,7 @@ removes a resting level. A replacement snapshot clears and repopulates all OB le
 [feed]: README.md
 [builder]: ../../src/feed_handler/okx/okx_ob_builder.cppm
 [events]: ../../src/feed_handler/ob_events.cppm
+[types]: ../../src/feed_handler/ob/types.cppm
+[market]: https://github.com/nomisma-labs/market/blob/master/docs/market/README.md
 
 <!-- Reviewed and approved -->

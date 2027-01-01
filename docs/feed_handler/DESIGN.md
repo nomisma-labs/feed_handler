@@ -12,7 +12,7 @@ The [OKX workflow][workflow] shows where live data and replay enter this path.
 (Throughout this document, we use the OKX feed handler and its components
 as examples, but the same principles apply to any other exchange.)
 
-Conceptually, a feed handler contains two elements.
+Conceptually, a feed handler relies on two elements.
 
 1. A reference database that contains both current and historical information
    about available financial instruments. Currently, `nom.market` provides
@@ -36,11 +36,9 @@ flowchart TB
 
 ## Instrument Store
 
-The [nom.market module][market] defines what an instrument is.
-Its [instrument_store][store] node determines which
-instruments the application works with. At startup, it reads the configured
-`instruments` list and assigns each entry its zero-based position as a local
-instrument ID.
+Live and replay feeds use the [instrument store][store] from the
+[nom.market module][market] to resolve configured symbols. Both book builders
+use the resulting instrument IDs to select books.
 
 Each instrument's qualified symbol determines which feed can subscribe to
 it. For example, `okx_spot.BTC-USDT` belongs to the spot feed because its
@@ -64,19 +62,19 @@ can carry subscriptions for one or more instruments. For a multi-symbol
 subscription, the subscriber parses just enough of each incoming message
 to identify the target symbol. On OKX, it uses the `arg.instId` field.
 
-**Replay.** The [file_feeder][feeder] node binds each capture stream to an
+**Replay.** The [sim::file_feeder][feeder] node binds each capture stream to an
 instrument once. The storage format affects how efficiently the feeder can
 read records. The [md module][storage] defines the record format, and
 [md_capture][capture] splits a session into per-symbol files. Only the
 feeder needs to understand this layout.
 
-**Multi-symbol replay.** `file_feeder` merges per-symbol streams into a
+**Multi-symbol replay.** `sim::file_feeder` merges per-symbol streams into a
 single stream ordered by receive time. When timestamps match across streams,
 the lower instrument ID takes precedence.
 
-**Exchange independence.** `file_feeder` treats message payloads as opaque
+**Exchange independence.** `sim::file_feeder` treats message payloads as opaque
 data. Adding an exchange that uses the same capture format requires no
-changes to `file_feeder`.
+changes to `sim::file_feeder`.
 
 ## Venue-Specific Feed Processing
 
@@ -196,12 +194,12 @@ book representation and the same two-way merge algorithm.
 
 We also call it the **universal order book** because the native OB builder
 provides a unified stream of events. The platform defines these events
-independently of exchange protocols, so the same `sim_ob_builder` can
+independently of exchange protocols, so the same `sim::ob_builder` can
 serve all venues.
 
 **Backtesting optimization.** Recording the unified event stream once,
 together with instrument identities and timing, would allow subsequent
-runs to replay it directly into `sim_ob_builder`. For repeated backtests
+runs to replay it directly into `sim::ob_builder`. For repeated backtests
 on the same data, raw message parsing and native order book construction
 would then run only once.
 

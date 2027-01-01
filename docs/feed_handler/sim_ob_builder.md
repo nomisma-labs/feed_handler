@@ -1,4 +1,4 @@
-# `nom::ob::sim_ob_builder`
+# `nom::sim::ob_builder`
 
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
@@ -30,7 +30,8 @@ operator uses the format prepared by `instrument_store` for the spread and both
 sides. A tick size of `0.25` and a lot size of `0.001` give levels such as `15.00:2.500`.
 Stream precision and numeric flags are preserved.
 
-For a custom layout, use the same formatter for each level.
+For a custom layout, use `nom::ob::fmt_decimal`, the [order book alias][types]
+for `nom::fmt_decimal`.
 
 ```cpp
 const auto& format = book.instr_ptr->format;
@@ -52,7 +53,8 @@ trade events likewise go directly to their consumers.
 
 The event producer (e.g., the native OB builder) keeps the same instrument selected
 throughout a batch. Level prices and quantities use `nom::ob::price` and `nom::ob::qty`,
-respectively. Both are aliases for Boost.Decimal's `decimal_fast64_t` type.
+respectively. These [order book types][types] currently alias `nom::price` and
+`nom::qty` from [nom.market][market].
 
 | Response | Effect on the simulation book |
 | --- | --- |
@@ -78,7 +80,7 @@ inserts or updates one level in place, so applying the same price and quantity t
 the same quantity. This is a variant of the two-way merge algorithm for sorted lists.
 
 In [synchronous replay][example], both builders finish the same row before the validator
-runs. In the example, [nom::ob::sim_ob_validator][validator] compares the symbol and all
+runs. In the example, [nom::sim::ob_validator][validator] compares the symbol and all
 bid and ask levels with those of the native book on each `finish_ob_update`.
 
 [Feed handler module][feed] · [Simulation builder][builder] · [Update event types][events]
@@ -91,5 +93,7 @@ bid and ask levels with those of the native book on each `finish_ob_update`.
 [feed]: README.md
 [builder]: ../../src/feed_handler/ob/sim/sim_ob_builder.cppm
 [events]: ../../src/feed_handler/ob_events.cppm
+[types]: ../../src/feed_handler/ob/types.cppm
+[market]: https://github.com/nomisma-labs/market/blob/master/docs/market/README.md
 
 <!-- Reviewed and approved -->

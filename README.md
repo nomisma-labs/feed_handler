@@ -8,8 +8,7 @@ trading strategies can consume. Other feed types, such as candlesticks (k-lines)
 can follow.
 <!-- repo-description:end -->
 
-The feed handler relies on the market instrument model defined in the
-[nom.market module][market].
+The feed handler relies on the market instrument model defined in the [market repository][market].
 
 ## Examples
 
@@ -18,8 +17,6 @@ The feed handler relies on the market instrument model defined in the
   order and compares native and simulated order books.
 - [okx_feed_replay][replay] replays captured OKX messages and prints raw records,
   order books, tickers, and trades.
-- [instrument_db][instruments] loads and prints the instrument definitions
-  used by the feed handler.
 
 ## Build
 
@@ -46,10 +43,9 @@ and the scaffold files listed in [project_license.json][policy] retain their
 [MIT license][mit].
 
 [feed]: docs/feed_handler/README.md
-[market]: https://github.com/nomisma-labs/market/blob/master/docs/market/README.md
+[market]: https://github.com/nomisma-labs/market
 [live]: apps/live_feeder/README.md
 [replay]: apps/okx/okx_feed_replay/README.md
-[instruments]: https://github.com/nomisma-labs/market/blob/master/apps/instrument_db/README.md
 [license]: LICENSE
 [policy]: project_license.json
 [mit]: cmake/kit/LICENSE

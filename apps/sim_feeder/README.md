@@ -10,7 +10,7 @@ minute of OKX spot and Deribit perpetual data from the bundled captures.
 
 ## Replay assembly
 
-The [app][main] adds one [nom::sim_feed_handler][handler] to the assembly.
+The [app][main] adds one [nom::sim::feed_handler][handler] to the assembly.
 It uses the same [child storage][holder] as the live handler, with one
 child per active exchange key. In the sample, `okx_spot` handles BTC-USDT
 and ETH-USDT, and `deribit_perp` handles BTC-PERPETUAL. The handler's
@@ -22,14 +22,14 @@ flowchart TB
     accTitle: Three capture streams share one replay timeline
     accDescr: The feeder routes records to the OKX spot or Deribit perpetual child. The simulation builder reconstructs each book from level events. The validator compares both books before the printer displays the result.
     store["instrument_store"] -.-> handler
-    subgraph handler["nom::sim_feed_handler"]
+    subgraph handler["nom::sim::feed_handler"]
         feeder["sim_feeder"] -->|market_data| spot["okx_spot<br/>BTC and ETH"]
         feeder -->|market_data| perp["deribit_perp<br/>BTC"]
         spot -.-> books["Native books"]
         perp -.-> books
     end
-    handler -->|Start and level events| sim["ob::sim_ob_builder"]
-    handler -->|finish_ob_update| check["ob::sim_ob_validator"]
+    handler -->|Start and level events| sim["sim::ob_builder"]
+    handler -->|finish_ob_update| check["sim::ob_validator"]
     books -.->|curr_native_ob| check
     sim -.->|curr_sim_ob| check
     check -->|finish_ob_update| printer["ob_printer"]
@@ -95,17 +95,17 @@ from the earliest receive time across active streams. Use
 `--set /sim_feed_handler/stop_after=null` for the full captures. To replay
 the sample minute in about 30 seconds, append `--set /sim_feed_handler/run_speed=2`.
 
-## Using `nom::sim_feed_handler`
+## Using `nom::sim::feed_handler`
 
-Place the consumer before `nom::sim_feed_handler` in the [assembly][main].
+Place the consumer before `nom::sim::feed_handler` in the [assembly][main].
 The relay delivers responses in reverse order, so the validator checks
 each completed book before [ob_printer][printer] displays it.
 
 ```cpp
 struct assembly : nom::assembly<assembly, nom::config_owner, nom::instrument_store,
-                                ob_printer, nom::ob::sim_ob_validator, nom::ob::sim_ob_builder,
+                                ob_printer, nom::sim::ob_validator, nom::sim::ob_builder,
                                 nom::current_instrument_accessor, proxy_sim_service,
-                                nom::sim_feed_handler>
+                                nom::sim::feed_handler>
 {
     using config = app_config;
 
@@ -118,21 +118,21 @@ struct assembly : nom::assembly<assembly, nom::config_owner, nom::instrument_sto
 ```
 
 Each simulated child enables level updates. The parent sets
-`emit_ob_level_updates` because `nom::ob::sim_ob_builder` checks that
+`emit_ob_level_updates` because `nom::sim::ob_builder` checks that
 setting at compile time.
 
 The default exchange selection matches the live handler. To restrict the
-assembly to OKX spot, also derive `custom_traits` from `nom::feed_handler_traits`
+assembly to OKX spot, also derive `custom_traits` from `nom::sim::feed_handler_traits`
 and add this alias inside `custom_traits`.
 
 ```cpp
-using supported_feeds = nom::supported_feeds<nom::exchange::okx_spot>;
+using supported_feeds = nom::sim::supported_feeds<nom::exchange::okx_spot>;
 ```
 
 The handler skips capture files for disabled exchanges. At least one
 selected exchange must have a configuration.
 
-Add `nom::sim_feed_handler_config sim_feed_handler` to the app config. Call
+Add `nom::sim::feed_handler_config sim_feed_handler` to the app config. Call
 `sim_feed_handler.validate(instruments)` after `nom::validate_instruments(instruments)`.
 
 ## Receiving updates
