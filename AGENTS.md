@@ -1,9 +1,10 @@
 # AGENTS.md
 
 <!-- repo-description:begin -->
-`feed_handler` is the component-layer repository for market-data feed handlers. Its direct
-Nomisma dependency is `md`, which provides the `nom.md` module and `nom::md` target.
-The OKX parser uses simdjson, and order-book prices and quantities use Boost.Decimal.
+`feed_handler` is the component-layer repository for market-data feed handlers. It uses
+`nom.md` for raw market data and `nom.market` for instruments, prices and quantities.
+The OKX parser uses simdjson. Keep order book code on the `nom::ob::price`, `nom::ob::qty`
+and `nom::ob::fmt_decimal` aliases so the book representation can evolve independently.
 <!-- repo-description:end -->
 
 Read and follow the rules every Nomisma repo shares: @docs/kit/agents.md

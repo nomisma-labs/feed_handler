@@ -175,8 +175,8 @@ follow one captured snapshot through [okx_feed_replay][snapshot].
 
 [design]: DESIGN.md
 [feeds]: ../../src/feed_handler/traits.cppm
-[exchanges]: ../../src/market/exchange.cppm
-[store]: instrument_store.md
+[exchanges]: https://github.com/nomisma-labs/market/blob/master/src/market/exchange.cppm
+[store]: https://github.com/nomisma-labs/market/blob/master/docs/market/instrument_store.md
 [handler]: feed_handler.md
 [replay]: ../../apps/sim_feeder/README.md
 [subscriber]: ../../src/feed_handler/okx/okx_md_subscriber.cppm

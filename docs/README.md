@@ -22,21 +22,21 @@
 
 ## Market model
 
-- [market/DESIGN.md](feed_handler/market/DESIGN.md)
-  - [Exchanges](feed_handler/market/DESIGN.md#exchange) and
-    [venue-specific symbols](feed_handler/market/DESIGN.md#symbol)
-  - [Instrument parameters](feed_handler/market/DESIGN.md#instrument) and
-    [application-local IDs](feed_handler/market/DESIGN.md#instrument-id)
-- [market/README.md](feed_handler/market/README.md)
-  - [Configure an instrument in JSON](feed_handler/market/README.md#configuration)
-  - [Instrument identity and handle lifetime](feed_handler/market/README.md#identity-and-lifetime)
-  - [Price and quantity precision](feed_handler/market/README.md#price-and-quantity-precision)
+- [market/DESIGN.md](https://github.com/nomisma-labs/market/blob/master/docs/market/DESIGN.md)
+  - [Exchanges](https://github.com/nomisma-labs/market/blob/master/docs/market/DESIGN.md#exchange) and
+    [venue-specific symbols](https://github.com/nomisma-labs/market/blob/master/docs/market/DESIGN.md#symbol)
+  - [Instrument parameters](https://github.com/nomisma-labs/market/blob/master/docs/market/DESIGN.md#instrument) and
+    [application-local IDs](https://github.com/nomisma-labs/market/blob/master/docs/market/DESIGN.md#instrument-id)
+- [market/README.md](https://github.com/nomisma-labs/market/blob/master/docs/market/README.md)
+  - [Configure an instrument in JSON](https://github.com/nomisma-labs/market/blob/master/docs/market/README.md#configuration)
+  - [Instrument identity and handle lifetime](https://github.com/nomisma-labs/market/blob/master/docs/market/README.md#identity-and-lifetime)
+  - [Price and quantity precision](https://github.com/nomisma-labs/market/blob/master/docs/market/README.md#price-and-quantity-precision)
 
 ## Node reference
 
 | Guide                                                                | What to look up                                                                                                                                                                                                                                                                    |
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [feed_handler/instrument_store.md](feed_handler/instrument_store.md) | [Instrument configuration](feed_handler/instrument_store.md#configuration), [lookup by symbol or ID](feed_handler/instrument_store.md#exposed-context), and [ID assignment](feed_handler/instrument_store.md#internal-logic)                                                       |
+| [market/instrument_store.md][store]                                  | [Instrument configuration][store-config], [lookup by symbol or ID][store-lookup], and [ID assignment][store-ids]                                                                                                                                                                   |
 | [feed_handler/feed_handler.md](feed_handler/feed_handler.md)         | [Feed selection](feed_handler/feed_handler.md#feed-selection) and [native book access](feed_handler/feed_handler.md#exposed-context)                                                                                                                                               |
 | [sim_feed_handler](../apps/sim_feeder/README.md)                     | [Replay subscriptions](../apps/sim_feeder/README.md#subscriptions) and [routing by exchange](../apps/sim_feeder/README.md#replay-assembly)                                                                                                                                         |
 | [feed_handler/file_feeder.md](feed_handler/file_feeder.md)           | [Capture folders and replay limits](feed_handler/file_feeder.md#configuration), [input files](feed_handler/file_feeder.md#capture-input), and [replay order for records with the same timestamp](feed_handler/file_feeder.md#replay-order)                                         |
@@ -44,9 +44,14 @@
 | [feed_handler/okx_ob_builder.md](feed_handler/okx_ob_builder.md)     | [Enable level updates](feed_handler/okx_ob_builder.md#configuration), [read the native book](feed_handler/okx_ob_builder.md#exposed-context), and [handle platform events](feed_handler/okx_ob_builder.md#emitted-events)                                                          |
 | [feed_handler/sim_ob_builder.md](feed_handler/sim_ob_builder.md)     | [Apply snapshots and updates](feed_handler/sim_ob_builder.md#processed-events), [print a book](feed_handler/sim_ob_builder.md#printing-a-book), and [compare it with the native book](feed_handler/sim_ob_builder.md#internal-logic)                                               |
 
+[store]: https://github.com/nomisma-labs/market/blob/master/docs/market/instrument_store.md
+[store-config]: https://github.com/nomisma-labs/market/blob/master/docs/market/instrument_store.md#configuration
+[store-lookup]: https://github.com/nomisma-labs/market/blob/master/docs/market/instrument_store.md#exposed-context
+[store-ids]: https://github.com/nomisma-labs/market/blob/master/docs/market/instrument_store.md#internal-logic
+
 ## Examples
 
-- [apps/instrument_db/README.md](../apps/instrument_db/README.md)
+- [market/apps/instrument_db/README.md](https://github.com/nomisma-labs/market/blob/master/apps/instrument_db/README.md)
   shows how to inspect instrument definitions before the store assigns IDs.
 - [apps/live_feeder/README.md](../apps/live_feeder/README.md)
   - [Live assembly diagram](../apps/live_feeder/README.md#live-assembly)

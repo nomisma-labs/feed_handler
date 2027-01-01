@@ -8,7 +8,6 @@
 	path = external/simdjson
 	url = https://github.com/simdjson/simdjson.git
 	shallow = true
-[submodule "external/decimal"]
-	path = external/decimal
-	url = https://github.com/boostorg/decimal.git
-	shallow = true
+[submodule "external/market"]
+	path = external/market
+	url = ../market.git

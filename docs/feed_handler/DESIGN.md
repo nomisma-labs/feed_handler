@@ -210,8 +210,8 @@ would then run only once.
 [feed]: README.md
 [workflow]: README.md#okx-feed-handler
 [live]: ../../src/feed_handler/okx/okx_md_subscriber.cppm
-[market]: market/README.md
-[store]: instrument_store.md
+[market]: https://github.com/nomisma-labs/market/blob/master/docs/market/README.md
+[store]: https://github.com/nomisma-labs/market/blob/master/docs/market/instrument_store.md
 [config]: ../../apps/okx/okx_feed_replay/config/okx_feed_replay.json
 [feeder]: file_feeder.md
 [storage]: https://github.com/nomisma-labs/md/blob/master/docs/md/md_logger.md#text-and-file-handling

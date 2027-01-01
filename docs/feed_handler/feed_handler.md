@@ -160,10 +160,10 @@ of the book. Incremental updates change only the specified price levels.
 
 [Feed handler module][module] · [Node implementation][node]
 
-[store]: instrument_store.md
+[store]: https://github.com/nomisma-labs/market/blob/master/docs/market/instrument_store.md
 [app]: ../../apps/live_feeder/main.cpp
 [live]: ../../apps/live_feeder/README.md
-[exchanges]: ../../src/market/exchange.cppm
+[exchanges]: https://github.com/nomisma-labs/market/blob/master/src/market/exchange.cppm
 [traits]: ../../src/feed_handler/traits.cppm
 [config]: ../../src/feed_handler/feed_handler_config.cppm
 [holder]: ../../src/feed_handler/detail/feeds_holder.cppm

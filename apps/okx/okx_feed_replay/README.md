@@ -152,12 +152,12 @@ with live feeds. The [repository README][repo] links to the build prerequisites.
 [feeder]: ../../../docs/feed_handler/file_feeder.md
 [parser]: ../../../docs/feed_handler/okx_feed_parser.md
 [validator]: ../../../src/feed_handler/ob/sim/sim_ob_validator.cppm
-[store]: ../../../docs/feed_handler/instrument_store.md
-[precision]: ../../../docs/feed_handler/market/README.md#price-and-quantity-precision
+[store]: https://github.com/nomisma-labs/market/blob/master/docs/market/instrument_store.md
+[precision]: https://github.com/nomisma-labs/market/blob/master/docs/market/README.md#price-and-quantity-precision
 [raw]: ../../md_printer.h
 [printer]: ../../ob_printer.h
 [config]: config/okx_feed_replay.json
-[instruments]: ../../instrument_db/README.md
+[instruments]: https://github.com/nomisma-labs/market/blob/master/apps/instrument_db/README.md
 [workflow]: ../../../docs/feed_handler/README.md#okx-feed-handler
 [repo]: ../../../README.md
 

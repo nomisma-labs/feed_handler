@@ -46,10 +46,10 @@ and the scaffold files listed in [project_license.json][policy] retain their
 [MIT license][mit].
 
 [feed]: docs/feed_handler/README.md
-[market]: docs/feed_handler/market/README.md
+[market]: https://github.com/nomisma-labs/market/blob/master/docs/market/README.md
 [live]: apps/live_feeder/README.md
 [replay]: apps/okx/okx_feed_replay/README.md
-[instruments]: apps/instrument_db/README.md
+[instruments]: https://github.com/nomisma-labs/market/blob/master/apps/instrument_db/README.md
 [license]: LICENSE
 [policy]: project_license.json
 [mit]: cmake/kit/LICENSE

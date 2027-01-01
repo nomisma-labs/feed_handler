@@ -6,6 +6,14 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.17.0] - 2027-01-02
+
+- Use the standalone `market` v0.1.0 package for `nom.market`, including the
+  instrument store, prices, quantities and decimal helpers. Linking
+  `nom::feed_handler` still makes `nom::market` available to consumers.
+- Keep `nom::ob::price`, `nom::ob::qty` and `nom::ob::fmt_decimal` as order book
+  aliases. The `instrument_db` example now lives in the `market` repository.
+
 ## [0.16.0] - 2027-01-01
 
 - Move replay types into `nom::sim`. Use `feed_handler`, `feed_handler_config`,
