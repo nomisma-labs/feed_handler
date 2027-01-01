@@ -6,4 +6,4 @@
 add_subdirectory(feed_handler)
 
 nom_install_package(TARGETS feed_handler
-    DEPENDENCIES "base 0.11.2" "market 0.1.0" "md 0.2.6" "simdjson 5.4" Boost ZLIB)
+    DEPENDENCIES "base 0.11.2" "market 0.1.1" "md 0.2.6" "simdjson 5.4" Boost ZLIB)

@@ -6,6 +6,12 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.17.1] - 2027-01-02
+
+- Pin `market` v0.1.1 and link to its guides for instruments, prices and quantities.
+- Update replay examples and diagrams to use the `nom::sim` types. Correct the
+  sample capture path and links to the replay applications.
+
 ## [0.17.0] - 2027-01-02
 
 - Use the standalone `market` v0.1.0 package for `nom.market`, including the
