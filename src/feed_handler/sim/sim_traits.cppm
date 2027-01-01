@@ -4,22 +4,43 @@
 export module nom.feed_handler:sim_traits;
 
 import nom.market;
-import :traits;
 
-namespace nom::detail
+export namespace nom::sim
 {
-    template <typename ParentTraits, exchange Exchange> struct sim_exchange_feed_handler;
+    template <typename Traits> struct feed_handler;
+    template <typename ParentTraits, exchange Exchange> struct exchange_feed_handler;
 
-    template <exchange... Exchanges> struct sim_supported_feeds : supported_feeds<Exchanges...>
+    template <exchange... Exchanges> struct supported_feeds
     {
         template <typename ParentTraits, exchange Exchange>
-        using feed = typename sim_exchange_feed_handler<ParentTraits, Exchange>::feed;
+        using feed = typename exchange_feed_handler<ParentTraits, Exchange>::feed;
+
+        static constexpr bool contains(nom::exchange exchange) noexcept
+        {
+            return ((exchange == Exchanges) || ...);
+        }
     };
+} // namespace nom::sim
 
-    template <exchange... Exchanges> constexpr auto as_simulated_feeds(supported_feeds<Exchanges...>)
+namespace nom::sim::detail
+{
+    // Validation accepts every implemented replay feed, including feeds disabled by an assembly.
+    using available_feeds = supported_feeds<exchange::okx_spot,
+                                            exchange::okx_perp,
+                                            exchange::deribit_spot,
+                                            exchange::deribit_perp,
+                                            exchange::coinbase_spot,
+                                            exchange::coinbase_perp,
+                                            exchange::crypto_com_spot,
+                                            exchange::crypto_com_perp,
+                                            exchange::htx_spot,
+                                            exchange::htx_perp>;
+} // namespace nom::sim::detail
+
+export namespace nom::sim
+{
+    struct feed_handler_traits
     {
-        return sim_supported_feeds<Exchanges...>{};
-    }
-
-    using simulated_feeds = decltype(as_simulated_feeds(feed_handler_traits::supported_feeds{}));
-} // namespace nom::detail
+        using supported_feeds = detail::available_feeds;
+    };
+} // namespace nom::sim

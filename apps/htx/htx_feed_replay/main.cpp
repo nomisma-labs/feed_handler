@@ -17,15 +17,15 @@ struct assembly : nom::assembly<assembly,
                                 nom::instrument_store,
                                 ob_printer,
                                 //...simulated feeds
-                                nom::ob::sim_ob_validator,
-                                nom::ob::sim_ob_builder,
+                                nom::sim::ob_validator,
+                                nom::sim::ob_builder,
                                 nom::current_instrument_accessor,
                                 proxy_sim_service,
                                 //...real feeds
                                 nom::htx::ob_builder,
                                 nom::htx::feed_parser,
                                 md_printer,
-                                nom::file_feeder>
+                                nom::sim::file_feeder>
 {
     using config = app_config;
 

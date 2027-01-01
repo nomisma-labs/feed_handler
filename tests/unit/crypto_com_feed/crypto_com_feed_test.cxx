@@ -74,7 +74,7 @@ namespace
     struct feed : assembly<feed,
                            config_owner,
                            instrument_store,
-                           ob::sim_ob_builder,
+                           sim::ob_builder,
                            observer,
                            crypto_com::ob_builder,
                            crypto_com::feed_parser>

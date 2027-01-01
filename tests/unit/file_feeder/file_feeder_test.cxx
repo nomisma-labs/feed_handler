@@ -18,11 +18,11 @@ namespace
     using namespace nom;
     using namespace std::chrono_literals;
 
-    struct replay : assembly<replay, config_owner, instrument_store, observer, file_feeder>
+    struct replay : assembly<replay, config_owner, instrument_store, observer, sim::file_feeder>
     {
         struct config : replay_settings
         {
-            file_feeder_config file_feeder;
+            sim::file_feeder_config file_feeder;
 
             std::expected<void, std::string> validate() const
             {

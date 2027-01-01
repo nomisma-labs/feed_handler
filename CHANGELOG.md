@@ -6,6 +6,16 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.16.0] - 2027-01-01
+
+- Move replay types into `nom::sim`. Use `feed_handler`, `feed_handler_config`,
+  `exchange_feed_handler`, `file_feeder`, `file_feeder_config`, `ob_builder` and
+  `ob_validator` in that namespace. The `sim_feed_handler` and `file_feeder`
+  configuration keys stay the same.
+- Select replay exchanges with `nom::sim::feed_handler_traits` and
+  `nom::sim::supported_feeds`. Live and simulated handlers now have independent
+  defaults and assembly overrides.
+
 ## [0.15.0] - 2027-01-01
 
 - Add `nom::sim_feed_handler` and the `sim_feeder` app for synchronous replay

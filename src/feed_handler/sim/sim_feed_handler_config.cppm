@@ -13,9 +13,9 @@ import nom.market;
 import :feed_handler_config;
 import :sim_traits;
 
-export namespace nom
+export namespace nom::sim
 {
-    struct sim_feed_handler_config : feed_handler_config
+    struct feed_handler_config : nom::feed_handler_config
     {
         // Whole minutes or hours from the first receive timestamp, e.g. "15m" or "2h".
         cfg_optional<cfg_string> stop_after;
@@ -24,7 +24,7 @@ export namespace nom
 
         std::expected<void, std::string> validate(std::span<const instrument> instruments) const
         {
-            if (const auto result = feed_handler_config::validate(instruments); !result)
+            if (const auto result = nom::feed_handler_config::validate(instruments); !result)
                 return result;
             if (feeds.empty())
                 return std::unexpected(": at least one symbol is required");
@@ -33,7 +33,7 @@ export namespace nom
             for (const auto& [exchange, raw] : feeds)
             {
                 const auto name = enum_to_string(exchange);
-                if (!detail::simulated_feeds::contains(exchange))
+                if (!detail::available_feeds::contains(exchange))
                     return std::unexpected(std::format("/{}: unsupported simulated feed", name));
                 const auto symbols = raw.get<cfg_map<cfg_path>>();
                 if (symbols.empty())
@@ -53,21 +53,21 @@ export namespace nom
             return validate_stop_after();
         }
 
-        friend std::true_type nom_config_type(sim_feed_handler_config*)
+        friend std::true_type nom_config_type(feed_handler_config*)
         {
             return {};
         }
 
-        friend void to_json(nlohmann::json& document, const sim_feed_handler_config& config)
+        friend void to_json(nlohmann::json& document, const feed_handler_config& config)
         {
-            to_json(document, static_cast<const feed_handler_config&>(config));
+            to_json(document, static_cast<const nom::feed_handler_config&>(config));
             document["stop_after"] = config.stop_after;
             document["run_speed"] = config.run_speed;
         }
 
-        friend void from_json(const nlohmann::json& document, sim_feed_handler_config& config)
+        friend void from_json(const nlohmann::json& document, feed_handler_config& config)
         {
-            sim_feed_handler_config parsed;
+            feed_handler_config parsed;
             auto exchanges = nlohmann::json::object();
             for (const auto& [name, value] : document.get_ref<const nlohmann::json::object_t&>())
             {
@@ -84,7 +84,7 @@ export namespace nom
                 else
                     exchanges[name] = value;
             }
-            from_json(exchanges, static_cast<feed_handler_config&>(parsed));
+            from_json(exchanges, static_cast<nom::feed_handler_config&>(parsed));
 
             // Reject invalid strings during mapping so --set can retry null as a JSON value.
             if (const auto valid = parsed.validate_stop_after(); !valid)
@@ -104,4 +104,4 @@ export namespace nom
             return {};
         }
     };
-} // namespace nom
+} // namespace nom::sim

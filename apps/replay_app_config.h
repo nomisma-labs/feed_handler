@@ -14,7 +14,7 @@ struct app_config
 {
     nom::cfg_types::cfg_defaulted<nom::log_config> log;
     nom::cfg_vector<nom::instrument> instruments;
-    nom::file_feeder_config file_feeder;
+    nom::sim::file_feeder_config file_feeder;
 
     std::expected<void, std::string> validate() const
     {

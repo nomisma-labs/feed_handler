@@ -9,9 +9,11 @@ import nom.market;
 import :ob_events;
 import :order_book;
 
-namespace nom::ob::detail
+namespace nom::sim::detail
 {
-    [[noreturn]] void report_book_mismatch(const order_book& native, const order_book& sim, clock::time_point now)
+    [[noreturn]] void report_book_mismatch(const ob::order_book& native,
+                                           const ob::order_book& sim,
+                                           clock::time_point now)
     {
         std::ostringstream error;
         error << "Order book mismatch at " << clock::ts(now) << ": native " << native.instr_ptr->symbol << ", sim "
@@ -40,11 +42,11 @@ namespace nom::ob::detail
         }
         throw std::runtime_error(std::move(error).str());
     }
-} // namespace nom::ob::detail
+} // namespace nom::sim::detail
 
-export namespace nom::ob
+export namespace nom::sim
 {
-    template <typename Traits> struct sim_ob_validator
+    template <typename Traits> struct ob_validator
     {
         void on_response(const event::finish_ob_update& finish)
         {
@@ -56,4 +58,4 @@ export namespace nom::ob
             nom::relay<Traits>::pass_response(this, finish);
         }
     };
-} // namespace nom::ob
+} // namespace nom::sim

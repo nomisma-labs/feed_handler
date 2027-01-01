@@ -9,7 +9,7 @@ import nom.market;
 import :order_book;
 import :traits;
 
-namespace nom::detail
+namespace nom::sim::detail
 {
     template <typename Traits> struct sim_feed_handler_bridge
     {
@@ -76,4 +76,4 @@ namespace nom::detail
             parent_type::relay::pass_response(ctx.parent_, event);
         }
     };
-} // namespace nom::detail
+} // namespace nom::sim::detail

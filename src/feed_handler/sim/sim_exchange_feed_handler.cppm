@@ -20,12 +20,7 @@ import :crypto_com_ob_builder;
 import :htx_feed_parser;
 import :htx_ob_builder;
 
-export namespace nom
-{
-    template <typename Traits> struct sim_feed_handler;
-} // namespace nom
-
-namespace nom::detail
+namespace nom::sim::detail
 {
     // Advance the exchange clock before the builder changes the native book or the bridge publishes the next row.
     template <typename Traits> struct time_originator
@@ -79,18 +74,21 @@ namespace nom::detail
         template <typename Traits> using ob_builder = htx::ob_builder<Traits>;
         template <typename Traits> using feed_parser = htx::feed_parser<Traits>;
     };
+} // namespace nom::sim::detail
 
-    template <typename ParentTraits, exchange Exchange> struct sim_exchange_feed_handler
+export namespace nom::sim
+{
+    template <typename ParentTraits, exchange Exchange> struct exchange_feed_handler
     {
-        using feed_traits = sim_feed_assembly_traits<Exchange>;
+        using feed_traits = detail::sim_feed_assembly_traits<Exchange>;
 
         struct assembly : nom::assembly<assembly,
-                                        sim_feed_handler_bridge,
+                                        detail::sim_feed_handler_bridge,
                                         feed_traits::template ob_builder,
-                                        time_originator,
+                                        detail::time_originator,
                                         feed_traits::template feed_parser>
         {
-            using parent = sim_feed_handler<ParentTraits>;
+            using parent = feed_handler<ParentTraits>;
             static constexpr nom::exchange exchange = Exchange;
 
             struct custom_traits : event_suppressors, ob::builder_traits
@@ -103,4 +101,4 @@ namespace nom::detail
 
         using feed = nom::relay<assembly>;
     };
-} // namespace nom::detail
+} // namespace nom::sim

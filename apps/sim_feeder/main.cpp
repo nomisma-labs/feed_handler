@@ -16,7 +16,7 @@ struct app_config
 {
     nom::cfg_defaulted<nom::log_config> log;
     nom::cfg_vector<nom::instrument> instruments;
-    nom::sim_feed_handler_config sim_feed_handler;
+    nom::sim::feed_handler_config sim_feed_handler;
 
     std::expected<void, std::string> validate() const
     {
@@ -35,11 +35,11 @@ struct assembly : nom::assembly<assembly,
                                 nom::config_owner,
                                 nom::instrument_store,
                                 ob_printer,
-                                nom::ob::sim_ob_validator,
-                                nom::ob::sim_ob_builder,
+                                nom::sim::ob_validator,
+                                nom::sim::ob_builder,
                                 nom::current_instrument_accessor,
                                 proxy_sim_service,
-                                nom::sim_feed_handler>
+                                nom::sim::feed_handler>
 {
     using config = app_config;
 

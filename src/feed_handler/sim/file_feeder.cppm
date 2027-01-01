@@ -14,7 +14,7 @@ import nom.md;
 import :ob_events;
 import :file_feed_stream;
 
-export namespace nom
+export namespace nom::sim
 {
     struct file_feeder_config
     {
@@ -69,7 +69,7 @@ export namespace nom
             if (config.max_events == 0u)
                 return;
 
-            using stream = detail::file_feed_stream;
+            using stream = nom::detail::file_feed_stream;
             const auto later = [](const stream* left, const stream* right)
             {
                 if (left->record.recv_ts != right->record.recv_ts)
@@ -108,4 +108,4 @@ export namespace nom
             relay<Traits>::pass_response(this, event::sim::feed_finished{ctx.recv_ts_});
         }
     };
-} // namespace nom
+} // namespace nom::sim

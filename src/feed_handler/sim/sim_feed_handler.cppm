@@ -27,13 +27,14 @@ import :sim_exchange_feed_handler;
 import :sim_feed_handler_config;
 import :sim_pacer;
 import :sim_traits;
-import :traits;
 
-namespace nom::detail
+namespace nom::sim::detail
 {
     NOM_ENUM(sim_feed_handler_status, std::uint8_t, init, started, prepared_to_replay, running, finished)
 
-    struct later_stream
+    using nom::detail::file_feed_stream;
+
+    struct later_replay_stream
     {
         bool operator()(const file_feed_stream* left, const file_feed_stream* right) const noexcept
         {
@@ -42,9 +43,10 @@ namespace nom::detail
             return left->instr_ptr->id > right->instr_ptr->id;
         }
     };
-    using stream_queue = std::priority_queue<file_feed_stream*, std::vector<file_feed_stream*>, later_stream>;
+    using replay_stream_queue =
+        std::priority_queue<file_feed_stream*, std::vector<file_feed_stream*>, later_replay_stream>;
 
-    clock::time_point stop_time(clock::time_point first, std::string_view duration)
+    clock::time_point calculate_stop_time(clock::time_point first, std::string_view duration)
     {
         using namespace std::chrono_literals;
         const clock::duration unit = duration.back() == 'h' ? 1h : 1min;
@@ -109,7 +111,7 @@ namespace nom::detail
 
             const auto first = pending_.top()->record.recv_ts;
             if (config.stop_after)
-                stop_at_ = stop_time(first, *config.stop_after);
+                stop_at_ = calculate_stop_time(first, *config.stop_after);
 
             // Only the simulation clock origin includes the allowance for feed latency.
             start_time_ = clock::hour_start(first - std::chrono::seconds{10});
@@ -120,7 +122,7 @@ namespace nom::detail
             SimFeedHandler::relay::pass_response(parent_, event::sim::feed_started{start_time_});
             if (const auto& speed = parent_->cfg().run_speed)
             {
-                pacer_ = std::make_unique<sim_pacer>(pending_.top()->record.recv_ts, *speed);
+                pacer_ = std::make_unique<replay_pacer>(pending_.top()->record.recv_ts, *speed);
                 pacer_->timer.set_callback([this] { replay_events(*pacer_); });
                 replay_events(*pacer_);
                 pacer_->io.run();
@@ -141,7 +143,7 @@ namespace nom::detail
                 deliver_next_event();
         }
 
-        void replay_events(sim_pacer& pacer)
+        void replay_events(replay_pacer& pacer)
         {
             while (!pending_.empty() && pending_.top()->record.recv_ts <= stop_at_)
             {
@@ -169,21 +171,20 @@ namespace nom::detail
         SimFeedHandler* parent_;
         std::vector<callback> callbacks_;
         std::deque<file_feed_stream> streams_;
-        stream_queue pending_;
-        std::unique_ptr<sim_pacer> pacer_;
+        replay_stream_queue pending_;
+        std::unique_ptr<replay_pacer> pacer_;
         clock::hour_point start_time_{};
         clock::time_point stop_at_ = clock::time_point::max();
         clock::time_point last_recv_ts_{};
     };
-} // namespace nom::detail
+} // namespace nom::sim::detail
 
-export namespace nom
+export namespace nom::sim
 {
-    template <typename Traits> struct sim_feed_handler
+    template <typename Traits> struct feed_handler
     {
         using relay = nom::relay<Traits>;
-        using supported_feeds = decltype(detail::as_simulated_feeds(
-            typename apply_custom_traits_t<Traits, feed_handler_traits>::supported_feeds{}));
+        using supported_feeds = typename apply_custom_traits_t<Traits, feed_handler_traits>::supported_feeds;
 
         class context_mixin
         {
@@ -218,7 +219,7 @@ export namespace nom
                     try
                     {
                         auto& body = static_cast<typename Traits::body&>(*this);
-                        static_cast<sim_feed_handler&>(body).feeder_.run();
+                        static_cast<feed_handler&>(body).feeder_.run();
                     }
                     catch (...)
                     {
@@ -236,23 +237,23 @@ export namespace nom
             }
 
         private:
-            friend sim_feed_handler;
+            friend feed_handler;
             std::vector<ob::order_book> books_ = ob::detail::make_order_books(nom::ctx<Traits>(this).instruments());
             instrument_ptr instr_;
             clock::time_point recv_ts_{};
             detail::sim_feed_handler_status status_ = detail::sim_feed_handler_status::init;
         };
 
-        sim_feed_handler() : feeds_(this, cfg()), feeder_(this)
+        feed_handler() : feeds_(this, cfg()), feeder_(this)
         {
             bind_feeds(supported_feeds{});
         }
 
-        sim_feed_handler(const sim_feed_handler&) = delete;
-        sim_feed_handler& operator=(const sim_feed_handler&) = delete;
+        feed_handler(const feed_handler&) = delete;
+        feed_handler& operator=(const feed_handler&) = delete;
 
         // GCC 16 loses config_owner's initialization order when it inlines this lookup into the constructor.
-        NOM_GCC16_NOINLINE const sim_feed_handler_config& cfg() noexcept
+        NOM_GCC16_NOINLINE const feed_handler_config& cfg() noexcept
         {
             return nom::ctx(this).cfg().sim_feed_handler;
         }
@@ -312,7 +313,7 @@ export namespace nom
             }
         }
 
-        template <exchange... Exchanges> void bind_feeds(detail::sim_supported_feeds<Exchanges...>)
+        template <exchange... Exchanges> void bind_feeds(sim::supported_feeds<Exchanges...>)
         {
             (bind_feed<Exchanges>(), ...);
         }
@@ -330,7 +331,7 @@ export namespace nom
             }
         }
 
-        detail::feeds_holder<Traits, supported_feeds> feeds_;
-        detail::sim_feeder<sim_feed_handler> feeder_;
+        nom::detail::feeds_holder<Traits, supported_feeds> feeds_;
+        detail::sim_feeder<feed_handler> feeder_;
     };
-} // namespace nom
+} // namespace nom::sim

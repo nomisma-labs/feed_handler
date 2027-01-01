@@ -12,7 +12,7 @@ import nom.core;
 import nom.market;
 import :file_feeder;
 
-namespace nom
+namespace nom::sim
 {
     void to_json(nlohmann::json& document, const file_feeder_config& config)
     {
@@ -47,4 +47,4 @@ namespace nom
         }
         return {};
     }
-} // namespace nom
+} // namespace nom::sim

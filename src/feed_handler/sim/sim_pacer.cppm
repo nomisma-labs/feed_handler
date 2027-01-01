@@ -19,9 +19,9 @@ import nom.app;
 import nom.asio_comm;
 import nom.core;
 
-namespace nom::detail
+namespace nom::sim::detail
 {
-    struct sim_pacer
+    struct replay_pacer
     {
         using steady_clock = std::chrono::steady_clock;
 
@@ -31,7 +31,7 @@ namespace nom::detail
         double run_speed;
         steady_clock::time_point wall_start = steady_clock::now();
 
-        sim_pacer(clock::time_point first, double speed) : first_recv_ts(first), run_speed(speed)
+        replay_pacer(clock::time_point first, double speed) : first_recv_ts(first), run_speed(speed)
         {
         }
 
@@ -53,4 +53,4 @@ namespace nom::detail
         // 15 ms is just under one frame at 60 Hz, letting nearby records share a timer wakeup during visual replay.
         static constexpr clock::duration min_delay = std::chrono::milliseconds{15};
     };
-} // namespace nom::detail
+} // namespace nom::sim::detail

@@ -89,16 +89,16 @@ namespace
                                      config_owner,
                                      instrument_store,
                                      book_probe,
-                                     ob::sim_ob_builder,
+                                     sim::ob_builder,
                                      current_instrument_accessor,
-                                     sim_feed_handler,
+                                     sim::feed_handler,
                                      request_probe>;
 
     struct replay : replay_assembly<replay>
     {
         struct config : replay_settings
         {
-            sim_feed_handler_config sim_feed_handler;
+            sim::feed_handler_config sim_feed_handler;
 
             std::expected<void, std::string> validate() const
             {
@@ -114,13 +114,15 @@ namespace
         };
     };
 
-    struct default_replay : assembly<default_replay, config_owner, instrument_store, sim_feed_handler>
+    struct default_replay : assembly<default_replay, config_owner, instrument_store, sim::feed_handler>
     {
         using config = replay::config;
     };
 
-    using default_feeds = sim_feed_handler<default_replay>::supported_feeds;
+    using default_feeds = sim::feed_handler<default_replay>::supported_feeds;
     using default_child = default_feeds::feed<default_replay, exchange::okx_spot>;
+    static_assert(std::same_as<default_feeds, sim::feed_handler_traits::supported_feeds>);
+    static_assert(std::same_as<default_child, sim::exchange_feed_handler<default_replay, exchange::okx_spot>::feed>);
     static_assert(!apply_custom_traits_t<default_replay, ob::builder_traits>::emit_ob_level_updates);
     static_assert(apply_custom_traits_t<default_child::assembly, ob::builder_traits>::emit_ob_level_updates);
 
@@ -128,11 +130,23 @@ namespace
     {
         using config = replay::config;
 
-        struct custom_traits : replay::custom_traits, feed_handler_traits
+        struct custom_traits : replay::custom_traits, sim::feed_handler_traits
         {
-            using supported_feeds = nom::supported_feeds<exchange::okx_spot>;
+            using supported_feeds = nom::sim::supported_feeds<exchange::okx_spot>;
         };
     };
+
+    struct live_selection
+    {
+        struct custom_traits : nom::feed_handler_traits
+        {
+            using supported_feeds = nom::supported_feeds<exchange::okx_perp>;
+        };
+    };
+
+    static_assert(std::same_as<sim::feed_handler<live_selection>::supported_feeds, default_feeds>);
+    static_assert(
+        std::same_as<nom::feed_handler<spot_only>::supported_feeds, nom::feed_handler_traits::supported_feeds>);
 
     struct unchecked_replay : replay_assembly<unchecked_replay>
     {
@@ -155,12 +169,12 @@ namespace
 
 TEST_CASE("Simulated feed configuration preserves raw exchange sections alongside the replay options")
 {
-    static_assert(std::derived_from<sim_feed_handler_config, feed_handler_config>);
+    static_assert(std::derived_from<sim::feed_handler_config, feed_handler_config>);
     const nlohmann::json document = {{"okx_spot", {{"stop_after", "child value"}, {"nested", {1, 2}}}},
                                      {"deribit_perp", {{"deribit_perp.BTC-PERPETUAL", "capture"}}},
                                      {"stop_after", "5m"},
                                      {"run_speed", 2.5}};
-    auto config = document.get<sim_feed_handler_config>();
+    auto config = document.get<sim::feed_handler_config>();
     REQUIRE(config.feeds.size() == 2);
     REQUIRE(config.has_config<exchange::okx_spot>());
     CHECK(config.get_config<exchange::okx_spot>().config == document.at("okx_spot"));
@@ -176,7 +190,7 @@ TEST_CASE("Simulated feed configuration preserves raw exchange sections alongsid
     CHECK_FALSE(config.has_config<exchange::deribit_perp>());
 
     const nlohmann::json unknown = {{"unknown", {}}, {"stop_after", "2h"}};
-    CHECK_THROWS_WITH(unknown.get<sim_feed_handler_config>(), "Unknown feed exchange: unknown");
+    CHECK_THROWS_WITH(unknown.get<sim::feed_handler_config>(), "Unknown feed exchange: unknown");
 }
 
 TEST_CASE_METHOD(capture_files, "The next symbol advances time before replacing the previous feed context")
@@ -231,10 +245,11 @@ TEST_CASE_METHOD(capture_files, "The next symbol advances time before replacing 
 
 TEST_CASE_METHOD(capture_files, "Replay opens only the exchanges selected by the assembly")
 {
-    static_assert(sim_feed_handler<replay>::supported_feeds::contains(exchange::deribit_perp));
-    using selected = sim_feed_handler<spot_only>::supported_feeds;
+    static_assert(sim::feed_handler<replay>::supported_feeds::contains(exchange::deribit_perp));
+    using selected = sim::feed_handler<spot_only>::supported_feeds;
     using child = selected::feed<spot_only, exchange::okx_spot>;
-    static_assert(std::same_as<child::assembly::parent, sim_feed_handler<spot_only>>);
+    static_assert(std::same_as<selected, sim::supported_feeds<exchange::okx_spot>>);
+    static_assert(std::same_as<child::assembly::parent, sim::feed_handler<spot_only>>);
     static_assert(selected::contains(exchange::okx_spot));
     static_assert(!selected::contains(exchange::deribit_perp));
 
@@ -261,7 +276,7 @@ TEST_CASE_METHOD(capture_files, "Replay opens only the exchanges selected by the
 
 TEST_CASE_METHOD(capture_files, "Replay forwards lifecycle requests and prepares streams only on the first start")
 {
-    using handler = sim_feed_handler<spot_only>;
+    using handler = sim::feed_handler<spot_only>;
     using child = handler::supported_feeds::feed<spot_only, exchange::okx_spot>;
     static_assert(requires(child& feed) {
         feed.request(event::app_start{});

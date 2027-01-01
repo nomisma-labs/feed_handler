@@ -10,9 +10,9 @@ import :ob_events;
 import :ob_types;
 import :order_book;
 
-export namespace nom::ob
+export namespace nom::sim
 {
-    template <typename Traits> struct sim_ob_builder
+    template <typename Traits> struct ob_builder
     {
         using options = nom::apply_custom_traits_t<Traits, ob::builder_traits>;
 
@@ -22,19 +22,19 @@ export namespace nom::ob
         class context_mixin
         {
         public:
-            const order_book& get_sim_ob(inst_id id) const
+            const ob::order_book& get_sim_ob(inst_id id) const
             {
                 return sim_books_[id.id];
             }
 
-            const order_book& curr_sim_ob() const
+            const ob::order_book& curr_sim_ob() const
             {
                 return get_sim_ob(nom::ctx<Traits>(this).current_instrument()->id);
             }
 
         private:
-            friend sim_ob_builder;
-            std::vector<order_book> sim_books_ = detail::make_order_books(nom::ctx<Traits>(this).instruments());
+            friend ob_builder;
+            std::vector<ob::order_book> sim_books_ = ob::detail::make_order_books(nom::ctx<Traits>(this).instruments());
         };
 
         void on_response(const event::start_ob_snapshot&)
@@ -53,7 +53,7 @@ export namespace nom::ob
         {
             auto& next = Side == side::buy ? bid_pos_ : ask_pos_;
             auto& levels = book_->side<Side>();
-            const side_order<Side> better;
+            const ob::side_order<Side> better;
             // Repeated or out-of-order prices can fall behind the cursor.
             if (next != levels.begin() && !better(std::prev(next)->price, update.price))
                 next = levels.begin();
@@ -63,7 +63,7 @@ export namespace nom::ob
             if (next != levels.end() && next->price == update.price)
             {
                 if (update.qty == 0)
-                    next = levels.erase_and_dispose(next, [this](level_node* node) { book_->destroy(node); });
+                    next = levels.erase_and_dispose(next, [this](ob::level_node* node) { book_->destroy(node); });
                 else
                 {
                     next->qty = update.qty;
@@ -75,20 +75,20 @@ export namespace nom::ob
         }
 
     private:
-        order_book& current_book()
+        ob::order_book& current_book()
         {
             auto& ctx = nom::ctx(this);
             return ctx.sim_books_[ctx.current_instrument()->id.id];
         }
 
-        void start_book_update(order_book& book)
+        void start_book_update(ob::order_book& book)
         {
             book_ = &book;
             bid_pos_ = book_->bids.begin();
             ask_pos_ = book_->asks.begin();
         }
 
-        order_book* book_{};
-        order_book::side_list::iterator bid_pos_, ask_pos_;
+        ob::order_book* book_{};
+        ob::order_book::side_list::iterator bid_pos_, ask_pos_;
     };
-} // namespace nom::ob
+} // namespace nom::sim

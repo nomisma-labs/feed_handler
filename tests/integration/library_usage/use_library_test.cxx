@@ -119,7 +119,7 @@ namespace consumer
     };
 
     struct sim_assembly
-        : nom::assembly<sim_assembly, nom::config_owner, nom::instrument_store, sim_observer, nom::ob::sim_ob_builder>
+        : nom::assembly<sim_assembly, nom::config_owner, nom::instrument_store, sim_observer, nom::sim::ob_builder>
     {
         using config = store_assembly::config;
 
