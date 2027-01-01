@@ -65,6 +65,6 @@ books share the same read-only instrument and its format.
 
 [feed]: README.md
 [market]: market/README.md
-[store]: ../../src/feed_handler/instrument_store.cppm
+[store]: ../../src/market/instrument_store.cppm
 
 <!-- Reviewed and approved -->

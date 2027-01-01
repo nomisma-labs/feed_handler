@@ -188,6 +188,42 @@ TEST_CASE("Instrument format derives price and quantity places from the tick and
     CHECK(eth.qty_places == 0);
 }
 
+TEST_CASE("Fixed output fits the lowest decimal at the finest instrument precision")
+{
+    instrument spot{{}, symbol{"okx_spot.BTC-USDT"}, {std::numeric_limits<double>::denorm_min()}, {1}, {1}};
+    spot.init(0_iid);
+    REQUIRE(spot.format.price_places == 324);
+
+    std::ostringstream out;
+    out << nom::fmt_decimal{std::numeric_limits<nom::price>::lowest(), spot.format.price_places};
+    REQUIRE(out.good());
+    CHECK(out.str() == "-9999999999999999" + std::string(369, '0') + '.' + std::string(324, '0'));
+}
+
+TEST_CASE("Manual precision must leave room for the sign, integer digit and decimal point")
+{
+    std::ostringstream out;
+    out << nom::fmt_decimal{nom::price{-1}, 709};
+    CHECK(out.fail());
+    CHECK(out.str().empty());
+}
+
+TEST_CASE("Market decimal parsing consumes the whole field and rejects negative quantities")
+{
+    nom::price price_value{};
+    nom::qty quantity{};
+    REQUIRE(parse_finite_decimal("-12.25", price_value));
+    CHECK(price_value == nom::price{-1225, -2});
+    CHECK_FALSE(parse_finite_decimal("1.25x", price_value));
+    CHECK_FALSE(parse_finite_decimal("inf", price_value));
+    CHECK_FALSE(parse_finite_decimal("nan", price_value));
+    CHECK_FALSE(parse_nonnegative_quantity("-1", quantity));
+    REQUIRE(parse_nonnegative_quantity("0", quantity));
+    CHECK(quantity == 0);
+    REQUIRE(parse_nonnegative_quantity("0.00000001", quantity));
+    CHECK(quantity == nom::qty{1, -8});
+}
+
 TEST_CASE("Instrument configuration requires a symbol and three finite sizes")
 {
     using nlohmann::json;

@@ -8,8 +8,6 @@ module;
 #include <cstdio>
 #endif
 
-#include <boost/decimal/charconv.hpp>
-
 export module nom.feed_handler:crypto_com_ob_builder;
 
 import std;
@@ -132,14 +130,8 @@ export namespace nom::crypto_com
 
         static ob::level parse_level(std::string_view price, std::string_view qty)
         {
-            const auto parse = [](std::string_view text, auto& value)
-            {
-                const auto end = text.data() + text.size();
-                const auto [ptr, ec] = boost::decimal::from_chars(text.data(), end, value);
-                return ec == std::errc{} && ptr == end && isfinite(value);
-            };
             ob::level level;
-            if (!parse(price, level.price) || !parse(qty, level.qty) || level.qty < 0)
+            if (!parse_finite_decimal(price, level.price) || !parse_nonnegative_quantity(qty, level.qty))
                 throw std::invalid_argument(std::format("Invalid price or quantity '{}' x '{}'", price, qty));
             return level;
         }

@@ -1,10 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
-module;
-
-#include <boost/decimal/decimal_fast64_t.hpp>
-
 export module nom.feed_handler:ob_types;
 
 import std;
@@ -12,20 +8,10 @@ import nom.market;
 
 export namespace nom::ob
 {
-    // Both types have 16 significant decimal digits. At a large price or quantity, an unusually fine
-    // tick or lot can make adjacent values round to the same number. OKX BTC-USDT spot (2026-12-12)
-    // uses a 0.1 USDT tick and a 0.00000001 BTC lot. Even at 10,000,000 USDT the next tick,
-    // 10,000,000.1, needs only nine digits. Below 100,000,000 BTC every lot is representable.
-    using price = boost::decimal::decimal_fast64_t;
-    using qty = boost::decimal::decimal_fast64_t;
-
-    struct fmt_decimal
-    {
-        boost::decimal::decimal_fast64_t value;
-        int places;
-
-        friend std::ostream& operator<<(std::ostream& os, const fmt_decimal& field);
-    };
+    // Order books can choose their representation independently of the market types.
+    using price = nom::price;
+    using qty = nom::qty;
+    using fmt_decimal = nom::fmt_decimal;
 
     struct level
     {
@@ -33,7 +19,12 @@ export namespace nom::ob
         ob::qty qty{};
 
         std::partial_ordering operator<=>(const level&) const noexcept = default;
-        friend std::ostream& operator<<(std::ostream& os, const level& value);
+
+        friend inline std::ostream& operator<<(std::ostream& os, const level& value)
+        {
+            write_decimal(os, value.price) << ':';
+            return write_decimal(os, value.qty);
+        }
     };
 
     template <nom::side SideV> struct side_order;

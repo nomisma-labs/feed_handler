@@ -26,7 +26,6 @@ export import :sim_feed_handler_bridge;
 export import :sim_exchange_feed_handler;
 export import :sim_pacer;
 export import :sim_feed_handler;
-export import :instrument_store;
 export import :ob_types;
 export import :order_book;
 export import :ob_events;

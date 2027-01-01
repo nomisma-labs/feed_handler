@@ -6,11 +6,13 @@ module;
 #include <base/util/compiler_workarounds.h>
 #include <fmt/format.h>
 
-export module nom.feed_handler:instrument_store;
+export module nom.market:instrument_store;
 
 import std;
-import nom.core;
-import nom.market;
+import nom.assembly;
+import :inst_id;
+import :instrument;
+import :symbol;
 
 export namespace nom
 {

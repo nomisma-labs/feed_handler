@@ -15,7 +15,7 @@ workflow. The framework also supports other exchanges, including `Deribit` and
 
 | Component guide                 | Responsibility                                                                                                                        |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [nom::instrument_store][store]  | Stores instrument definitions, assigns IDs and supports lookup by symbol or ID.                                                       |
+| [nom::instrument_store][store]  | This node from `nom.market` stores instrument definitions, assigns IDs and supports lookup by symbol or ID.                           |
 | [nom::feed_handler][handler]    | Runs one child feed per active exchange and gives the application access to all native order books.                                   |
 | [nom::sim_feed_handler][replay] | Merges capture streams in receive-time order and routes each record to its exchange's parser and native book builder.                  |
 | [nom::file_feeder][feeder]      | Reads the configured capture files and delivers `market_data` events in receive-time order.                                           |

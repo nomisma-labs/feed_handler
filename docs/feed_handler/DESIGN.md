@@ -15,7 +15,7 @@ as examples, but the same principles apply to any other exchange.)
 Conceptually, a feed handler contains two elements.
 
 1. A reference database that contains both current and historical information
-   about available financial instruments. Currently, `nom.feed_handler` supports
+   about available financial instruments. Currently, `nom.market` provides
    the simplest version of such a database, the [instrument store](#instrument-store).
 2. A market data processing workflow that consists of a [feed source](#feed-sources),
    a [feed parser](#feed-parser) and a [native OB builder](#native-order-book-builder).
@@ -37,7 +37,7 @@ flowchart TB
 ## Instrument Store
 
 The [nom.market module][market] defines what an instrument is.
-The [instrument_store][store] node in `nom.feed_handler` determines which
+Its [instrument_store][store] node determines which
 instruments the application works with. At startup, it reads the configured
 `instruments` list and assigns each entry its zero-based position as a local
 instrument ID.

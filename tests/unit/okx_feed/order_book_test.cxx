@@ -20,25 +20,6 @@ namespace
     }
 } // namespace
 
-TEST_CASE("Fixed output fits the lowest decimal at the finest instrument precision")
-{
-    const auto spot = prepared(0_iid, "okx_spot.BTC-USDT", std::numeric_limits<double>::denorm_min(), 1, 1);
-    REQUIRE(spot.format.price_places == 324);
-
-    std::ostringstream out;
-    out << ob::fmt_decimal{std::numeric_limits<ob::price>::lowest(), spot.format.price_places};
-    REQUIRE(out.good());
-    CHECK(out.str() == "-9999999999999999" + std::string(369, '0') + '.' + std::string(324, '0'));
-}
-
-TEST_CASE("Manual precision must leave room for the sign, integer digit and decimal point")
-{
-    std::ostringstream out;
-    out << ob::fmt_decimal{ob::price{-1}, 709};
-    CHECK(out.fail());
-    CHECK(out.str().empty());
-}
-
 TEST_CASE("Book output uses each instrument's price and quantity increments on the same stream")
 {
     const auto spot = prepared(0_iid, "okx_spot.BTC-USDT", 0.1, 1e-8, 1e-5);

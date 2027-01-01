@@ -5,13 +5,13 @@ module;
 
 #include <boost/decimal/charconv.hpp>
 
-module nom.feed_handler;
+module nom.market;
 
 import std;
-import nom.market;
-import :ob_types;
+import :decimal;
+import :instrument;
 
-namespace nom::ob
+namespace nom
 {
     namespace detail
     {
@@ -42,9 +42,8 @@ namespace nom::ob
         return detail::write_decimal(os, field.value, field.places);
     }
 
-    std::ostream& operator<<(std::ostream& os, const level& value)
+    std::ostream& write_decimal(std::ostream& os, boost::decimal::decimal_fast64_t value)
     {
-        detail::write_decimal(os, value.price) << ':';
-        return detail::write_decimal(os, value.qty);
+        return detail::write_decimal(os, value);
     }
-} // namespace nom::ob
+} // namespace nom

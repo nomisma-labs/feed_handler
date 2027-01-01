@@ -3,8 +3,10 @@
 
 export module nom.market;
 
+export import :decimal;
 export import :exchange;
 export import :inst_id;
 export import :instrument;
+export import :instrument_store;
 export import :side;
 export import :symbol;

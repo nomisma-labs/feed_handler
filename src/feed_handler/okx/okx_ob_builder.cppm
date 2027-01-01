@@ -3,7 +3,6 @@
 
 module;
 
-#include <boost/decimal/charconv.hpp>
 #include <spd_logger/logging.h>
 
 export module nom.feed_handler:okx_ob_builder;
@@ -154,21 +153,6 @@ export namespace nom::okx
             book_ = &book;
             bid_pos_ = book_->bids.begin();
             ask_pos_ = book_->asks.begin();
-        }
-
-        // Assume OKX-formatted price and quantity strings. Boost.Decimal can consume the entire field
-        // and still read "." as zero or "1e+" as one. A "." quantity would delete a resting level.
-        // Any checks for exchange-specific numeric syntax belong in the feed parser.
-        static bool parse_finite_decimal(std::string_view text, auto& value) noexcept
-        {
-            const auto end = text.data() + text.size();
-            const auto [ptr, ec] = boost::decimal::from_chars(text.data(), end, value);
-            return ec == std::errc{} && ptr == end && isfinite(value);
-        }
-
-        static bool parse_nonnegative_quantity(std::string_view text, ob::qty& quantity) noexcept
-        {
-            return parse_finite_decimal(text, quantity) && quantity >= 0;
         }
 
         bool parse_ticker_quote(std::string_view side_name, const feed_data::quote& raw, ob::level& level)

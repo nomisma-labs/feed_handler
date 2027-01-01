@@ -132,6 +132,10 @@ namespace consumer
 
 static_assert(nom::to_exchange("okx_perp") == nom::exchange::okx_perp);
 static_assert(!nom::instrument_ptr{}->is_valid());
+static_assert(std::same_as<decltype(nom::ob::level::price), nom::ob::price>);
+static_assert(std::same_as<decltype(nom::ob::level::qty), nom::ob::qty>);
+static_assert(std::same_as<decltype(nom::event::trade::price), nom::ob::price>);
+static_assert(std::same_as<decltype(nom::event::trade::qty), nom::ob::qty>);
 
 int main(int argc, char** argv)
 {

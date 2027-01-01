@@ -20,7 +20,7 @@ if(nom_install)
     install(FILES ${PROJECT_SOURCE_DIR}/LICENSE
         DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME})
     install(DIRECTORY external/decimal/include/
-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/feed_handler/third_party)
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/market/third_party)
     # The parser partition includes simdjson's DOM headers when consumers compile their own module interfaces.
     install(DIRECTORY external/simdjson/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
     install(FILES external/decimal/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/boost_decimal)
