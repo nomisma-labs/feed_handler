@@ -21,7 +21,7 @@ def utc_timestamp(microseconds):
 
 
 def expected_finish(last_recv_ts):
-    return f"{last_recv_ts} feed_finished {utc_timestamp(last_recv_ts)}"
+    return f"{last_recv_ts} sim::finished {utc_timestamp(last_recv_ts)}"
 
 
 def expected_book(received_at, symbol, spread, *, asks, bids, price_places=1, size_places=8):
@@ -111,7 +111,7 @@ def check_replay(binary, session):
     full_output = result.stdout.splitlines()
     # The first record is 5 us after the Unix epoch. The ten-second margin crosses midnight.
     assert full_output == [
-        "-3600000000 feed_started 1969-12-31 23:00:00.000000Z",
+        "-3600000000 sim::started 1969-12-31 23:00:00.000000Z",
         f'5 {eth} {{"event":"subscribe"}}',
         f'10 {eth} {{"event":"subscribe","seq": 1}}',
         f'10 {btc} {{"event":"subscribe","seq": 1}}',
@@ -192,7 +192,7 @@ def check_replay(binary, session):
         last_file.write_text(invalid_record)
         result = subprocess.run(command, capture_output=True, text=True)
         assert result.returncode != 0 and last_file.name in result.stderr, result
-        assert "feed_finished" not in result.stdout, result.stdout
+        assert "sim::finished" not in result.stdout, result.stdout
 
     # The assembly selects the parser independently of the configured exchange.
     symbol = "coinbase_spot.BTC-USDT"

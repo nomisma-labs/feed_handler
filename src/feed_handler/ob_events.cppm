@@ -41,16 +41,6 @@ export namespace nom
 
         namespace sim
         {
-            struct feed_started
-            {
-                clock::hour_point start_time;
-            };
-
-            struct feed_finished
-            {
-                clock::time_point last_recv_ts;
-            };
-
             // Absolute resting quantity at this price. Zero removes the level.
             template <nom::side Side> struct ob_level_update : ob::level
             {

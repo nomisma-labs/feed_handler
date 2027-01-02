@@ -27,13 +27,15 @@ endif()
 
 nom_require_submodule(external/md)
 nom_require_submodule(external/market)
+nom_require_submodule(external/sim_core)
 nom_require_submodule(external/simdjson)
 set(SIMDJSON_INSTALL ${nom_install})
 set(SIMDJSON_SINGLEHEADER OFF)
 FetchContent_Declare(md SOURCE_DIR ${PROJECT_SOURCE_DIR}/external/md)
 FetchContent_Declare(market SOURCE_DIR ${PROJECT_SOURCE_DIR}/external/market)
+FetchContent_Declare(sim_core SOURCE_DIR ${PROJECT_SOURCE_DIR}/external/sim_core)
 FetchContent_Declare(simdjson SOURCE_DIR ${PROJECT_SOURCE_DIR}/external/simdjson SYSTEM)
-FetchContent_MakeAvailable(md market simdjson)
+FetchContent_MakeAvailable(md market sim_core simdjson)
 
 # Discover Catch2 before any code directory can register an inline test suite.
 if(nom_build_tests)

@@ -3,6 +3,7 @@
 <!-- repo-description:begin -->
 `feed_handler` is the component-layer repository for market-data feed handlers. It uses
 `nom.md` for raw market data and `nom.market` for instruments, prices and quantities.
+Timed replay uses the lifecycle events, time service and timers from `nom.sim_core`.
 The OKX parser uses simdjson. Keep order book code on the `nom::ob::price`, `nom::ob::qty`
 and `nom::ob::fmt_decimal` aliases so the book representation can evolve independently.
 <!-- repo-description:end -->

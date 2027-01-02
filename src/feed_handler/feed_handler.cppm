@@ -20,6 +20,8 @@ export import :feed_handler_bridge;
 export import :feeds_holder;
 export import :file_feed_stream;
 export import :file_feeder;
+export import :time_originator;
+export import :feed_delay_channel;
 export import :sim_traits;
 export import :sim_feed_handler_config;
 export import :sim_feed_handler_bridge;

@@ -52,16 +52,16 @@ to nodes that handle the parsed events.
 
 ## Emitted events
 
-Before the first record, the feeder sends one `nom::event::sim::feed_started` response.
+Before the first record, the feeder sends one `nom::event::sim::started` response.
 It subtracts ten seconds from the earliest queued `recv_ts` and sets `start_time` to the
 start of that UTC hour. This allows for feed latency without parsing exchange timestamps,
-so the `feed_started` event occurs before any possible simulated timestamp.
+so the `started` event occurs before any possible simulated timestamp.
 If all streams are empty or `max_events` is zero, the feeder sends no events.
 
 The feeder then sends one `nom::event::market_data` response per record.
 
 After the last record's handlers return, the feeder sends one
-`nom::event::sim::feed_finished` response. Its `last_recv_ts` is the receive time of
+`nom::event::sim::finished` response. Its `end_time` is the receive time of
 the last record delivered, including when `max_events` ends replay early.
 
 ## Processed events

@@ -145,7 +145,7 @@ def check_replay(binary, session):
     raw = [f"{ts} {symbol} {payload}" for ts, symbol, payload in ordered]
     assert [line for line in lines if line in raw] == raw, result.stdout
     assert [line for line in lines if line not in raw] == [
-        "-3600000000 feed_started 1969-12-31 23:00:00.000000Z",
+        "-3600000000 sim::started 1969-12-31 23:00:00.000000Z",
         *expected_book(11000, spot, 1, asks=[(101.5, 3)], bids=[(100.5, 2), (99, 1)]),
         *expected_book(12000, perp, 1, asks=[(201, 12)], bids=[(200, 11)]),
         f"{utc_timestamp(13000)} {spot} ticker 13000 bid=100.5:2 ask=101.5:3",

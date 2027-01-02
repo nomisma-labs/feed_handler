@@ -10,6 +10,7 @@ import nom.core;
 import nom.feed_handler;
 import nom.market;
 import nom.md;
+import nom.sim_core;
 
 namespace
 {
@@ -19,12 +20,12 @@ namespace
     {
         struct context_mixin
         {
-            std::optional<clock::hour_point> start_time;
+            std::optional<clock::time_point> start_time;
             std::vector<clock::time_point> records;
             std::optional<clock::time_point> last_recv_ts;
         };
 
-        void on_response(const event::sim::feed_started& start)
+        void on_response(const event::sim::started& start)
         {
             auto& ctx = nom::ctx(this);
             REQUIRE_FALSE(ctx.start_time);
@@ -40,13 +41,13 @@ namespace
             ctx.records.push_back(record.recv_ts);
         }
 
-        void on_response(const event::sim::feed_finished& finish)
+        void on_response(const event::sim::finished& finish)
         {
             auto& ctx = nom::ctx(this);
             REQUIRE_FALSE(ctx.last_recv_ts);
             REQUIRE_FALSE(ctx.records.empty());
-            CHECK(finish.last_recv_ts == ctx.records.back());
-            ctx.last_recv_ts = finish.last_recv_ts;
+            CHECK(finish.end_time == ctx.records.back());
+            ctx.last_recv_ts = finish.end_time;
         }
     };
 

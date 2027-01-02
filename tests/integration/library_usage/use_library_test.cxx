@@ -12,6 +12,7 @@ import nom.feed_handler;
 import nom.json_config;
 import nom.market;
 import nom.md;
+import nom.sim_core;
 
 namespace consumer
 {
@@ -96,17 +97,17 @@ namespace consumer
         struct context_mixin
         {
             const nom::ob::order_book* updated_book{};
-            nom::clock::time_point now{};
+            nom::clock::time_point received_at{};
             nom::clock::time_point delivered_at{};
 
-            nom::instrument_ptr current_instrument() const
+            nom::instrument_ptr feed_instrument() const
             {
                 return nom::instrument_ptr{nom::ctx<Traits>(this).get_instrument(nom::inst_id{0})};
             }
 
-            nom::clock::time_point current_time() const noexcept
+            nom::clock::time_point feed_recv_ts() const noexcept
             {
-                return now;
+                return received_at;
             }
         };
 
@@ -118,14 +119,20 @@ namespace consumer
         }
     };
 
-    struct sim_assembly
-        : nom::assembly<sim_assembly, nom::config_owner, nom::instrument_store, sim_observer, nom::sim::ob_builder>
+    struct sim_assembly : nom::assembly<sim_assembly,
+                                        nom::config_owner,
+                                        nom::sim::time_service,
+                                        nom::instrument_store,
+                                        sim_observer,
+                                        nom::sim::ob_builder,
+                                        nom::sim::feed_delay_channel>
     {
         using config = store_assembly::config;
 
-        struct custom_traits : nom::ob::builder_traits
+        struct custom_traits : nom::event_suppressors, nom::ob::builder_traits
         {
             static constexpr bool emit_ob_level_updates = true;
+            using suppressed_responses = nom::type_list<nom::event::ticker, nom::event::trade>;
         };
     };
 } // namespace consumer
@@ -162,23 +169,30 @@ int main(int argc, char** argv)
 
     nom::relay<consumer::sim_assembly> sim(config);
     const auto updated_at = nom::clock::from_ts(123'456);
-    sim.ctx().now = updated_at;
+    sim.respond(nom::event::sim::started{updated_at - nom::clock::duration{1}});
+    sim.ctx().received_at = updated_at;
     sim.respond(nom::event::start_ob_update{});
     sim.respond(nom::event::sim::ob_level_update<nom::side::sell>{{nom::ob::price{165}, nom::ob::qty{2}}});
     sim.respond(nom::event::finish_ob_update{});
     const auto& sim_book = sim.ctx().get_sim_ob(stored.id);
+    sim.ctx().update_time(updated_at);
+    if (sim.ctx().updated_book || !sim_book.asks.empty())
+        return 1;
+    const auto snapshot_at = updated_at + nom::clock::duration{1};
+    sim.ctx().update_time(snapshot_at);
     if (sim.ctx().updated_book != &sim_book || sim_book.asks.size() != 1 || sim.ctx().delivered_at != updated_at)
         return 1;
     std::ostringstream ask_price;
     ask_price << nom::ob::fmt_decimal{sim_book.asks.front().price, sim_book.instr_ptr->format.price_places};
     if (ask_price.str() != "165.00")
         return 1;
-    sim.ctx().now += std::chrono::microseconds{1};
+    sim.ctx().received_at = snapshot_at;
     sim.respond(nom::event::start_ob_snapshot{});
-    if (!sim_book.asks.empty())
-        return 1;
     sim.respond(nom::event::finish_ob_update{});
-    if (sim.ctx().delivered_at != sim.ctx().now)
+    if (sim_book.asks.empty())
+        return 1;
+    sim.respond(nom::event::sim::finished{snapshot_at});
+    if (!sim_book.asks.empty() || sim.ctx().delivered_at != snapshot_at)
         return 1;
 
     const nom::instrument_ptr contract{loaded.value.instrument};

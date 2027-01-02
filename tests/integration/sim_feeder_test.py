@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from deribit_feed_replay_test import book, subscription
-from okx_feed_replay_test import expected_book, expected_finish, okx_message, utc_timestamp
+from okx_feed_replay_test import expected_book, okx_message, utc_timestamp
 
 
 def write_capture(folder, streams):
@@ -82,7 +82,6 @@ def check_replay(binary, root):
     assert result.returncode == 0, result.stderr
     lines = result.stdout.splitlines()
     assert lines == [
-        "3600000000 feed_started 1970-01-01 01:00:00.000000Z",
         *expected_book(first, eth, 2, asks=[(12, 4)], bids=[(10, 3)]),
         *expected_book(first, perp, 1, asks=[(201, 20)], bids=[(200, 10)]),
         *expected_book(first, btc, 1, asks=[(101, 1)], bids=[(100, 2)]),
@@ -91,7 +90,6 @@ def check_replay(binary, root):
         *expected_book(hour, eth, 2, asks=[(12, 7)], bids=[(10, 3)]),
         f"{utc_timestamp(hour + 1)} {btc} ticker {hour + 1} bid=100:6 ask=101:1",
         f"{utc_timestamp(hour + 2)} {perp} trade {hour + 2} id=43 side=sell level=199:5",
-        expected_finish(hour + 2),
     ], result.stdout
 
     # Both exchanges have an update exactly one minute after the first record.
@@ -100,7 +98,7 @@ def check_replay(binary, root):
     config_file.write_text(json.dumps(config))
     limited = subprocess.run(command, capture_output=True, text=True, check=True)
     end = next(i for i, line in enumerate(lines) if f"{eth} finish_ob_update {hour}" in line)
-    assert limited.stdout.splitlines() == [*lines[:end], expected_finish(minute)], limited.stdout
+    assert limited.stdout.splitlines() == lines[:end], limited.stdout
 
     # Compress the minute into 10 ms while preserving the order and cutoff across exchanges.
     paced = subprocess.check_output([*command, "--set", "/sim_feed_handler/run_speed=6000"], text=True)
@@ -109,7 +107,7 @@ def check_replay(binary, root):
     # The record one microsecond past the hour is excluded.
     through_hour = [*command, "--set", "/sim_feed_handler/stop_after=1h"]
     result = subprocess.run(through_hour, capture_output=True, text=True, check=True)
-    assert result.stdout.splitlines() == [*lines[:-3], expected_finish(hour)], result.stdout
+    assert result.stdout.splitlines() == lines[:-2], result.stdout
 
     cleared = subprocess.run([*command, "--set", "/sim_feed_handler/stop_after=null"],
                              capture_output=True, text=True, check=True)
@@ -130,8 +128,8 @@ def check_replay(binary, root):
         stream.write(f"{hour + 4} {ticker}\n")
     failed = subprocess.run(command, capture_output=True, text=True)
     assert failed.returncode != 0 and "book gap before change 206" in failed.stderr, failed
-    # Synchronous consumers see every successful record, including the last trade, before the error.
-    assert failed.stdout.splitlines() == lines[:-1], failed.stdout
+    # The gap prevents sim::finished, so the last book, ticker and trade remain queued.
+    assert failed.stdout.splitlines() == lines[:end], failed.stdout
 
     for duration in ("", "0m", "-1h", "1.5h", "30s", "1h30m", "10", 1):
         config["sim_feed_handler"]["stop_after"] = duration

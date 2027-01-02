@@ -3,7 +3,7 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-`sim_feeder` replays captured market data in receive-time order. Like
+`sim_feeder` replays captured market data on a shared simulation clock. Like
 [live_feeder][live], it prints tickers, trades, and up to ten levels per
 side of the order book. The [sample configuration][config] replays one
 minute of OKX spot and Deribit perpetual data from the bundled captures.
@@ -14,33 +14,39 @@ The [app][main] adds one [nom::sim::feed_handler][handler] to the assembly.
 It uses the same [child storage][holder] as the live handler, with one
 child per active exchange key. In the sample, `okx_spot` handles BTC-USDT
 and ETH-USDT, and `deribit_perp` handles BTC-PERPETUAL. The handler's
-internal `sim_feeder` merges the three streams and sends each record to
-the child for its exchange.
+internal `sim_feeder` merges the three streams in receive-time order and
+sends each record to the child for its exchange.
 
 ```mermaid
 flowchart TB
-    accTitle: Three capture streams share one replay timeline
-    accDescr: The feeder routes records to the OKX spot or Deribit perpetual child. The simulation builder reconstructs each book from level events. The validator compares both books before the printer displays the result.
+    accTitle: Timed replay across OKX and Deribit
+    accDescr: The exchange feeds update native books and advance a shared clock. The delay channel delivers each update when its timer fires. The printer reads the reconstructed book after each book update.
     store["instrument_store"] -.-> handler
     subgraph handler["nom::sim::feed_handler"]
+        direction LR
         feeder["sim_feeder"] -->|market_data| spot["okx_spot<br/>BTC and ETH"]
         feeder -->|market_data| perp["deribit_perp<br/>BTC"]
         spot -.-> books["Native books"]
         perp -.-> books
     end
-    handler -->|Start and level events| sim["sim::ob_builder"]
-    handler -->|finish_ob_update| check["sim::ob_validator"]
-    books -.->|curr_native_ob| check
-    sim -.->|curr_sim_ob| check
-    check -->|finish_ob_update| printer["ob_printer"]
-    handler -->|Tickers and trades| printer
+    handler -.->|Exchange time| clock["sim::time_service"]
+    handler -->|Normalized updates| delay["sim::feed_delay_channel"]
+    clock -.->|Timer callback| delay
+    delay -->|Book headers and levels| sim["sim::ob_builder"]
+    delay -->|finish_ob_update, tickers and trades| printer["ob_printer"]
+    sim -.->|curr_sim_ob| printer
 ```
 
-Solid arrows show event delivery. Dotted arrows show access to shared resources.
-Each [child feed][child] parses its exchange's messages and updates the
-native book for the selected instrument. The [simulation builder][builder]
-reconstructs the same book from the child's level updates. The [validator][validator]
-compares both books after each snapshot or incremental update.
+Solid arrows show market data events. Dotted arrows show context access
+and timer callbacks.
+
+Each [child feed][child] advances the [simulation clock][clock] using the
+exchange timestamp before updating its native book. The [delay channel][delay]
+queues each update until its recorded receive time. When the timer fires,
+the [simulation builder][builder] applies the header and levels of a book
+update. On `finish_ob_update`, [ob_printer][printer] reads the reconstructed
+book. The native book may already contain later changes, so comparing the
+two at this point would flag valid differences.
 
 <a name="run"></a>
 
@@ -97,14 +103,18 @@ the sample minute in about 30 seconds, append `--set /sim_feed_handler/run_speed
 
 ## Using `nom::sim::feed_handler`
 
-Place the consumer before `nom::sim::feed_handler` in the [assembly][main].
-The relay delivers responses in reverse order, so the validator checks
-each completed book before [ob_printer][printer] displays it.
+The [app][main] imports `nom.feed_handler` and `nom.sim_core`. The relay
+delivers responses in reverse assembly order, so the delay channel receives
+market data from the handler before the builder or printer sees it.
 
 ```cpp
-struct assembly : nom::assembly<assembly, nom::config_owner, nom::instrument_store,
-                                ob_printer, nom::sim::ob_validator, nom::sim::ob_builder,
-                                nom::current_instrument_accessor, proxy_sim_service,
+struct assembly : nom::assembly<assembly,
+                                nom::config_owner,
+                                nom::sim::time_service,
+                                nom::instrument_store,
+                                ob_printer,
+                                nom::sim::ob_builder,
+                                nom::sim::feed_delay_channel,
                                 nom::sim::feed_handler>
 {
     using config = app_config;
@@ -140,7 +150,7 @@ Add `nom::sim::feed_handler_config sim_feed_handler` to the app config. Call
 The handler sends each request to active children in `supported_feeds`
 order before passing it along the parent relay. Children inherit the
 parent's `suppressed_requests`. The first `app_start` opens the streams.
-Call `run_feeder()` after startup to replay them synchronously.
+`run_feeder()` replays the streams until the cutoff or the end of input.
 
 ```cpp
 app.request(nom::event::app_start{});
@@ -151,24 +161,25 @@ app.request(nom::event::app_stop{});
 The feeder delivers records in order of receive time, breaking ties by
 lower instrument ID. At construction, the handler binds one callback per
 active exchange. The callback selects the instrument and receive time in
-the child, then calls `respond(record)`. All callbacks for the record
-return before the feeder advances that stream.
+the child, then calls `respond(record)`. The feeder can advance to the next
+record while updates from the previous one are still queued.
 
-During each market data callback, `nom::current_instrument_accessor` exposes
-the instrument through `ctx.current_instrument()`. [proxy_sim_service][clock]
-supplies the recorded receive time through `ctx.current_time()`.
+During delivery, the delay channel supplies `ctx.current_instrument()` for
+the queued update. The time service supplies its delivery time through
+`ctx.current_time()`. The printer reads the current instrument's book from
+`ctx.curr_sim_ob()`. The context also provides `ctx.get_sim_ob(id)` for
+other instruments.
 
-On `nom::event::finish_ob_update`, read `ctx.curr_native_ob()` for the native
-book and `ctx.curr_sim_ob()` for the reconstructed book. Use
-`ctx.get_native_ob(id)` or `ctx.get_sim_ob(id)` for another instrument.
-If the books differ, the validator stops replay with an error. Otherwise,
-the printer displays the reconstructed book.
+The relay routes both lifecycle events directly to `nom::sim::time_service`.
+The app prints only market data. A single `nom::event::sim::started` sets
+the clock for all exchanges. The feeder subtracts ten seconds from the
+earliest receive time and rounds down to the start of the UTC hour.
+The `stop_after` window starts at the first record itself.
 
-The printer writes one `feed_started` line for all exchanges. To set this
-simulation start time, the feeder subtracts ten seconds from the earliest
-receive time and rounds down to the start of the UTC hour. The `stop_after`
-window starts at the first record itself. On success, `feed_finished`
-reports the receive time of the last record delivered.
+On `nom::event::sim::finished`, the time service runs timers through the
+later of the last record's receive time and the current simulation time.
+If a replay error interrupts the feed, the feeder skips the finish event
+and any pending updates remain undelivered.
 
 [main]: main.cpp
 [config]: config/sim_feeder.json
@@ -178,8 +189,8 @@ reports the receive time of the last record delivered.
 [child]: ../../src/feed_handler/sim/sim_exchange_feed_handler.cppm
 [capture]: ../../docs/feed_handler/file_feeder.md#capture-input
 [builder]: ../../docs/feed_handler/sim_ob_builder.md
-[validator]: ../../src/feed_handler/ob/sim/sim_ob_validator.cppm
+[delay]: ../../docs/feed_handler/feed_delay_channel.md
 [printer]: ../ob_printer.h
-[clock]: ../proxy_sim_service.h
+[clock]: https://github.com/nomisma-labs/sim_core/blob/v0.1.0/docs/sim_core/README.md#simulation-lifecycle
 
 <!-- Reviewed and approved -->

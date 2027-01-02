@@ -18,10 +18,10 @@ import nom.app;
 import nom.core;
 import nom.market;
 import nom.md;
+import nom.sim_core;
 
 import :feeds_holder;
 import :file_feed_stream;
-import :ob_events;
 import :order_book;
 import :sim_exchange_feed_handler;
 import :sim_feed_handler_config;
@@ -119,7 +119,7 @@ namespace nom::sim::detail
 
         void run()
         {
-            SimFeedHandler::relay::pass_response(parent_, event::sim::feed_started{start_time_});
+            SimFeedHandler::relay::pass_response(parent_, event::sim::started{start_time_});
             if (const auto& speed = parent_->cfg().run_speed)
             {
                 pacer_ = std::make_unique<replay_pacer>(pending_.top()->record.recv_ts, *speed);
@@ -131,7 +131,7 @@ namespace nom::sim::detail
             else
                 replay_events();
 
-            SimFeedHandler::relay::pass_response(parent_, event::sim::feed_finished{last_recv_ts_});
+            SimFeedHandler::relay::pass_response(parent_, event::sim::finished{last_recv_ts_});
             pending_ = {};
             streams_.clear();
         }

@@ -11,3 +11,6 @@
 [submodule "external/market"]
 	path = external/market
 	url = ../market.git
+[submodule "external/sim_core"]
+	path = external/sim_core
+	url = ../sim_core.git

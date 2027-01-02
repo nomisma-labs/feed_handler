@@ -6,6 +6,17 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+- Use the lifecycle events from `nom.sim_core` v0.1.0 in both replay feeders.
+  `nom::event::sim::started` carries `start_time` and `nom::event::sim::finished`
+  carries `end_time`. The single-exchange apps print `sim::started` and
+  `sim::finished`. In `sim_feeder` both events go directly to the time service,
+  and only market data appears on standard output.
+- Export `nom::sim::time_originator` and `nom::sim::feed_delay_channel` from
+  `nom.feed_handler` for [timed replay](docs/feed_handler/feed_delay_channel.md).
+- Use the simulation clock and delay channel in `sim_feeder`. The app prints
+  the book at delivery time and skips the comparison with the native book,
+  which may already include later updates.
+
 ## [0.17.1] - 2027-01-02
 
 - Pin `market` v0.1.1 and link to its guides for instruments, prices and quantities.

@@ -12,6 +12,7 @@ import nom.app;
 import nom.core;
 import nom.feed_handler;
 import nom.market;
+import nom.sim_core;
 
 namespace
 {
@@ -24,7 +25,7 @@ namespace
         {
             std::vector<std::pair<inst_id, clock::time_point>> deliveries;
             std::vector<clock::time_point> exchange_times;
-            std::optional<clock::hour_point> start;
+            std::optional<clock::time_point> start;
             std::optional<clock::time_point> finish;
             bool interrupt_delivery{};
 
@@ -42,18 +43,18 @@ namespace
             }
         };
 
-        void on_response(const event::sim::feed_started& event)
+        void on_response(const event::sim::started& event)
         {
             auto& ctx = nom::ctx(this);
             REQUIRE_FALSE(ctx.start);
             ctx.start = event.start_time;
         }
 
-        void on_response(const event::sim::feed_finished& event)
+        void on_response(const event::sim::finished& event)
         {
             auto& ctx = nom::ctx(this);
             REQUIRE_FALSE(ctx.finish);
-            ctx.finish = event.last_recv_ts;
+            ctx.finish = event.end_time;
         }
 
         void on_response(const event::finish_ob_update&)

@@ -56,10 +56,10 @@ Both printers write to standard output.
 | Printer | Output |
 | --- | --- |
 | [md_printer][raw] | The receive time in Unix microseconds, the qualified symbol, and the original JSON for each record before parsing. |
-| [ob_printer][printer] | The replay start and finish times, the spread and up to ten levels per side of each validated book, and one line per ticker or trade. |
+| [ob_printer][printer] | The spread and up to ten levels per side of each validated book, and one line per ticker or trade. |
 
-For a nonempty replay, `feed_started` gives the simulation start time, and
-`feed_finished` gives the receive time of the last record delivered.
+For a nonempty replay, `sim::started` gives the simulation start time, and
+`sim::finished` gives the receive time of the last record delivered.
 
 Each book header, ticker line, or trade line starts with the receive time
 in UTC, the qualified symbol, the event type, and the same time in Unix

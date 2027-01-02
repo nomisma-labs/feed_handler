@@ -11,7 +11,7 @@ import std;
 import nom.core;
 import nom.market;
 import nom.md;
-import :ob_events;
+import nom.sim_core;
 import :file_feed_stream;
 
 export namespace nom::sim
@@ -90,7 +90,7 @@ export namespace nom::sim
 
             // Allow for feed latency before the parser exposes the first exchange timestamp.
             const auto start_time = clock::hour_start(pending.top()->record.recv_ts - std::chrono::seconds{10});
-            relay<Traits>::pass_response(this, event::sim::feed_started{start_time});
+            relay<Traits>::pass_response(this, event::sim::started{start_time});
             std::uint64_t replayed = 0;
             stream* input = nullptr;
             do
@@ -105,7 +105,7 @@ export namespace nom::sim
                 if (input->read_next())
                     pending.push(input);
             } while (!pending.empty());
-            relay<Traits>::pass_response(this, event::sim::feed_finished{ctx.recv_ts_});
+            relay<Traits>::pass_response(this, event::sim::finished{ctx.recv_ts_});
         }
     };
 } // namespace nom::sim

@@ -12,6 +12,7 @@ import nom.core;
 import nom.feed_handler;
 import nom.market;
 import nom.md;
+import nom.sim_core;
 
 namespace
 {
@@ -33,6 +34,17 @@ namespace
         struct custom_traits : event_suppressors
         {
             using suppressed_requests = type_list<event::app_start>;
+        };
+    };
+
+    struct timed_replay : assembly<timed_replay, config_owner, sim::time_service, instrument_store, sim::file_feeder>
+    {
+        using config = replay::config;
+
+        struct custom_traits : event_suppressors
+        {
+            using suppressed_requests = type_list<event::app_start>;
+            using suppressed_responses = type_list<event::market_data>;
         };
     };
 
@@ -73,7 +85,7 @@ TEST_CASE("The store reports instrument validation errors before preparing its i
     CHECK_THROWS_WITH(relay<replay>{config}, expected_error);
 }
 
-TEST_CASE_METHOD(capture, "Only run_feeder opens the streams and brackets the merged records with feed events")
+TEST_CASE_METHOD(capture, "Only run_feeder opens the streams and brackets the merged records with simulation events")
 {
     relay<replay> app(config);
     app.request(event::app_start{});
@@ -90,7 +102,7 @@ TEST_CASE_METHOD(capture, "Only run_feeder opens the streams and brackets the me
     CHECK(app.ctx().last_recv_ts == btc);
 }
 
-TEST_CASE_METHOD(capture, "At the replay limit feed_finished carries the last delivered receive time")
+TEST_CASE_METHOD(capture, "At the replay limit sim::finished carries the last delivered receive time")
 {
     const clock::time_point first{12h + 10s};
     std::ofstream(folder / "btc.dat") << clock::ts(first) << " first\n" << clock::ts(first + 1s) << " second\n";
@@ -104,7 +116,30 @@ TEST_CASE_METHOD(capture, "At the replay limit feed_finished carries the last de
     CHECK(app.ctx().last_recv_ts == first);
 }
 
-TEST_CASE_METHOD(capture, "Replay without market data emits neither feed_started nor feed_finished")
+TEST_CASE_METHOD(capture, "The time service runs timers through the last delivered record at the replay limit")
+{
+    const clock::time_point first{12h + 10s};
+    std::ofstream(folder / "btc.dat") << clock::ts(first) << " first\n";
+    std::ofstream(folder / "eth.dat") << clock::ts(first + 1s) << " second\n";
+    config.file_feeder.max_events = cfg_uint{1};
+
+    relay<timed_replay> app(config);
+    auto& ctx = app.ctx();
+    app.request(event::app_start{});
+    auto alarm = ctx.create_timer();
+    clock::time_point fired_at{};
+    alarm.set_callback([&] { fired_at = ctx.current_time(); });
+    alarm.arm_after(10s);
+    auto later = ctx.create_timer();
+    later.arm_at(first + 1us);
+
+    ctx.run_feeder();
+    CHECK(fired_at == first);
+    CHECK(ctx.current_time() == first + 1us);
+    CHECK(later.is_armed());
+}
+
+TEST_CASE_METHOD(capture, "Replay without market data emits neither sim::started nor sim::finished")
 {
     SECTION("Empty streams")
     {
@@ -123,7 +158,7 @@ TEST_CASE_METHOD(capture, "Replay without market data emits neither feed_started
     CHECK_FALSE(app.ctx().last_recv_ts);
 }
 
-TEST_CASE_METHOD(capture, "A read failure interrupts replay without sending feed_finished")
+TEST_CASE_METHOD(capture, "A read failure interrupts replay without sending sim::finished")
 {
     const clock::time_point first{12h + 10s};
     std::ofstream(folder / "btc.dat") << clock::ts(first) << " first\ninvalid timestamp\n";

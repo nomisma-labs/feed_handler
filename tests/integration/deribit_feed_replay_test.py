@@ -79,7 +79,7 @@ def check_replay(binary, session):
     assert result.returncode == 0, (result.stdout, result.stderr)
     updated = {"asks": [("101.5", "0.75000000")], "bids": [("100.0", "5.00000000"), ("99.0", "3.00000000")]}
     assert result.stdout.splitlines() == [
-        "-3600000000 feed_started 1969-12-31 23:00:00.000000Z",
+        "-3600000000 sim::started 1969-12-31 23:00:00.000000Z",
         f"10000 {spot} {ack}",
         f"11000 {spot} {snapshot}",
         *expected_book(11000, spot, "1.0", asks=[("101.0", "0.00002153")],
@@ -101,7 +101,7 @@ def check_replay(binary, session):
         *expected_book(18000, spot, "1.5", **updated),
         f"19000 {spot} {reset}",
         *expected_book(19000, spot, "none", asks=[], bids=[("98.0", "1.00000000")]),
-        "19000 feed_finished 1970-01-01 00:00:00.019000Z",
+        "19000 sim::finished 1970-01-01 00:00:00.019000Z",
     ], result.stdout
 
 

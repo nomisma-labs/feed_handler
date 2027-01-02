@@ -8,6 +8,7 @@ import nom.core;
 import nom.market;
 import :traits;
 import :sim_traits;
+import :time_originator;
 import :sim_feed_handler_bridge;
 import :okx_feed_parser;
 import :okx_ob_builder;
@@ -22,17 +23,6 @@ import :htx_ob_builder;
 
 namespace nom::sim::detail
 {
-    // Advance the exchange clock before the builder changes the native book or the bridge publishes the next row.
-    template <typename Traits> struct time_originator
-    {
-        template <std::derived_from<distinct_event_tag> Event> void on_response(const Event& event)
-        {
-            auto& ctx = nom::ctx(this);
-            ctx.update_time(ctx.feed_data().orig_ts);
-            relay<Traits>::pass_response(this, event);
-        }
-    };
-
     template <exchange Exchange> struct sim_feed_assembly_traits;
 
     template <exchange Exchange>
@@ -85,7 +75,7 @@ export namespace nom::sim
         struct assembly : nom::assembly<assembly,
                                         detail::sim_feed_handler_bridge,
                                         feed_traits::template ob_builder,
-                                        detail::time_originator,
+                                        time_originator,
                                         feed_traits::template feed_parser>
         {
             using parent = feed_handler<ParentTraits>;

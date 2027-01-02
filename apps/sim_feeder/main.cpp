@@ -4,13 +4,13 @@
 #include <json_config/config.h>
 
 #include "../ob_printer.h"
-#include "../proxy_sim_service.h"
 
 import std;
 import nom.app;
 import nom.core;
 import nom.feed_handler;
 import nom.market;
+import nom.sim_core;
 
 struct app_config
 {
@@ -33,12 +33,11 @@ NOM_JCONFIG(app_config, log, instruments, sim_feed_handler)
 
 struct assembly : nom::assembly<assembly,
                                 nom::config_owner,
+                                nom::sim::time_service,
                                 nom::instrument_store,
                                 ob_printer,
-                                nom::sim::ob_validator,
                                 nom::sim::ob_builder,
-                                nom::current_instrument_accessor,
-                                proxy_sim_service,
+                                nom::sim::feed_delay_channel,
                                 nom::sim::feed_handler>
 {
     using config = app_config;
@@ -58,6 +57,7 @@ int main(int argc, char** argv)
         if (arguments.help)
         {
             std::cout << "Usage: sim_feeder [options]\n"
+                         "Replay captures from multiple exchanges and print delayed market data.\n"
                          "Under /sim_feed_handler/<exchange>, map each qualified symbol to its capture folder.\n"
                          "For example, set /sim_feed_handler/okx_spot/okx_spot.BTC-USDT to the BTC-USDT folder.\n"
                          "Set /sim_feed_handler/run_speed to 1 for real time or null for full speed.\n"

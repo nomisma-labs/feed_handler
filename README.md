@@ -13,8 +13,8 @@ The feed handler relies on the market instrument model defined in the [market re
 ## Examples
 
 - [live_feeder][live] prints live order books, tickers, and trades.
-- [sim_feeder][sim-feeder] replays captures from several exchanges in receive-time
-  order and compares native and simulated order books.
+- [sim_feeder][sim-feeder] replays several exchanges on one simulation clock and
+  prints books, tickers, and trades at their simulated delivery times.
 - [okx_feed_replay][replay] replays captured OKX messages and prints raw records,
   order books, tickers, and trades.
 
