@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.18.0] - 2027-01-02
+
 - Use the lifecycle events from `nom.sim_core` v0.1.0 in both replay feeders.
   `nom::event::sim::started` carries `start_time` and `nom::event::sim::finished`
   carries `end_time`. The single-exchange apps print `sim::started` and
